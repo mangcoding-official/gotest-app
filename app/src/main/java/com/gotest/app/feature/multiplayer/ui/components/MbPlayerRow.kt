@@ -96,6 +96,7 @@ fun MbPlayerRow(
     subtitle: String,
     state: PlayerRowState,
     modifier: Modifier = Modifier,
+    avatarName: String = name,
 ) {
     val colors = GotestTheme.colors
     val spacing = GotestTheme.spacing
@@ -112,7 +113,7 @@ fun MbPlayerRow(
         if (state == PlayerRowState.Empty) {
             EmptySeatAvatar()
         } else {
-            InitialsAvatar(name = name, size = GotestTheme.sizes.avatarSm)
+            InitialsAvatar(name = avatarName, size = GotestTheme.sizes.avatarSm)
         }
         Column(modifier = Modifier.weight(1f)) {
             Text(

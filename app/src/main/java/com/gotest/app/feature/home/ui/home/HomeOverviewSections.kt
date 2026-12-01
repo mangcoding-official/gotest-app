@@ -72,7 +72,7 @@ internal fun HomeTopBar(
         horizontalArrangement = Arrangement.spacedBy(spacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        GotestAvatar(model = profile.avatarUrl, contentDescription = null)
+        GotestAvatar(model = profile.avatarUrl, contentDescription = null, name = profile.firstName)
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
             Text(
                 text = stringResource(R.string.home_greeting, profile.firstName),

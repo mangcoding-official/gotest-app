@@ -78,6 +78,7 @@ internal fun WaitingContent(
             game.players.forEach { player ->
                 MbPlayerRow(
                     name = playerName(player.name, player.isYou),
+                    avatarName = player.name,
                     subtitle =
                         if (player.finished) {
                             stringResource(
@@ -336,6 +337,7 @@ private fun RoomSection(result: GameResult) {
                 MbRankRow(
                     position = row.rank,
                     name = playerName(row.name, row.isYou),
+                    avatarName = row.name,
                     correctLabel = stringResource(R.string.multiplayer_result_correct_count, row.correct),
                     timeLabel = formatClock(row.durationSeconds.toLong()),
                     kind =

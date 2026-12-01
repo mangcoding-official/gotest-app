@@ -52,6 +52,7 @@ fun MbRankRow(
     timeLabel: String,
     kind: RankRowKind,
     modifier: Modifier = Modifier,
+    avatarName: String = name,
 ) {
     val colors = GotestTheme.colors
     val (container, content) =
@@ -79,7 +80,7 @@ fun MbRankRow(
                 Text(text = position.toString(), style = MaterialTheme.typography.labelLarge, color = content)
             }
         },
-        avatar = { InitialsAvatar(name = name, size = GotestTheme.sizes.avatarSm) },
+        avatar = { InitialsAvatar(name = avatarName, size = GotestTheme.sizes.avatarSm) },
         name = { RankText(name, MaterialTheme.typography.labelLarge, content, Modifier.fillMaxWidth()) },
         correct = { RankText(correctLabel, MaterialTheme.typography.labelLarge, content) },
         time = { RankText(timeLabel, MaterialTheme.typography.bodyMedium, timeColor, align = TextAlign.End) },
