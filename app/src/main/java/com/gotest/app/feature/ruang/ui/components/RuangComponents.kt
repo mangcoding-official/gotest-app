@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
@@ -36,6 +37,7 @@ fun RuangScaffold(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     bottomBar: @Composable () -> Unit = {},
+    actions: @Composable RowScope.() -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
 ) {
     Scaffold(
@@ -45,6 +47,7 @@ fun RuangScaffold(
                 title = title,
                 subtitle = subtitle,
                 navigationIcon = { GotestBackButton(onClick = onBack) },
+                actions = actions,
             )
         },
         bottomBar = bottomBar,
