@@ -27,6 +27,7 @@ import com.gotest.app.core.designsystem.component.GotestButtonVariant
 import com.gotest.app.core.designsystem.component.GotestCard
 import com.gotest.app.core.designsystem.component.GotestErrorView
 import com.gotest.app.core.designsystem.component.GotestLoadingView
+import com.gotest.app.core.designsystem.component.GotestPullToRefresh
 import com.gotest.app.core.designsystem.theme.GotestTheme
 import com.gotest.app.core.ui.ObserveAsEvents
 import com.gotest.app.feature.ruang.domain.MitraProgress
@@ -91,6 +92,7 @@ fun RuangRoute(
         actions =
             RuangActions(
                 onRetry = viewModel::retry,
+                onPullRefresh = viewModel::pullRefresh,
                 onBack = onBack,
                 onOpenExams = { links.onOpenExams(viewModel.code) },
                 onOpenPlan = { links.onOpenPlan(viewModel.code) },
@@ -113,6 +115,7 @@ fun RuangRoute(
 
 data class RuangActions(
     val onRetry: () -> Unit,
+    val onPullRefresh: () -> Unit = {},
     val onBack: () -> Unit,
     val onOpenExams: () -> Unit,
     val onOpenPlan: () -> Unit = {},
@@ -146,13 +149,13 @@ fun RuangScreen(
             }
 
             else -> {
-                RuangContent(
-                    uiState = uiState,
-                    page = page,
-                    taskState = taskState,
-                    actions = actions,
+                GotestPullToRefresh(
+                    isRefreshing = uiState.isRefreshing,
+                    onRefresh = actions.onPullRefresh,
                     modifier = Modifier.padding(padding),
-                )
+                ) {
+                    RuangContent(uiState = uiState, page = page, taskState = taskState, actions = actions)
+                }
             }
         }
     }

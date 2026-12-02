@@ -46,6 +46,7 @@ import com.gotest.app.core.designsystem.component.GotestButtonSize
 import com.gotest.app.core.designsystem.component.GotestButtonVariant
 import com.gotest.app.core.designsystem.component.GotestEmptyView
 import com.gotest.app.core.designsystem.component.GotestErrorView
+import com.gotest.app.core.designsystem.component.GotestPullToRefresh
 import com.gotest.app.core.designsystem.component.GotestSkeletonCardList
 import com.gotest.app.core.designsystem.icon.GotestIcons
 import com.gotest.app.core.designsystem.theme.GotestTheme
@@ -96,6 +97,7 @@ fun HistoryRoute(
         actions =
             HistoryActions(
                 onRetry = viewModel::load,
+                onPullRefresh = viewModel::pullRefresh,
                 onDraftChange = viewModel::onDraftChange,
                 onApply = viewModel::applyFilters,
                 onMore = viewModel::loadMore,
@@ -123,6 +125,7 @@ data class HistoryActions(
     val onMore: () -> Unit,
     val onExport: () -> Unit,
     val onOpenResult: (Long) -> Unit,
+    val onPullRefresh: () -> Unit = {},
 )
 
 @Composable
@@ -157,7 +160,9 @@ fun HistoryScreen(
                 }
 
                 else -> {
-                    HistoryList(uiState = uiState, actions = actions, bottomPadding = bottomInset)
+                    GotestPullToRefresh(isRefreshing = uiState.isRefreshing, onRefresh = actions.onPullRefresh) {
+                        HistoryList(uiState = uiState, actions = actions, bottomPadding = bottomInset)
+                    }
                 }
             }
         }

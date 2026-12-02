@@ -12,7 +12,7 @@ ktlint_code_style = ktlint_official
 max_line_length = 120
 ktlint_function_naming_ignore_when_annotated_with = Composable
 # Theme tokens are exposed through these locals by design.
-compose_allowed_composition_locals = LocalGotestColors,LocalGotestTypography,LocalGotestShapes,LocalGotestSpacing,LocalGotestSizes
+compose_allowed_composition_locals = LocalGotestColors,LocalGotestTypography,LocalGotestShapes,LocalGotestSpacing,LocalGotestSizes,LocalIsOnline
 
 [*.xml]
 indent_size = 4

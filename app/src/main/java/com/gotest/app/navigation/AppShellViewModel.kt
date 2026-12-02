@@ -3,6 +3,7 @@ package com.gotest.app.navigation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gotest.app.core.domain.repository.AuthRepository
+import com.gotest.app.core.network.ConnectivityMonitor
 import com.gotest.app.core.network.SessionSignals
 import com.gotest.app.core.session.SignUpDraftStore
 import com.gotest.app.core.session.SignUpJoin
@@ -21,7 +22,11 @@ class AppShellViewModel
         private val signals: SessionSignals,
         private val drafts: SignUpDraftStore,
         private val join: SignUpJoin,
+        connectivity: ConnectivityMonitor,
     ) : ViewModel() {
+        /** Whether the phone has a network: the offline strip and the error views' own retry. */
+        val isOnline: StateFlow<Boolean> = connectivity.isOnline
+
         val isSignedIn: StateFlow<Boolean> = auth.isSignedIn
 
         /** Read once: a signed-in user opens on Beranda, anyone else on Onboarding. */

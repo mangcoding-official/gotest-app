@@ -39,6 +39,8 @@ data class RuangUiState(
     val startingPracticeId: Long? = null,
     /** A refused start under its Latihan card. */
     val practiceError: Pair<Long, StartProblem>? = null,
+    /** A reload the user started by pulling the page down. */
+    val isRefreshing: Boolean = false,
 )
 
 sealed interface RuangEffect {
@@ -92,6 +94,13 @@ class RuangViewModel
          */
         fun refresh() {
             if (_uiState.value.page == null) return
+            fetch()
+        }
+
+        /** Pulled down: the page again with the pull indicator, keeping what is on screen. */
+        fun pullRefresh() {
+            if (_uiState.value.page == null) return
+            _uiState.update { it.copy(isRefreshing = true) }
             fetch()
         }
 
@@ -153,13 +162,21 @@ class RuangViewModel
                                 it.copy(
                                     isLoading = false,
                                     loadFailed = false,
+                                    isRefreshing = false,
                                     page = page,
                                     hasExams = member?.hasExams ?: false,
                                     family = member?.type == FAMILY,
                                 )
                             }
                         }.onFailure {
-                            _uiState.update { it.copy(isLoading = false, loadFailed = it.page == null) }
+                            _uiState.update {
+                                it.copy(
+                                    isLoading = false,
+                                    isRefreshing = false,
+                                    loadFailed =
+                                        it.page == null,
+                                )
+                            }
                         }
                 }
         }

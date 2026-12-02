@@ -1,8 +1,13 @@
 package com.gotest.app.navigation
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,6 +31,8 @@ import com.gotest.app.R
 import com.gotest.app.core.config.AppFeatures
 import com.gotest.app.core.designsystem.component.GotestBottomBar
 import com.gotest.app.core.designsystem.component.GotestBottomBarItem
+import com.gotest.app.core.designsystem.component.GotestOfflineStrip
+import com.gotest.app.core.designsystem.component.LocalIsOnline
 import com.gotest.app.feature.ruang.domain.JoinedMitra
 import com.gotest.app.feature.ruang.ui.join.JoinedMitraSaver
 import com.gotest.app.feature.ruang.ui.join.STUDENT
@@ -92,6 +99,31 @@ fun GotestApp(
         onJoinedConsume = viewModel::consumeJoined,
     )
 
+    val isOnline by viewModel.isOnline.collectAsStateWithLifecycle()
+    Column(modifier = modifier.fillMaxSize()) {
+        // Without a network the strip takes the status bar and the screen moves down under it.
+        GotestOfflineStrip(visible = !isOnline)
+        CompositionLocalProvider(LocalIsOnline provides isOnline) {
+            AppContent(
+                navController = navController,
+                startDestination = startDestination,
+                currentTab = currentTab,
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .then(if (isOnline) Modifier else Modifier.consumeWindowInsets(WindowInsets.statusBars)),
+            )
+        }
+    }
+}
+
+@Composable
+private fun AppContent(
+    navController: NavHostController,
+    startDestination: Any,
+    currentTab: TopLevelDestination?,
+    modifier: Modifier = Modifier,
+) {
     Box(modifier = modifier.fillMaxSize()) {
         // Edge to edge: each screen paints its own background behind the status bar (as in the
         // design, where the status bar always takes the page colour) and pads its content.

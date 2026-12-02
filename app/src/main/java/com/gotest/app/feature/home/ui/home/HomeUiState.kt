@@ -115,6 +115,8 @@ sealed interface HomeUiState {
         val page: DashboardPage,
         val packageType: PackageType = PackageType.Practice,
         val activityType: PackageType = PackageType.Practice,
+        /** A reload the user started by pulling Beranda down. */
+        val isRefreshing: Boolean = false,
     ) : HomeUiState {
         /** The first four of the chosen mode, as the web shows. */
         val packages: List<HomePackage>
@@ -150,4 +152,7 @@ sealed interface HomeUiEvent {
 
     /** Back on Beranda: what changed meanwhile (a finished Latihan, a new task) shows. */
     data object Refresh : HomeUiEvent
+
+    /** Pulled down: reload with the pull indicator, keeping the page shown. */
+    data object PullRefresh : HomeUiEvent
 }

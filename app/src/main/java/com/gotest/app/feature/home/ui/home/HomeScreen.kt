@@ -34,6 +34,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gotest.app.R
 import com.gotest.app.core.designsystem.component.GotestErrorView
 import com.gotest.app.core.designsystem.component.GotestLoadingView
+import com.gotest.app.core.designsystem.component.GotestPullToRefresh
 import com.gotest.app.core.designsystem.theme.GotestTheme
 import com.gotest.app.core.model.PackageType
 import com.gotest.app.feature.home.domain.ContinueAttempt
@@ -157,7 +158,18 @@ fun HomeScreen(
             }
 
             is HomeUiState.Ready -> {
-                HomeDashboard(uiState = uiState, onEvent = onEvent, actions = actions, onOpenPackage = onOpenPackage)
+                GotestPullToRefresh(
+                    isRefreshing = uiState.isRefreshing,
+                    onRefresh = { onEvent(HomeUiEvent.PullRefresh) },
+                    modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars),
+                ) {
+                    HomeDashboard(
+                        uiState = uiState,
+                        onEvent = onEvent,
+                        actions = actions,
+                        onOpenPackage = onOpenPackage,
+                    )
+                }
             }
         }
         SnackbarHost(

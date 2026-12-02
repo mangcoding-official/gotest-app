@@ -30,6 +30,9 @@ import javax.inject.Inject
 interface MainBarengActions {
     fun load()
 
+    /** The hub pulled down: the page, the game in progress, and the history again. */
+    fun pullRefresh()
+
     fun openCreate()
 
     fun openJoin(code: String = "")
@@ -122,6 +125,17 @@ class MainBarengViewModel
                         refreshHub()
                         if (initialCode != null || action == ACTION_JOIN) openJoin(initialCode.orEmpty())
                     }.onFailure { _uiState.update { it.copy(loading = false, loadFailed = true) } }
+            }
+        }
+
+        override fun pullRefresh() {
+            val state = _uiState.value
+            if (state.screen != GameScreen.Hub || state.hub == null || state.isRefreshing) return
+            _uiState.update { it.copy(isRefreshing = true) }
+            viewModelScope.launch {
+                repository.hub(space).onSuccess { page -> _uiState.update { it.copy(hub = page) } }
+                refreshHub()
+                _uiState.update { it.copy(isRefreshing = false) }
             }
         }
 

@@ -40,6 +40,8 @@ data class HistoryUiState(
     val isFiltering: Boolean = false,
     val isLoadingMore: Boolean = false,
     val isExporting: Boolean = false,
+    /** A reload the user started by pulling the list down. */
+    val isRefreshing: Boolean = false,
 )
 
 sealed interface HistoryEffect {
@@ -77,6 +79,13 @@ class HistoryViewModel
             load()
         }
 
+        /** Pulled down: the list on screen again with the pull indicator. */
+        fun pullRefresh() {
+            if (_uiState.value.let { it.isLoading || it.loadFailed }) return
+            _uiState.update { it.copy(isRefreshing = true) }
+            request(_uiState.value.applied)
+        }
+
         /** "Coba lagi": the filters of the list on screen again. */
         fun load() = request(_uiState.value.applied)
 
@@ -101,6 +110,7 @@ class HistoryViewModel
                                 it.copy(
                                     isLoading = false,
                                     isFiltering = false,
+                                    isRefreshing = false,
                                     stats = page.stats,
                                     categories = page.categories,
                                     applied = page.filters,
@@ -111,7 +121,14 @@ class HistoryViewModel
                                 )
                             }
                         }.onFailure {
-                            _uiState.update { it.copy(isLoading = false, isFiltering = false, loadFailed = !onScreen) }
+                            _uiState.update {
+                                it.copy(
+                                    isLoading = false,
+                                    isFiltering = false,
+                                    isRefreshing = false,
+                                    loadFailed = !onScreen,
+                                )
+                            }
                             if (onScreen) _effects.send(HistoryEffect.ListFailed)
                         }
                 }

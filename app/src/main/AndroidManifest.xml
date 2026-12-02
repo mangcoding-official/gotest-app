@@ -9,6 +9,8 @@
 
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- The "no internet" strip and reloading a failed page when the connection comes back. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <!-- E-wallet payment: "Buka <wallet>" checks whether the wallet app is installed (Android 11+ visibility). -->
     <!-- The e-wallet <queries> come back with paying in the app (AppFeatures.PAYMENTS, K-AN2; T-026 required 7). -->
