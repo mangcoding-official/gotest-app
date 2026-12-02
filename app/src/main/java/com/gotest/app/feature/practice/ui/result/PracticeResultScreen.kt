@@ -15,14 +15,22 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -33,14 +41,17 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gotest.app.R
+import com.gotest.app.core.designsystem.component.GotestBottomSheet
 import com.gotest.app.core.designsystem.component.GotestButton
 import com.gotest.app.core.designsystem.component.GotestCard
 import com.gotest.app.core.designsystem.component.GotestChip
 import com.gotest.app.core.designsystem.component.GotestChipTone
 import com.gotest.app.core.designsystem.component.GotestErrorView
 import com.gotest.app.core.designsystem.component.GotestFilterPill
+import com.gotest.app.core.designsystem.component.GotestIconButton
 import com.gotest.app.core.designsystem.component.GotestLoadingView
 import com.gotest.app.core.designsystem.component.richtext.RichText
+import com.gotest.app.core.designsystem.icon.GotestIcons
 import com.gotest.app.core.designsystem.theme.GotestTheme
 import com.gotest.app.feature.practice.domain.AnswerValue
 import com.gotest.app.feature.practice.domain.OptionText
@@ -94,11 +105,26 @@ fun PracticeResultScreen(
     modifier: Modifier = Modifier,
 ) {
     val result = uiState.result
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    var showNavigator by rememberSaveable { mutableStateOf(false) }
+    // The score and navigation take the first two rows; each question follows.
+    val jumpTo: (Int) -> Unit = { index -> scope.launch { listState.animateScrollToItem(index + HEADER_ROWS) } }
     RuangScaffold(
         title = stringResource(R.string.review_kicker),
         subtitle = packageName.takeIf { it.isNotBlank() },
         onBack = actions.onBack,
         modifier = modifier,
+        actions = {
+            // Navigasi Soal from anywhere down the list (usulan NS-1), not only from the card at the top.
+            if (result != null && result.items.isNotEmpty()) {
+                GotestIconButton(
+                    icon = GotestIcons.Linear.MenuBoard,
+                    contentDescription = stringResource(R.string.runner_nav_title),
+                    onClick = { showNavigator = true },
+                )
+            }
+        },
     ) { padding ->
         when {
             uiState.isLoading -> {
@@ -120,9 +146,52 @@ fun PracticeResultScreen(
             }
 
             else -> {
-                ReviewList(uiState = uiState, result = result, actions = actions, modifier = Modifier.padding(padding))
+                ReviewList(
+                    uiState = uiState,
+                    result = result,
+                    actions = actions,
+                    listState = listState,
+                    onJump = jumpTo,
+                    modifier = Modifier.padding(padding),
+                )
             }
         }
+    }
+    if (showNavigator && result != null) {
+        NavigatorSheet(
+            items = result.items,
+            onJump = jumpTo,
+            onDismiss = { showNavigator = false },
+        )
+    }
+}
+
+/** The topics and question grid of [NavigationCard] in a sheet; a number closes it and scrolls to the question. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun NavigatorSheet(
+    items: List<ReviewItem>,
+    onJump: (Int) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scope = rememberCoroutineScope()
+    GotestBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+        NavigationContent(
+            items = items,
+            onJump = { index ->
+                scope.launch { sheetState.hide() }.invokeOnCompletion {
+                    onDismiss()
+                    onJump(index)
+                }
+            },
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = GotestTheme.spacing.screenHorizontal)
+                    .padding(bottom = GotestTheme.spacing.xl),
+        )
     }
 }
 
@@ -131,12 +200,10 @@ private fun ReviewList(
     uiState: PracticeResultUiState,
     result: PracticeResult,
     actions: ReviewActions,
+    listState: LazyListState,
+    onJump: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val listState = rememberLazyListState()
-    val scope = rememberCoroutineScope()
-    // The score and navigation take the first two rows; each question follows.
-    val jumpTo: (Int) -> Unit = { index -> scope.launch { listState.animateScrollToItem(index + HEADER_ROWS) } }
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         state = listState,
@@ -148,7 +215,7 @@ private fun ReviewList(
         verticalArrangement = Arrangement.spacedBy(GotestTheme.spacing.md),
     ) {
         item { ScoreCard(result) }
-        item { NavigationCard(items = result.items, onJump = jumpTo) }
+        item { NavigationCard(items = result.items, onJump = onJump) }
         itemsIndexed(result.items, key = { _, item -> item.id }) { index, item ->
             ReviewCard(
                 item = item,
@@ -228,10 +295,22 @@ private fun NavigationCard(
     items: List<ReviewItem>,
     onJump: (Int) -> Unit,
 ) {
+    GotestCard(modifier = Modifier.fillMaxWidth()) {
+        NavigationContent(items = items, onJump = onJump)
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun NavigationContent(
+    items: List<ReviewItem>,
+    onJump: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val colors = GotestTheme.colors
     val general = stringResource(R.string.practice_general_subject)
     val topics = items.map { it.topicName?.trim()?.takeIf(String::isNotEmpty) ?: general }.distinct()
-    GotestCard(modifier = Modifier.fillMaxWidth()) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(GotestTheme.spacing.md)) {
         if (topics.isNotEmpty()) {
             Text(
                 text = stringResource(R.string.runner_topics),
