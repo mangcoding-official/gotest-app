@@ -68,6 +68,8 @@ data class TryoutCatalogUiState(
     val loadFailed: Boolean = false,
     val page: TryoutCatalogPage? = null,
     val access: StartAccess? = null,
+    /** A reload the user started by pulling the Paket tab down. */
+    val isRefreshing: Boolean = false,
     val categoryId: Long? = null,
     val draftActivityCategory: String? = null,
     val draftDateFilter: DateFilter = DateFilter.All,
@@ -159,6 +161,13 @@ class TryoutCatalogViewModel
             if (_uiState.value.page != null) fetch()
         }
 
+        /** Pulled down: the catalog again with the pull indicator, keeping what is on screen. */
+        fun pullRefresh() {
+            if (_uiState.value.page == null) return
+            _uiState.update { it.copy(isRefreshing = true) }
+            fetch()
+        }
+
         private fun load() {
             _uiState.update { it.copy(isLoading = true, loadFailed = false) }
             fetch()
@@ -178,13 +187,23 @@ class TryoutCatalogViewModel
                                 it.copy(
                                     isLoading = false,
                                     loadFailed = false,
+                                    isRefreshing = false,
                                     page = page,
                                     access =
                                         known ?: it.access,
                                 )
                             }
                             startCountdown(page, requestedAt)
-                        }.onFailure { _uiState.update { it.copy(isLoading = false, loadFailed = it.page == null) } }
+                        }.onFailure {
+                            _uiState.update {
+                                it.copy(
+                                    isLoading = false,
+                                    isRefreshing = false,
+                                    loadFailed =
+                                        it.page == null,
+                                )
+                            }
+                        }
                 }
         }
 

@@ -20,6 +20,10 @@
     <string name="state_error_title">Terjadi kesalahan</string>
     <string name="state_error_message">Data belum bisa dimuat. Coba lagi sebentar lagi.</string>
     <string name="state_error_retry">Coba Lagi</string>
+    <!-- No network on the phone (usulan T-026 offline, menunggu Ardy). -->
+    <string name="state_offline_title">Koneksi terputus</string>
+    <string name="state_offline_message">Periksa internetmu lalu coba lagi.</string>
+    <string name="state_offline_strip">Tidak ada koneksi internet</string>
 
     <!-- Undesigned destinations (Phase 1 decision 6) -->
 

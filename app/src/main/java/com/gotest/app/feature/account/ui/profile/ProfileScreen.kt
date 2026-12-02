@@ -42,6 +42,7 @@ import com.gotest.app.core.designsystem.component.GotestErrorView
 import com.gotest.app.core.designsystem.component.GotestIconBadgeColors
 import com.gotest.app.core.designsystem.component.GotestIconButton
 import com.gotest.app.core.designsystem.component.GotestLoadingView
+import com.gotest.app.core.designsystem.component.GotestPullToRefresh
 import com.gotest.app.core.designsystem.icon.GotestIcons
 import com.gotest.app.core.designsystem.theme.GotestTheme
 import com.gotest.app.core.model.UserProfile
@@ -184,12 +185,17 @@ fun ProfileScreen(
                 }
 
                 is ProfileUiState.Success -> {
-                    ProfileContent(
-                        state = uiState,
-                        onEvent = onEvent,
-                        navigation = navigation,
-                        bottomInset = bottomInset,
-                    )
+                    GotestPullToRefresh(
+                        isRefreshing = uiState.isRefreshing,
+                        onRefresh = { onEvent(ProfileUiEvent.PullRefresh) },
+                    ) {
+                        ProfileContent(
+                            state = uiState,
+                            onEvent = onEvent,
+                            navigation = navigation,
+                            bottomInset = bottomInset,
+                        )
+                    }
                 }
             }
         }
