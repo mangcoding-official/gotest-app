@@ -31,6 +31,10 @@ fun GotestNavHost(
         navController = navController,
         startDestination = startDestination,
         modifier = modifier,
+        enterTransition = { gotestEnter() },
+        exitTransition = { gotestExit() },
+        popEnterTransition = { gotestPopEnter() },
+        popExitTransition = { gotestPopExit() },
     ) {
         authScreens(navController)
         accountScreens(navController)
