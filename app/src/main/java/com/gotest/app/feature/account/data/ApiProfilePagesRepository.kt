@@ -2,6 +2,7 @@ package com.gotest.app.feature.account.data
 
 import com.gotest.app.core.network.apiCall
 import com.gotest.app.core.session.AccountChanges
+import com.gotest.app.core.session.SessionStore
 import com.gotest.app.feature.account.domain.CurrentPassword
 import com.gotest.app.feature.account.domain.DeleteConfirmation
 import com.gotest.app.feature.account.domain.EmailCodeRequest
@@ -98,14 +99,24 @@ class ApiProfilePagesRepository
         retrofit: Retrofit,
         private val json: Json,
         private val changes: AccountChanges,
+        private val session: SessionStore,
     ) : ProfilePagesRepository {
         private val api = retrofit.create(ProfileApi::class.java)
+
+        /** Kept with the token it was read with, so another account signed in later never sees it. */
+        @Volatile private var last: Pair<String?, ProfilePage>? = null
+
+        override val lastPage: ProfilePage?
+            get() = last?.takeIf { it.first != null && it.first == session.token }?.second
 
         /** A write that changes what /profil and /akun show: the readers reload once it went through. */
         private suspend fun <T> write(block: suspend () -> T): Result<T> =
             apiCall(json, block).onSuccess { changes.markChanged() }
 
-        override suspend fun page(): Result<ProfilePage> = apiCall(json) { api.page() }
+        override suspend fun page(): Result<ProfilePage> {
+            val token = session.token
+            return apiCall(json) { api.page() }.onSuccess { last = token to it }
+        }
 
         override suspend fun update(update: ProfileUpdate): Result<ProfileWriteReply> = write { api.update(update) }
 

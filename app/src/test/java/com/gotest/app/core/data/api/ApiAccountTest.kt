@@ -170,6 +170,23 @@ class ApiAccountTest {
         }
 
     @Test
+    fun theAccountReadBeforeShowsAtOnceForTheSameAccountOnly() =
+        runTest {
+            session.save("7|token")
+            reply(200, ACCOUNT)
+            users.observeProfile().first()
+            server.takeRequest()
+
+            // Opened again: the last /akun first, before the new read answers.
+            assertEquals("Rina Ayu", users.observeProfile().first().fullName)
+
+            // Another account on this phone starts from the server, not from Rina's.
+            session.save("8|token")
+            reply(200, ACCOUNT.replace("Rina Ayu", "Budi"))
+            assertEquals("Budi", users.observeProfile().first().fullName)
+        }
+
+    @Test
     fun aKeystoreThatFailsAsksToSignInAgainInsteadOfStopping() {
         val store = MemoryStore().apply { putString("token", "sealed") }
         val broken =

@@ -138,6 +138,8 @@ internal fun HomePackageCard(
                             text = item.name,
                             style = MaterialTheme.typography.labelLarge,
                             color = colors.textPrimary,
+                            // Two lines kept for every title, so the cards side by side are equally tall.
+                            minLines = 2,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )

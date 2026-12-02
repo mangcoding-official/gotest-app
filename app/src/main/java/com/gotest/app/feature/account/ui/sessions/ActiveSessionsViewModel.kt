@@ -85,12 +85,20 @@ class ActiveSessionsViewModel
         }
 
         private fun load() {
-            _uiState.update { it.copy(isLoading = true, loadFailed = false) }
+            // The list read before shows at once; the new one replaces it (or a failure keeps it).
+            val known = profilePages.lastPage
+            _uiState.update {
+                if (known == null) {
+                    it.copy(isLoading = true, loadFailed = false)
+                } else {
+                    it.copy(isLoading = false, loadFailed = false, sessions = known.sessions)
+                }
+            }
             viewModelScope.launch {
                 profilePages
                     .page()
                     .onSuccess { page -> _uiState.update { it.copy(isLoading = false, sessions = page.sessions) } }
-                    .onFailure { _uiState.update { it.copy(isLoading = false, loadFailed = true) } }
+                    .onFailure { _uiState.update { it.copy(isLoading = false, loadFailed = known == null) } }
             }
         }
 

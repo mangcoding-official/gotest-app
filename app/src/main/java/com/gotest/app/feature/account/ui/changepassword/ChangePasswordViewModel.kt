@@ -78,9 +78,23 @@ class ChangePasswordViewModel
         }
 
         private fun load() {
-            _uiState.update { it.copy(isLoading = true, loadFailed = false) }
+            // The page read before shows at once; the new one replaces it (or a failure keeps it).
+            val known = profilePages.lastPage
+            _uiState.update {
+                if (known == null) {
+                    it.copy(isLoading = true, loadFailed = false)
+                } else {
+                    it.copy(
+                        isLoading = false,
+                        loadFailed = false,
+                        googleLinked = known.googleLinked,
+                        linkByWhatsApp = known.linkByWhatsApp,
+                    )
+                }
+            }
             viewModelScope.launch {
                 val email = runCatching { userRepository.observeProfile().first().email }.getOrDefault("")
+                _uiState.update { it.copy(email = email) }
                 profilePages
                     .page()
                     .onSuccess { page ->
@@ -92,7 +106,7 @@ class ChangePasswordViewModel
                                 linkByWhatsApp = page.linkByWhatsApp,
                             )
                         }
-                    }.onFailure { _uiState.update { it.copy(isLoading = false, loadFailed = true) } }
+                    }.onFailure { _uiState.update { it.copy(isLoading = false, loadFailed = known == null) } }
             }
         }
 
