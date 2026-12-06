@@ -58,14 +58,14 @@ data class ClassActions(
     val onArchive: () -> Unit = {},
     val onEnableCode: () -> Unit = {},
     val onDisableCode: () -> Unit = {},
-    /** A student's progress, on gotest.id for now (T-058 A4-2b builds it). */
+    /** A student's Perkembangan, by account id. */
     val onOpenProgress: (userId: Long) -> Unit = {},
 )
 
 @Composable
 fun ClassDetailRoute(
     onBack: () -> Unit,
-    onOpenWeb: (path: String) -> Unit,
+    onOpenProgress: (userId: Long) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ClassDetailViewModel = hiltViewModel(),
 ) {
@@ -89,7 +89,7 @@ fun ClassDetailRoute(
                 onArchive = viewModel::archive,
                 onEnableCode = viewModel::enableCode,
                 onDisableCode = viewModel::disableCode,
-                onOpenProgress = { userId -> onOpenWeb("perkembangan/$userId") },
+                onOpenProgress = onOpenProgress,
             ),
         snackbar = snackbar,
         modifier = modifier,

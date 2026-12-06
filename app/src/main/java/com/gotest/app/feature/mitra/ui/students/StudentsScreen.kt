@@ -39,11 +39,10 @@ import com.gotest.app.feature.mitra.ui.people.PortalPageState
 import com.gotest.app.feature.mitra.ui.portalWords
 import com.gotest.app.feature.ruang.domain.MitraRef
 
-/** Where Siswa/Anak leads: back, and a student's progress, on gotest.id for now (T-058 A4-2b builds it). */
+/** Where Siswa/Anak leads: back, and a student's Perkembangan (by account id). */
 data class StudentsNavigation(
     val onBack: () -> Unit,
-    /** A path under `/mitra/{code}`, such as `perkembangan/{userId}`. */
-    val onOpenWeb: (path: String) -> Unit,
+    val onOpenProgress: (userId: Long) -> Unit,
 )
 
 /** Everything Siswa/Anak can do; the dialogs are opened through [onOpen]. */
@@ -69,7 +68,7 @@ fun StudentsRoute(
     val filter by viewModel.filter.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     PortalEffectsHandler(viewModel.effects, snackbar)
-    // Back from a progress page on gotest.id: the list again, as the web reloads it.
+    // Back from a student's progress: the list again, as the web reloads it.
     LifecycleResumeEffect(viewModel) {
         viewModel.refresh()
         onPauseOrDispose { }
@@ -95,7 +94,7 @@ fun StudentsRoute(
                     pickLevel = level
                     picker.launch(ROSTER_TYPES)
                 },
-                onOpenProgress = { userId -> navigation.onOpenWeb("perkembangan/$userId") },
+                onOpenProgress = navigation.onOpenProgress,
             ),
         snackbar = snackbar,
         modifier = modifier,

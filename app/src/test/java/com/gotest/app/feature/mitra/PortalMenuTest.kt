@@ -1,5 +1,6 @@
 package com.gotest.app.feature.mitra
 
+import com.gotest.app.feature.mitra.domain.PortalAppPage
 import com.gotest.app.feature.mitra.domain.PortalMenu
 import com.gotest.app.feature.mitra.domain.PortalMenuGroup
 import com.gotest.app.feature.mitra.domain.PortalMenuItem
@@ -18,9 +19,11 @@ import com.gotest.app.feature.mitra.domain.PortalMenuItem.Sessions
 import com.gotest.app.feature.mitra.domain.PortalMenuItem.Settings
 import com.gotest.app.feature.mitra.domain.PortalMenuItem.Students
 import com.gotest.app.feature.mitra.domain.PortalMenuItem.Teachers
+import com.gotest.app.feature.mitra.domain.portalAppPage
 import com.gotest.app.feature.mitra.domain.portalWebPath
 import com.gotest.app.feature.ruang.domain.MitraMembership
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 /** The portal menu as MitraShell `NAV` filters it: role × type of Mitra × Isi paket (6a.5, DEC-089, K-F5c). */
@@ -126,5 +129,21 @@ class PortalMenuTest {
         assertEquals("/mitra/M1", portalWebPath("M1", ""))
         // Beranda is the app's screen and Main Bareng the app's own; neither opens the web.
         assertEquals(listOf(Dashboard, MainBareng), PortalMenuItem.entries.filter { it.webPath == null })
+    }
+
+    @Test
+    fun portalPathsWithAnAppScreenOpenItAndTheRestStayOnTheWeb() {
+        assertEquals(PortalAppPage.Students, portalAppPage("siswa"))
+        assertEquals(PortalAppPage.Progress, portalAppPage(checkNotNull(Progress.webPath)))
+        assertEquals(PortalAppPage.Activity, portalAppPage(checkNotNull(Activity.webPath)))
+        assertEquals(PortalAppPage.Settings, portalAppPage(checkNotNull(Settings.webPath)))
+        assertEquals(PortalAppPage.Guide(), portalAppPage(checkNotNull(Guide.webPath)))
+        // "Mulai dari sini" opens Panduan at its section.
+        assertEquals(PortalAppPage.Guide("bank-soal"), portalAppPage("panduan#bank-soal"))
+        assertEquals(PortalAppPage.StudentProgress(1102), portalAppPage("perkembangan/1102"))
+        assertNull(portalAppPage("perkembangan/abc"))
+        assertNull(portalAppPage(checkNotNull(Plans.webPath)))
+        assertNull(portalAppPage(checkNotNull(Bank.webPath)))
+        assertNull(portalAppPage("rencana/31"))
     }
 }

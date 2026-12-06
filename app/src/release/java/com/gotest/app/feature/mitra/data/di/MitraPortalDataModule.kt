@@ -1,12 +1,14 @@
 package com.gotest.app.feature.mitra.data.di
 
 import com.gotest.app.feature.mitra.data.ApiMitraChildrenRepository
+import com.gotest.app.feature.mitra.data.ApiMitraInsightRepository
 import com.gotest.app.feature.mitra.data.ApiMitraPortalRepository
 import com.gotest.app.feature.mitra.data.ApiMitraStaffRepository
 import com.gotest.app.feature.mitra.data.ApiMitraStudentsRepository
 import com.gotest.app.feature.mitra.domain.MitraChildrenRepository
 import com.gotest.app.feature.mitra.domain.MitraClassesRepository
 import com.gotest.app.feature.mitra.domain.MitraPortalRepository
+import com.gotest.app.feature.mitra.domain.MitraProgressRepository
 import com.gotest.app.feature.mitra.domain.MitraStudentsRepository
 import com.gotest.app.feature.mitra.domain.MitraTeachersRepository
 import dagger.Binds
@@ -27,4 +29,6 @@ interface MitraPortalDataModule {
     @Binds fun bindMitraTeachersRepository(impl: ApiMitraStaffRepository): MitraTeachersRepository
 
     @Binds fun bindMitraClassesRepository(impl: ApiMitraStaffRepository): MitraClassesRepository
+
+    @Binds fun bindMitraProgressRepository(impl: ApiMitraInsightRepository): MitraProgressRepository
 }

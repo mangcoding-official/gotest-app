@@ -296,3 +296,18 @@ import kotlinx.serialization.Serializable
     val classId: Long,
     val family: Boolean = false,
 )
+
+/** Progres Siswa or Anak (web Mitra/Progress/Index); [manager] words the empty page for a pengajar. */
+@Serializable data class MitraProgressDestination(
+    val code: String,
+    val family: Boolean = false,
+    val manager: Boolean = true,
+)
+
+/** Perkembangan of one student (web Mitra/Students/Progress, T-058 A4-2b); [planId] is `?rencana=`. */
+@Serializable data class MitraStudentProgressDestination(
+    val code: String,
+    val studentId: Long,
+    val family: Boolean = false,
+    val planId: Long? = null,
+)

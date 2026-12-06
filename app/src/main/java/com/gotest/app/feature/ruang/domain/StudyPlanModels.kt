@@ -128,7 +128,10 @@ data class RoomWeek(
     @SerialName("tasks") val tasks: List<RoomTask> = emptyList(),
 )
 
-/** The child's own progress in one plan (preflight Rencana Belajar 7.2–7.5, 7.15), without the suggestion. */
+/**
+ * The child's progress in one plan (preflight Rencana Belajar 7.2–7.5, 7.15). [suggestion] comes on the portal's
+ * Perkembangan page only, to a member who may add the task; the child's own pages never carry it.
+ */
 @Serializable
 data class PlanProgress(
     @SerialName("plan") val plan: PlanProgressPlan,
@@ -138,7 +141,26 @@ data class PlanProgress(
     @SerialName("streakDays") val streakDays: Int = 0,
     @SerialName("topics") val topics: List<PlanProgressTopic> = emptyList(),
     @SerialName("history") val history: List<PlanProgressHistory> = emptyList(),
+    @SerialName("suggestion") val suggestion: PlanSuggestion? = null,
 )
+
+/** "Tambah latihan {topik} minggu depan." (7.6): `gotest` adds a Gotest practice, `form` opens the task form. */
+@Serializable
+data class PlanSuggestion(
+    @SerialName("topicKey") val topicKey: String,
+    @SerialName("topicName") val topicName: String,
+    @SerialName("text") val text: String,
+    @SerialName("action") val action: String,
+    /** Plain calendar dates (Y-m-d). */
+    @SerialName("workOn") val workOn: String,
+    @SerialName("dueOn") val dueOn: String,
+) {
+    val addsPractice: Boolean get() = action == ACTION_GOTEST
+
+    companion object {
+        const val ACTION_GOTEST = "gotest"
+    }
+}
 
 @Serializable
 data class PlanProgressPlan(

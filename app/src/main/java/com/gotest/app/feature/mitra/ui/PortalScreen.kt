@@ -40,11 +40,20 @@ import com.gotest.app.feature.ruang.ui.components.NoticeBox
 import com.gotest.app.feature.ruang.ui.components.NoticeTone
 import com.gotest.app.feature.ruang.ui.components.RuangScaffold
 
-/** Where the portal leads. Pages the app does not have yet open on gotest.id (T-058: Beranda first). */
+/** What a portal page of the app is opened with, from Beranda: its Mitra, the Mitra's words, and the member's role. */
+data class PortalPageArgs(
+    val code: String,
+    val family: Boolean,
+    val manager: Boolean,
+    /** Panduan asks a Mitra without a plan to choose one instead of saying its plan ended. */
+    val neverHadPlan: Boolean,
+)
+
+/** Where the portal leads. Pages the app does not have yet open on gotest.id. */
 data class PortalNavigation(
     val onBack: () -> Unit,
-    /** Siswa/Anak, Pengajar, or Kelas in the app (A4-2a); [family] words them for a Mitra Keluarga. */
-    val onOpenAppPage: (code: String, family: Boolean, page: PortalAppPage) -> Unit,
+    /** A portal page in the app (A4-2): Siswa/Anak, Pengajar, Kelas, Progres, Aktivitas, Pengaturan, Panduan. */
+    val onOpenAppPage: (args: PortalPageArgs, page: PortalAppPage) -> Unit,
     /** A gotest.id path such as `/mitra/{code}/kelas`. */
     val onOpenWeb: (href: String) -> Unit,
     val onOpenMainBareng: (code: String) -> Unit,
@@ -67,8 +76,10 @@ fun PortalRoute(
     val code = viewModel.code
     val openPage: (String) -> Unit = { path ->
         val appPage = portalAppPage(path)
-        if (appPage != null) {
-            navigation.onOpenAppPage(code, uiState.beranda?.family == true, appPage)
+        val beranda = uiState.beranda
+        if (appPage != null && beranda != null) {
+            val args = PortalPageArgs(code, beranda.family, beranda.manager, beranda.page.neverHadPlan)
+            navigation.onOpenAppPage(args, appPage)
         } else {
             navigation.onOpenWeb(portalWebPath(code, path))
         }

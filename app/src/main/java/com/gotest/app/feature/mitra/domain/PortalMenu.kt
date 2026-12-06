@@ -89,14 +89,49 @@ fun portalWebPath(
     path: String,
 ): String = if (path.isEmpty()) "/mitra/$code" else "/mitra/$code/$path"
 
-/** The portal pages the app has its own screen for (T-058 A4-2a); every other page still opens on gotest.id. */
-enum class PortalAppPage { Students, Teachers, Classes }
+/** The portal pages the app has its own screen for (T-058 A4-2); every other page still opens on gotest.id. */
+sealed interface PortalAppPage {
+    data object Students : PortalAppPage
 
-/** The app's screen for a portal [path] (`siswa`, `pengajar`, `kelas`), or null for a page on gotest.id. */
-fun portalAppPage(path: String): PortalAppPage? =
-    when (path) {
+    data object Teachers : PortalAppPage
+
+    data object Classes : PortalAppPage
+
+    data object Progress : PortalAppPage
+
+    data object Activity : PortalAppPage
+
+    data object Settings : PortalAppPage
+
+    /** Panduan, scrolled to the section [anchor] (`bank-soal`, `menyusun-latihan`) when given. */
+    data class Guide(
+        val anchor: String? = null,
+    ) : PortalAppPage
+
+    /** Perkembangan of one student, by account id. */
+    data class StudentProgress(
+        val userId: Long,
+    ) : PortalAppPage
+}
+
+/**
+ * The app's screen for a portal [path] under `/mitra/{code}` (`siswa`, `panduan#bank-soal`, `perkembangan/12`), or
+ * null for a page on gotest.id.
+ */
+fun portalAppPage(path: String): PortalAppPage? {
+    val page = path.substringBefore('#')
+    val anchor = path.substringAfter('#', "").ifEmpty { null }
+    val student = page.takeIf { it.startsWith(PROGRESS_PREFIX) }?.removePrefix(PROGRESS_PREFIX)?.toLongOrNull()
+    return when (page) {
         "siswa" -> PortalAppPage.Students
         "pengajar" -> PortalAppPage.Teachers
         "kelas" -> PortalAppPage.Classes
-        else -> null
+        "progres" -> PortalAppPage.Progress
+        "aktivitas" -> PortalAppPage.Activity
+        "pengaturan" -> PortalAppPage.Settings
+        "panduan" -> PortalAppPage.Guide(anchor)
+        else -> student?.let { PortalAppPage.StudentProgress(it) }
     }
+}
+
+private const val PROGRESS_PREFIX = "perkembangan/"

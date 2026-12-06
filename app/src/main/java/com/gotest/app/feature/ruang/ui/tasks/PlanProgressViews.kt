@@ -189,7 +189,10 @@ private fun dotColor(tone: GotestChipTone) =
         else -> GotestTheme.colors.borderStrong
     }
 
-/** Riwayat minggu ini with where each score came from; a task taken off the plan says so (web HistoryList). */
+/**
+ * Riwayat minggu ini with where each score came from; a task taken off the plan says so (web HistoryList). [recorded]
+ * words who recorded a score (`child` or `staff`) for the portal, which names the child ("dicatat siswa").
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HistoryList(
@@ -197,6 +200,7 @@ fun HistoryList(
     emptyText: String,
     family: Boolean,
     modifier: Modifier = Modifier,
+    recorded: ((recordedBy: String) -> String)? = null,
 ) {
     if (history.isEmpty()) {
         Note(emptyText)
@@ -231,7 +235,7 @@ fun HistoryList(
                     style = MaterialTheme.typography.titleSmall,
                     color = GotestTheme.colors.textPrimary,
                 )
-                Note(historyDetails(row, family))
+                Note(historyDetails(row, family, recorded))
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(spacing.xs),
                     verticalArrangement = Arrangement.spacedBy(spacing.xs),
@@ -259,6 +263,7 @@ fun HistoryList(
 private fun historyDetails(
     row: PlanProgressHistory,
     family: Boolean,
+    recorded: ((String) -> String)?,
 ): String =
     listOfNotNull(
         row.topicName,
@@ -267,7 +272,7 @@ private fun historyDetails(
         } else {
             stringResource(R.string.task_due, dayDate(row.dueOn))
         },
-        recordedText(row.recordedBy, family),
+        if (recorded != null) row.recordedBy?.let(recorded) else recordedText(row.recordedBy, family),
     ).joinToString(" · ")
 
 /** "Minggu 3 · 17 Nov sampai 23 Nov", the week the history covers; null without dates. */

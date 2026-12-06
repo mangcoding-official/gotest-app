@@ -62,6 +62,11 @@ sealed interface PortalEffect {
 
     /** The page is gone, such as an archived class: back to the list. */
     data object Closed : PortalEffect
+
+    /** A page of the portal on gotest.id, by its path under `/mitra/{code}` (a part the app does not have). */
+    data class OpenWeb(
+        val path: String,
+    ) : PortalEffect
 }
 
 /**

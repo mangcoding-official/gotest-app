@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Portal Mitra: Perkembangan and Progres (T-058 A4-2b). Texts are the web's: resources/js/Pages/Mitra/Students/Progress.tsx,
+     Components/Mitra/ProgressView.tsx, Pages/Mitra/Progress/Index.tsx. -->
+<resources>
+    <!-- Perkembangan -->
+    <string name="insight_former">Sudah keluar dari Mitra</string>
+    <string name="insight_plan_title">Rencana Belajar</string>
+    <string name="insight_plan_shown">Rencana yang ditampilkan</string>
+    <string name="insight_plan_option_primary">%1$s (rencana utama)</string>
+    <string name="insight_exam_on">Ujian %1$s</string>
+    <string name="insight_primary">Rencana utama</string>
+    <string name="insight_make_primary">Jadikan rencana utama</string>
+    <string name="insight_open_plan">Buka rencana</string>
+    <string name="insight_primary_note">Tugas hari ini di ruang %1$s diambil dari rencana utamanya.</string>
+    <string name="insight_suggestion_gotest">Latihan Gotest 10 soal, dikerjakan %1$s, tenggat %2$s.</string>
+    <string name="insight_suggestion_form">Belum ada soal Gotest untuk topik ini. Form tugas akan terbuka untuk membuat kuis atau tugas dari buku.</string>
+    <string name="insight_suggestion_add">Tambahkan ke rencana</string>
+    <string name="insight_suggestion_task">Buat tugas</string>
+    <string name="insight_suggestion_adding">Menambahkan…</string>
+    <string name="insight_topics">Topik</string>
+    <string name="insight_topics_note">Dari paling banyak 3 tugas terakhir per topik, minimal 10 soal. Baik mulai 75, cukup mulai 60.</string>
+    <string name="insight_topics_empty">Belum ada topik yang dikerjakan.</string>
+    <string name="insight_history">Riwayat minggu ini</string>
+    <string name="insight_history_note">Tugas minggu berjalan dan tugas yang selesai minggu ini.</string>
+    <string name="insight_history_empty">Belum ada tugas minggu ini.</string>
+    <string name="insight_recorded">dicatat %1$s</string>
+    <string name="insight_staff_parent">orang tua</string>
+    <string name="insight_staff_teacher">guru</string>
+    <string name="insight_attempts_title">Try Out dan Latihan</string>
+    <string name="insight_attempts_empty">%1$s ini belum menyelesaikan Try Out atau latihan dari Mitra.</string>
+
+    <!-- Progres -->
+    <string name="insight_list_subtitle">Tugas selesai, status minggu ini, dan topik setiap %1$s menurut rencana utamanya.</string>
+    <string name="insight_classes_title">Rata-rata per kelas</string>
+    <string name="insight_classes_note">Rata-rata rencana selesai %1$s di setiap kelas, dari rencana utama masing-masing.</string>
+    <string name="insight_class_empty">Belum ada %1$s di kelas ini.</string>
+    <string name="insight_class_nothing_due">Belum ada tugas yang jatuh tempo.</string>
+    <string name="insight_class_average">rencana selesai · %1$d %2$s</string>
+    <string name="insight_list_empty_class">Belum ada %1$s di kelas Anda.</string>
+    <string name="insight_list_empty_mitra">Belum ada %1$s di Mitra ini.</string>
+    <string name="insight_list_empty_text">Progres tampil setelah %1$s bergabung dan menerima rencana belajar.</string>
+    <string name="insight_former_note">Nilai yang sudah ada tetap tersimpan.</string>
+    <string name="insight_no_plan">Belum punya rencana belajar.</string>
+    <string name="insight_week">Minggu ini</string>
+    <string name="insight_week_nothing_due">Belum ada yang jatuh tempo</string>
+    <string name="insight_active_days">Hari aktif</string>
+    <string name="insight_days">%1$d hari</string>
+    <string name="insight_open_progress">Lihat progres</string>
+    <string name="insight_topic_count">%1$d topik %2$s</string>
+</resources>
