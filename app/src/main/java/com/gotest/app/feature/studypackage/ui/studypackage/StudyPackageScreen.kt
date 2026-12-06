@@ -53,17 +53,18 @@ fun StudyPackageRoute(
     tryoutNavigation: TryoutNavigation,
     modifier: Modifier = Modifier,
     viewModel: StudyPackageViewModel = hiltViewModel(),
-    catalog: TryoutCatalogViewModel = hiltViewModel(),
+    practiceCatalog: PracticeCatalogViewModel = hiltViewModel(),
+    tryoutCatalog: TryoutCatalogViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     // Pulling the tab down reloads the catalog on screen (the same view models as the fronts below).
     val refresh =
         if (uiState.selectedTab == PackageType.Practice) {
-            val state by catalog.uiState.collectAsStateWithLifecycle()
-            PullRefresh(state.isRefreshing, catalog::pullRefresh)
+            val state by practiceCatalog.uiState.collectAsStateWithLifecycle()
+            PullRefresh(state.isRefreshing, practiceCatalog::pullRefresh)
         } else {
-            val state by catalog.uiState.collectAsStateWithLifecycle()
-            PullRefresh(state.isRefreshing, catalog::pullRefresh)
+            val state by tryoutCatalog.uiState.collectAsStateWithLifecycle()
+            PullRefresh(state.isRefreshing, tryoutCatalog::pullRefresh)
         }
     StudyPackageScreen(
         pullRefresh = refresh,
