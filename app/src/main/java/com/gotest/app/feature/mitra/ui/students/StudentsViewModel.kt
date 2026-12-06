@@ -88,11 +88,16 @@ sealed interface StudentsDialog {
         val preview: RosterPreview,
     ) : StudentsDialog
 
-    /** The PIN file can be taken once: the dialog stays until it is (Ardy, 17 November). */
+    /**
+     * The PIN file can be taken once: the dialog stays until it is (Ardy, 17 November). [pinsTaken] once the PIN file
+     * is saved or shared; [pinsHeld] while it came from the server (which gives it once) but could not be saved, so
+     * the dialog offers Simpan ulang and Bagikan.
+     */
     data class RosterDone(
         val result: RosterResult,
         val token: String,
         val pinsTaken: Boolean = false,
+        val pinsHeld: Boolean = false,
     ) : StudentsDialog
 
     data class ReleasePremium(
@@ -188,6 +193,9 @@ sealed interface RosterAction {
     data class DownloadPins(
         val token: String,
     ) : RosterAction
+
+    /** The PIN file that came but could not be saved, through the share sheet. */
+    data object SharePins : RosterAction
 }
 
 /** Siswa/Anak of the portal (web Mitra/Students, T-058 A4-2a). */
@@ -208,6 +216,9 @@ class StudentsViewModel
         val family: Boolean = savedStateHandle[ARG_FAMILY] ?: false
 
         private val mutableFilter = MutableStateFlow(PremiumFilter.All)
+
+        /** The PIN file of Unggah Daftar after it came and before it was saved; never written anywhere else. */
+        private var heldPins: PortalFile? = null
         val filter: StateFlow<PremiumFilter> = mutableFilter.asStateFlow()
 
         init {
@@ -303,6 +314,7 @@ class StudentsViewModel
                 is RosterAction.Confirm -> confirm(action.token)
                 is RosterAction.DownloadLinks -> download { students.rosterLinks(code, action.token) }
                 is RosterAction.DownloadPins -> downloadPins(action.token)
+                is RosterAction.SharePins -> sharePins()
             }
         }
 
@@ -338,14 +350,50 @@ class StudentsViewModel
                 )
             }
 
-        /** The PIN file goes once: whatever happens, the result dialog may close afterwards. */
+        /**
+         * The server gives the PIN file once (API-K10). Offline, the button stays; once it came, it is kept here until
+         * it is saved, so a failed save can be tried again or the file shared. Only a saved file closes the matter.
+         */
         private fun downloadPins(token: String) {
-            download { students.rosterLogins(code, token) }
-            updateState { state ->
-                val done = state.dialog as? StudentsDialog.RosterDone ?: return@updateState state
-                state.copy(dialog = done.copy(pinsTaken = true))
+            busyWhile {
+                val file =
+                    heldPins ?: students.rosterLogins(code, token).getOrElse { error ->
+                        emit((error as? ApiError)?.let { PortalEffect.Message(it.message) } ?: PortalEffect.Failed)
+                        return@busyWhile
+                    }
+                heldPins = file
+                downloads
+                    .save(file)
+                    .onSuccess { uri ->
+                        heldPins = null
+                        markPins(taken = true)
+                        emit(PortalEffect.Saved(uri, file.mime))
+                    }.onFailure {
+                        markPins(taken = false)
+                        emit(PortalEffect.SaveFailed)
+                    }
             }
         }
+
+        /** Bagikan when Downloads would not take the PIN file: it leaves the app through the share sheet. */
+        private fun sharePins() {
+            val file = heldPins ?: return
+            busyWhile {
+                downloads
+                    .shareable(file)
+                    .onSuccess { uri ->
+                        heldPins = null
+                        markPins(taken = true)
+                        emit(PortalEffect.Share(uri, file.mime))
+                    }.onFailure { emit(PortalEffect.SaveFailed) }
+            }
+        }
+
+        private fun markPins(taken: Boolean) =
+            updateState { state ->
+                val done = state.dialog as? StudentsDialog.RosterDone ?: return@updateState state
+                state.copy(dialog = done.copy(pinsTaken = taken, pinsHeld = !taken))
+            }
 
         private fun download(call: suspend () -> Result<PortalFile>) {
             busyWhile {

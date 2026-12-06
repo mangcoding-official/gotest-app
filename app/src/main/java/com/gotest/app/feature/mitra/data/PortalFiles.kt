@@ -24,6 +24,9 @@ import javax.inject.Singleton
 interface PortalDownloads {
     /** Saves [file] to Downloads and returns a Uri to share it. */
     suspend fun save(file: PortalFile): Result<Uri>
+
+    /** Puts [file] in the app's cache for the share sheet only, when Downloads cannot take it. */
+    suspend fun shareable(file: PortalFile): Result<Uri>
 }
 
 /** Reads the list picked for Unggah Daftar; an interface so the view model runs in unit tests. */
@@ -84,11 +87,30 @@ class PortalFileSaver
             return uri
         }
 
+        override suspend fun shareable(file: PortalFile): Result<Uri> =
+            withContext(Dispatchers.IO) {
+                try {
+                    val folder = File(context.cacheDir, SHARED_FOLDER).apply { mkdirs() }
+                    val target = File(folder, file.fileName)
+                    target.writeBytes(file.bytes)
+                    Result.success(FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", target))
+                } catch (error: IOException) {
+                    Result.failure(error)
+                } catch (error: IllegalArgumentException) {
+                    Result.failure(error)
+                }
+            }
+
         private fun toAppFolder(file: PortalFile): Uri {
             val folder = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: throw IOException("No storage")
             val target = File(folder, file.fileName)
             target.writeBytes(file.bytes)
             return FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", target)
+        }
+
+        private companion object {
+            /** cache/shared/ of file_paths.xml. */
+            const val SHARED_FOLDER = "shared"
         }
     }
 

@@ -13,9 +13,11 @@ import com.gotest.app.feature.mitra.domain.ClassPerson
 import com.gotest.app.feature.mitra.domain.CreatedReply
 import com.gotest.app.feature.mitra.domain.InvitationLink
 import com.gotest.app.feature.mitra.domain.InvitationReply
+import com.gotest.app.feature.mitra.domain.PortalFile
 import com.gotest.app.feature.mitra.domain.PortalStudent
 import com.gotest.app.feature.mitra.domain.RosterPreview
 import com.gotest.app.feature.mitra.domain.RosterPreviewReply
+import com.gotest.app.feature.mitra.domain.RosterResult
 import com.gotest.app.feature.mitra.domain.StudentsPage
 import com.gotest.app.feature.mitra.ui.classes.ClassDetailViewModel
 import com.gotest.app.feature.mitra.ui.classes.ClassesViewModel
@@ -197,6 +199,77 @@ class PeopleViewModelTest {
             assertEquals(setOf(501L, 502L), repo.synced?.first?.toSet())
             assertEquals(emptyList<Long>(), repo.synced?.second)
             assertEquals(2, repo.detailLoads)
+        }
+
+    @Test
+    fun ticksNotSavedYetStayThroughAReloadWhileTheirPeopleAreListed() =
+        runTest(dispatcher) {
+            val repo = ClassesDouble(Result.success(CLASS))
+            val vm = ClassDetailViewModel(handle(ClassDetailViewModel.ARG_CLASS_ID to 61L), repo)
+            dispatcher.scheduler.advanceUntilIdle()
+            vm.toggleStudent(502)
+
+            // Bagas left the Mitra meanwhile; the reload keeps the other ticks.
+            repo.detail = Result.success(CLASS.copy(students = listOf(ClassPerson(501, "Alya"))))
+            vm.refresh()
+            dispatcher.scheduler.advanceUntilIdle()
+            assertEquals(setOf(501L), vm.draft.value.students)
+            assertEquals(setOf(601L), vm.draft.value.teachers)
+
+            vm.toggleTeacher(601)
+            vm.refresh()
+            dispatcher.scheduler.advanceUntilIdle()
+            assertEquals(emptySet<Long>(), vm.draft.value.teachers)
+        }
+
+    @Test
+    fun withoutChangesAReloadFollowsTheServer() =
+        runTest(dispatcher) {
+            val repo = ClassesDouble(Result.success(CLASS))
+            val vm = ClassDetailViewModel(handle(ClassDetailViewModel.ARG_CLASS_ID to 61L), repo)
+            dispatcher.scheduler.advanceUntilIdle()
+
+            val changed = CLASS.organizationClass.copy(studentIds = listOf(501, 502))
+            repo.detail = Result.success(CLASS.copy(organizationClass = changed))
+            vm.refresh()
+            dispatcher.scheduler.advanceUntilIdle()
+            assertEquals(setOf(501L, 502L), vm.draft.value.students)
+        }
+
+    @Test
+    fun thePinFileIsTakenOnlyOnceSavedAndAFailedSaveKeepsItWithoutAskingTheServerAgain() =
+        runTest(dispatcher) {
+            val repo = StudentsDouble(Result.success(PAGE))
+            val vm = students(repo)
+            dispatcher.scheduler.advanceUntilIdle()
+            val result = RosterResult(children = 2, childLoginUrl = "/api/v1/mitra/SMANUS/siswa/unggah/tok/akun-anak")
+            vm.open(StudentsDialog.RosterDone(result, "tok"))
+
+            // Offline: the server kept the file, so the button stays as it was.
+            vm.onRosterAction(RosterAction.DownloadPins("tok"))
+            dispatcher.scheduler.advanceUntilIdle()
+            assertEquals(PortalEffect.Failed, vm.effects.first())
+            assertEquals(StudentsDialog.RosterDone(result, "tok"), vm.state.value.dialog)
+
+            // It came but could not be saved: kept, offered again and to share, not taken.
+            repo.logins = Result.success(PortalFile(byteArrayOf(1), "pin-akun-anak.xlsx", "application/octet-stream"))
+            vm.onRosterAction(RosterAction.DownloadPins("tok"))
+            dispatcher.scheduler.advanceUntilIdle()
+            assertEquals(PortalEffect.SaveFailed, vm.effects.first())
+            val held = vm.state.value.dialog as StudentsDialog.RosterDone
+            assertTrue(held.pinsHeld)
+            assertFalse(held.pinsTaken)
+
+            vm.onRosterAction(RosterAction.DownloadPins("tok"))
+            dispatcher.scheduler.advanceUntilIdle()
+            assertEquals(PortalEffect.SaveFailed, vm.effects.first())
+            assertEquals(2, repo.loginCalls)
+
+            // Sharing it fails too here (no Android storage): still not taken.
+            vm.onRosterAction(RosterAction.SharePins)
+            dispatcher.scheduler.advanceUntilIdle()
+            assertEquals(PortalEffect.SaveFailed, vm.effects.first())
+            assertFalse((vm.state.value.dialog as StudentsDialog.RosterDone).pinsTaken)
         }
 
     @Test

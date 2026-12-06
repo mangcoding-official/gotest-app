@@ -40,6 +40,8 @@ class StudentsDouble(
     var invite: Result<InvitationReply> = offline()
     var remove: Result<ActionReply> = offline()
     var preview: Result<RosterPreviewReply> = offline()
+    var logins: Result<PortalFile> = offline()
+    var loginCalls = 0
 
     override suspend fun students(code: String): Result<StudentsPage> {
         loads++
@@ -106,7 +108,10 @@ class StudentsDouble(
     override suspend fun rosterLogins(
         code: String,
         token: String,
-    ): Result<PortalFile> = offline()
+    ): Result<PortalFile> {
+        loginCalls++
+        return logins
+    }
 }
 
 class ChildrenDouble : MitraChildrenRepository {
@@ -200,6 +205,8 @@ class ClassesDouble(
 /** Downloads and uploads are not tried in unit tests (no Android storage). */
 object NoFiles : PortalDownloads, PortalUploads {
     override suspend fun save(file: PortalFile): Result<Uri> = offline()
+
+    override suspend fun shareable(file: PortalFile): Result<Uri> = offline()
 
     override suspend fun read(
         uri: String,

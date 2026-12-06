@@ -79,11 +79,26 @@ class ClassDetailViewModel
             start()
         }
 
+        /** The members as last loaded; ticks that differ from it are not saved yet. */
+        private var saved: MemberDraft? = null
+
         override suspend fun fetch(): Result<ClassPage> =
             classes.classPage(code, classId).onSuccess { page ->
-                // What the server holds now is what the ticks start from (web useForm initial data).
+                // What the server holds is what the ticks start from (web useForm initial data); ticks not saved yet
+                // stay through a reload, without the people who are no longer listed.
                 val detail = page.organizationClass
-                mutableDraft.value = MemberDraft(detail.studentIds.toSet(), detail.teacherIds.toSet())
+                val server = MemberDraft(detail.studentIds.toSet(), detail.teacherIds.toSet())
+                val draft = mutableDraft.value
+                mutableDraft.value =
+                    if (saved == null || draft == saved) {
+                        server
+                    } else {
+                        MemberDraft(
+                            students = draft.students intersect page.students.map { it.id }.toSet(),
+                            teachers = draft.teachers intersect page.teachers.map { it.id }.toSet(),
+                        )
+                    }
+                saved = server
             }
 
         fun toggleStudent(id: Long) = mutableDraft.update { it.copy(students = it.students.toggle(id)) }

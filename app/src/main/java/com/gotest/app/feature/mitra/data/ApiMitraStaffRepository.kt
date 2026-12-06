@@ -90,10 +90,14 @@ class ApiMitraStaffRepository
             classId: Long,
         ): Result<ActionReply> = apiCall(json) { api.disableCode(code, classId) }
 
+        /**
+         * An emptied Tingkat or Tahun ajaran goes as "" like the web's form (the server turns it into null): the app's
+         * Json leaves out a null, and the server changes only the fields it is sent.
+         */
         private fun ClassForm.body() =
             ClassBody(
                 name = name.trim(),
-                gradeLevel = gradeLevel.trim().ifEmpty { null },
-                academicYear = academicYear.trim().ifEmpty { null },
+                gradeLevel = gradeLevel.trim(),
+                academicYear = academicYear.trim(),
             )
     }

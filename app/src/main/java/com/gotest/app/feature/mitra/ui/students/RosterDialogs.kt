@@ -201,17 +201,7 @@ internal fun RosterResultDialog(
                 enabled = !busy,
             )
         }
-        if (mustTakePins) {
-            GotestButton(
-                text = stringResource(R.string.roster_result_download_pins),
-                onClick = { actions.onRoster(RosterAction.DownloadPins(dialog.token)) },
-                modifier = Modifier.fillMaxWidth(),
-                variant = GotestButtonVariant.Plain,
-                size = GotestButtonSize.Medium,
-                enabled = !busy,
-            )
-            Body(stringResource(R.string.roster_result_take_pins))
-        }
+        if (mustTakePins) PinsPart(dialog, busy, actions)
         GotestButton(
             text = stringResource(R.string.people_done),
             onClick = { actions.onOpen(null) },
@@ -252,7 +242,7 @@ internal fun ChildLoginDialog(
             GotestButton(
                 text = stringResource(if (copied) R.string.people_copied else R.string.people_copy),
                 onClick = {
-                    sharing.copy(login.message())
+                    sharing.copySecret(login.message())
                     copied = true
                 },
                 modifier = Modifier.weight(1f),
@@ -296,5 +286,38 @@ private fun LoginLine(
             color = GotestTheme.colors.textPrimary,
             textAlign = androidx.compose.ui.text.style.TextAlign.End,
         )
+    }
+}
+
+/** Unduh PIN Akun Anak; after a failed save, Simpan ulang and Bagikan with the file kept in memory. */
+@Composable
+private fun PinsPart(
+    dialog: StudentsDialog.RosterDone,
+    busy: Boolean,
+    actions: StudentsActions,
+) {
+    val label = if (dialog.pinsHeld) R.string.roster_result_save_pins_again else R.string.roster_result_download_pins
+    Column(verticalArrangement = Arrangement.spacedBy(GotestTheme.spacing.md)) {
+        GotestButton(
+            text = stringResource(label),
+            onClick = { actions.onRoster(RosterAction.DownloadPins(dialog.token)) },
+            modifier = Modifier.fillMaxWidth(),
+            variant = GotestButtonVariant.Plain,
+            size = GotestButtonSize.Medium,
+            enabled = !busy,
+        )
+        if (dialog.pinsHeld) {
+            GotestButton(
+                text = stringResource(R.string.people_share),
+                onClick = { actions.onRoster(RosterAction.SharePins) },
+                modifier = Modifier.fillMaxWidth(),
+                variant = GotestButtonVariant.Plain,
+                size = GotestButtonSize.Medium,
+                enabled = !busy,
+            )
+            FieldError(stringResource(R.string.roster_result_pins_not_saved))
+        } else {
+            Body(stringResource(R.string.roster_result_take_pins))
+        }
     }
 }

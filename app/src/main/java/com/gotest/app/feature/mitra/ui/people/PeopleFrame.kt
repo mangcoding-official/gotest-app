@@ -1,9 +1,12 @@
 package com.gotest.app.feature.mitra.ui.people
 
 import android.content.ClipData
+import android.content.ClipDescription
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
+import android.os.PersistableBundle
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -159,6 +162,10 @@ fun PortalEffectsHandler(
                 onOpenWeb(effect.path)
             }
 
+            is PortalEffect.Share -> {
+                context.shareFile(effect.uri, effect.mime)
+            }
+
             else -> {
                 scope.launch {
                     when (effect) {
@@ -184,7 +191,9 @@ fun PortalEffectsHandler(
                             if (result == SnackbarResult.ActionPerformed) context.shareFile(effect.uri, effect.mime)
                         }
 
-                        is PortalEffect.OpenClass, PortalEffect.Closed, is PortalEffect.OpenWeb -> {}
+                        is PortalEffect.OpenClass, PortalEffect.Closed, is PortalEffect.OpenWeb,
+                        is PortalEffect.Share,
+                        -> {}
                     }
                 }
             }
@@ -192,9 +201,10 @@ fun PortalEffectsHandler(
     }
 }
 
-/** Copy and share for links, codes, and a child's sign-in. */
+/** Copy and share for links, codes, and a child's sign-in; [copySecret] for a text with a PIN or password. */
 class PortalSharing internal constructor(
     val copy: (String) -> Unit,
+    val copySecret: (String) -> Unit,
     val share: (String) -> Unit,
 )
 
@@ -204,10 +214,30 @@ fun rememberPortalSharing(): PortalSharing {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     return PortalSharing(
-        copy = { text -> scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(text, text))) } },
+        copy = { text -> scope.launch { clipboard.setClipEntry(ClipEntry(clipOf(text, sensitive = false))) } },
+        copySecret = { text -> scope.launch { clipboard.setClipEntry(ClipEntry(clipOf(text, sensitive = true))) } },
         share = { text -> context.shareText(text) },
     )
 }
+
+/** A clip with a neutral label, never the copied text; [sensitive] hides it from clipboard previews. */
+private fun clipOf(
+    text: String,
+    sensitive: Boolean,
+): ClipData =
+    ClipData.newPlainText(CLIP_LABEL, text).apply {
+        if (sensitive) {
+            val key =
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    ClipDescription.EXTRA_IS_SENSITIVE
+                } else {
+                    "android.content.extra.IS_SENSITIVE"
+                }
+            description.extras = PersistableBundle().apply { putBoolean(key, true) }
+        }
+    }
+
+private const val CLIP_LABEL = "Gotest"
 
 private fun Context.shareText(text: String) {
     val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)

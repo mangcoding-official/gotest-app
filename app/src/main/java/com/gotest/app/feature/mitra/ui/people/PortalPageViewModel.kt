@@ -55,6 +55,12 @@ sealed interface PortalEffect {
 
     data object SaveFailed : PortalEffect
 
+    /** The phone's share sheet for a file kept in the app's cache. */
+    data class Share(
+        val uri: Uri,
+        val mime: String,
+    ) : PortalEffect
+
     /** A class was made: its page opens (web Buat Kelas). */
     data class OpenClass(
         val id: Long,

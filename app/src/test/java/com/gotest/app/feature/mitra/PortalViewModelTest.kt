@@ -39,9 +39,9 @@ class PortalViewModelTest {
     private val dispatcher = StandardTestDispatcher()
 
     private class Members(
-        private val list: List<MitraMembership>,
+        private val list: Result<List<MitraMembership>>,
     ) : RuangRepository {
-        override suspend fun memberships(): Result<List<MitraMembership>> = Result.success(list)
+        override suspend fun memberships(): Result<List<MitraMembership>> = list
 
         override suspend fun signInEndsAt(): Result<String?> = Result.success(null)
 
@@ -77,7 +77,7 @@ class PortalViewModelTest {
 
     private fun viewModel(
         portal: Portal,
-        members: List<MitraMembership> = MEMBERS,
+        members: Result<List<MitraMembership>> = Result.success(MEMBERS),
         store: PortalStartStore = PortalStartStore(MemoryKeyValueStore()),
     ) = PortalViewModel(SavedStateHandle(mapOf(PortalViewModel.ARG_CODE to CODE)), portal, Members(members), store)
 
@@ -108,6 +108,18 @@ class PortalViewModelTest {
 
             assertEquals("Halaman tidak ditemukan.", vm.uiState.value.unavailable)
             assertNull(vm.uiState.value.beranda)
+        }
+
+    @Test
+    fun withoutTheAccountsMitraListTheBerandaWaitsForCobaLagi() =
+        runTest(dispatcher) {
+            val vm = viewModel(Portal(Result.success(PAGE)), members = Result.failure(IOException()))
+            dispatcher.scheduler.advanceUntilIdle()
+
+            // No guessed menu (a keluarga called Siswa, Ujian hidden): the retry screen.
+            assertNull(vm.uiState.value.beranda)
+            assertNull(vm.uiState.value.unavailable)
+            assertFalse(vm.uiState.value.isLoading)
         }
 
     @Test

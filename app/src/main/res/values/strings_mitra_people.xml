@@ -180,6 +180,8 @@
     <string name="roster_result_reason">• %1$s (%2$d baris)</string>
     <string name="roster_result_take_pins">Unduh PIN akun anak dulu sebelum menutup.</string>
     <string name="roster_result_download_pins">Unduh PIN Akun Anak</string>
+    <string name="roster_result_save_pins_again">Simpan Ulang PIN Akun Anak</string>
+    <string name="roster_result_pins_not_saved">File PIN belum tersimpan di HP ini. Simpan ulang, atau bagikan ke aplikasi lain sebelum menutup.</string>
     <string name="roster_result_download_links">Unduh Tautan</string>
 
     <!-- Pengajar -->

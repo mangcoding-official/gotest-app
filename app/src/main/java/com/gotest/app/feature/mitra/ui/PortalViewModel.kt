@@ -130,24 +130,29 @@ class PortalViewModel
             request =
                 viewModelScope.launch {
                     val members = async { memberships.memberships() }
-                    repository
-                        .dashboard(code)
-                        .onSuccess { page ->
-                            val beranda = beranda(page, members.await().getOrNull().orEmpty())
-                            _uiState.update {
-                                it.copy(isLoading = false, isRefreshing = false, beranda = beranda, unavailable = null)
-                            }
-                        }.onFailure { error ->
-                            val gone = (error as? ApiError)?.status == NOT_FOUND
-                            _uiState.update {
-                                it.copy(
-                                    isLoading = false,
-                                    isRefreshing = false,
-                                    beranda = it.beranda.takeUnless { gone },
-                                    unavailable = error.message.takeIf { gone },
-                                )
-                            }
+                    val page = repository.dashboard(code)
+                    // Without `GET /akun` the Mitra's kind, Isi paket, and Ujian are unknown: the page fails like
+                    // offline (Coba lagi) rather than calling anak Siswa or hiding Ujian.
+                    val all = members.await()
+                    val loaded = page.getOrNull()
+                    val list = all.getOrNull()
+                    if (loaded != null && list != null) {
+                        val beranda = beranda(loaded, list)
+                        _uiState.update {
+                            it.copy(isLoading = false, isRefreshing = false, beranda = beranda, unavailable = null)
                         }
+                    } else {
+                        val error = page.exceptionOrNull() ?: all.exceptionOrNull()
+                        val gone = (error as? ApiError)?.status == NOT_FOUND
+                        _uiState.update {
+                            it.copy(
+                                isLoading = false,
+                                isRefreshing = false,
+                                beranda = it.beranda.takeUnless { gone },
+                                unavailable = error?.message.takeIf { gone },
+                            )
+                        }
+                    }
                 }
         }
 
@@ -155,7 +160,7 @@ class PortalViewModel
             page: MitraPortalPage,
             all: List<MitraMembership>,
         ): PortalBeranda {
-            // Without the Mitra list the menu still opens, by the page's role and with every switch open.
+            // A Mitra joined a moment ago may not be in the list yet: the page's role, every switch open.
             val member =
                 all.firstOrNull { it.code == code }
                     ?: MitraMembership(code = code, name = page.organization.name, role = page.role)

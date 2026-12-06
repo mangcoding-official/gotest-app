@@ -275,8 +275,25 @@ class ApiMitraPeopleTest {
             server.takeRequest()
             assertEquals("/api/v1/mitra/SMANUS/kelas/61", server.takeRequest().url.encodedPath)
             assertEquals("""{"students":[501],"teachers":[]}""", server.takeRequest().body?.utf8())
-            assertEquals("""{"name":"XII IPA 2"}""", server.takeRequest().body?.utf8())
+            assertEquals(
+                """{"name":"XII IPA 2","grade_level":"","academic_year":""}""",
+                server.takeRequest().body?.utf8(),
+            )
             assertEquals(64L, created.id)
+        }
+
+    @Test
+    fun anEmptiedGradeAndYearAreSentSoTheServerClearsThem() =
+        runTest {
+            reply(200, """{"message":null}""")
+            ApiMitraStaffRepository(
+                retrofit,
+                json,
+            ).updateClass("SMANUS", 61, ClassForm(" XI IPA 1 ", " ", "")).getOrThrow()
+
+            val request = server.takeRequest()
+            assertEquals("PUT", request.method)
+            assertEquals("""{"name":"XI IPA 1","grade_level":"","academic_year":""}""", request.body?.utf8())
         }
 
     @Test
