@@ -18,7 +18,7 @@ sealed interface ProfileUiState {
         val profile: UserProfile,
         /** Whether the server offers WhatsApp codes: "Tambah Nomor WhatsApp" needs it (the web's `phoneSignIn`). */
         val phoneSignIn: Boolean = false,
-        /** Mitra spaces of the account where it is a student: "Ruang {nama}" rows (T-026 A2b). */
+        /** The account's Mitra: "Ruang {nama}" rows for a student (T-026 A2b), "Portal {nama}" for staff (T-058). */
         val spaces: List<MitraMembership> = emptyList(),
         /** Days until the plan ends ("30 hari tersisa"); negative once it has ended. */
         val daysRemaining: Long,

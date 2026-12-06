@@ -27,7 +27,7 @@ data class DashboardPage(
 data class SchoolSpace(
     @SerialName("name") val name: String,
     @SerialName("code") val code: String,
-    /** `siswa`, or `pengelola`/`pengajar`, whose portal is on gotest.id only (A2b-2). */
+    /** `siswa`, or `pengelola`/`pengajar`, who open the Mitra portal (T-058). */
     @SerialName("role") val role: String,
     @SerialName("nextSession") val nextSession: NextSession? = null,
 ) {

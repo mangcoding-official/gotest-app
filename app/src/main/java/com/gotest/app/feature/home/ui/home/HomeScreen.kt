@@ -120,7 +120,7 @@ data class HomeActions(
     val onOpenTryoutRunner: (attemptId: Long, packageName: String) -> Unit,
     val onOpenTryoutResult: (attemptId: Long) -> Unit,
     val onOpenRuang: (code: String) -> Unit,
-    /** A staff member's Mitra portal, on gotest.id (A2b-2). */
+    /** A staff member's Mitra portal (T-058). */
     val onOpenPortal: (code: String) -> Unit,
     /** The banner's link, a gotest.id path or an https address. */
     val onOpenLink: (href: String) -> Unit,

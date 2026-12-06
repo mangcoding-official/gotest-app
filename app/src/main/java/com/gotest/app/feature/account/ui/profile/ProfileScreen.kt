@@ -80,6 +80,8 @@ data class ProfileNavigation(
     val onOpenSessions: () -> Unit,
     /** A Mitra space by its code (T-026 A2b). */
     val onOpenRuang: (String) -> Unit = {},
+    /** The Mitra portal of a pengelola or pengajar, by its code (T-058). */
+    val onOpenPortal: (String) -> Unit = {},
     /** "Gabung ke kelas"; null for a child account (DEC-145). */
     val onJoinWithCode: (() -> Unit)? = null,
 )
@@ -291,6 +293,7 @@ private fun ProfileContent(
         MitraSection(
             spaces = state.spaces,
             onOpenRuang = navigation.onOpenRuang,
+            onOpenPortal = navigation.onOpenPortal,
             onJoinWithCode = navigation.onJoinWithCode.takeUnless { profile.isChild },
         )
         ProfileMenu(
@@ -303,13 +306,14 @@ private fun ProfileContent(
 }
 
 /**
- * The web's account menu rows for Mitra: "Ruang {nama}" per space where the account is a student,
- * then "Gabung ke kelas" (not for a child account). "Portal {nama}" comes with the portal (A4).
+ * The web's account menu rows for Mitra (StudentTopHeader): "Portal {nama}" where the account is staff and
+ * "Ruang {nama}" where it is a student, then "Gabung ke kelas" (not for a child account).
  */
 @Composable
 private fun MitraSection(
     spaces: List<MitraMembership>,
     onOpenRuang: (String) -> Unit,
+    onOpenPortal: (String) -> Unit,
     onJoinWithCode: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
@@ -317,9 +321,13 @@ private fun MitraSection(
     AccountListCard(modifier = modifier) {
         spaces.forEach { space ->
             AccountMenuRow(
-                label = stringResource(R.string.ruang_menu_space, space.name),
+                label =
+                    stringResource(
+                        if (space.opensPortal) R.string.ruang_menu_portal else R.string.ruang_menu_space,
+                        space.name,
+                    ),
                 icon = GotestIcons.Linear.Buildings,
-                onClick = { onOpenRuang(space.code) },
+                onClick = { if (space.opensPortal) onOpenPortal(space.code) else onOpenRuang(space.code) },
             )
         }
         onJoinWithCode?.let {

@@ -18,11 +18,11 @@ import com.gotest.app.feature.ruang.ui.space.RuangLinks
 import com.gotest.app.feature.ruang.ui.space.RuangRoute
 import com.gotest.app.feature.ruang.ui.tasks.TaskNavigation
 import com.gotest.app.feature.ruang.ui.work.ExamWorkRoute
-import com.gotest.app.navigation.HomeDestination
 import com.gotest.app.navigation.InvitationDestination
 import com.gotest.app.navigation.JoinCodeDestination
 import com.gotest.app.navigation.JoinWithCodeDestination
 import com.gotest.app.navigation.LoginDestination
+import com.gotest.app.navigation.MitraPortalDestination
 import com.gotest.app.navigation.MultiplayerDestination
 import com.gotest.app.navigation.PracticeResultDestination
 import com.gotest.app.navigation.PracticeRunnerDestination
@@ -143,9 +143,8 @@ private fun NavGraphBuilder.joinScreens(navController: NavController) {
 }
 
 /**
- * After joining: a student opens the Mitra space, as the web does. A staff role (an event code of the
- * account's own Mitra) would open the portal, which the app does not have yet (A4): the joined dialog
- * points to gotest.id, then back to Beranda (A2b-2 = a).
+ * After joining: a student opens the Mitra space, as the web does; a staff role (an event code of the
+ * account's own Mitra) opens the Mitra portal (T-058).
  */
 private fun NavController.openJoined(joined: JoinedMitra) {
     // The join screens leave the back stack: Back from the space returns to where joining started.
@@ -157,7 +156,7 @@ private fun NavController.openJoined(joined: JoinedMitra) {
     if (joined.role == STUDENT) {
         navigate(RuangDestination(joined.code)) { launchSingleTop = true }
     } else {
-        navigate(HomeDestination) { launchSingleTop = true }
+        navigate(MitraPortalDestination(joined.code)) { launchSingleTop = true }
     }
 }
 

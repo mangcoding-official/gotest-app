@@ -1,0 +1,283 @@
+package com.gotest.app.feature.mitra.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.gotest.app.R
+import com.gotest.app.core.designsystem.component.GotestEmptyView
+import com.gotest.app.core.designsystem.component.GotestErrorView
+import com.gotest.app.core.designsystem.component.GotestIconButton
+import com.gotest.app.core.designsystem.component.GotestLoadingView
+import com.gotest.app.core.designsystem.component.GotestPullToRefresh
+import com.gotest.app.core.designsystem.icon.GotestIcons
+import com.gotest.app.core.designsystem.theme.GotestTheme
+import com.gotest.app.feature.mitra.domain.CommunityNews
+import com.gotest.app.feature.mitra.domain.MitraPortalPage
+import com.gotest.app.feature.mitra.domain.PortalMenu
+import com.gotest.app.feature.mitra.domain.PortalMenuItem
+import com.gotest.app.feature.mitra.domain.PortalSeats
+import com.gotest.app.feature.mitra.domain.PortalSubscription
+import com.gotest.app.feature.mitra.domain.PortalTeachers
+import com.gotest.app.feature.mitra.domain.StartChecklist
+import com.gotest.app.feature.mitra.domain.portalWebPath
+import com.gotest.app.feature.ruang.domain.MitraMembership
+import com.gotest.app.feature.ruang.domain.MitraRef
+import com.gotest.app.feature.ruang.ui.components.NoticeBox
+import com.gotest.app.feature.ruang.ui.components.NoticeTone
+import com.gotest.app.feature.ruang.ui.components.RuangScaffold
+
+/** Where the portal leads. Pages the app does not have yet open on gotest.id (T-058: Beranda first). */
+data class PortalNavigation(
+    val onBack: () -> Unit,
+    /** A gotest.id path such as `/mitra/{code}/kelas`. */
+    val onOpenWeb: (href: String) -> Unit,
+    val onOpenMainBareng: (code: String) -> Unit,
+    val onOpenPortal: (code: String) -> Unit,
+    val onOpenRuang: (code: String) -> Unit,
+)
+
+@Composable
+fun PortalRoute(
+    navigation: PortalNavigation,
+    modifier: Modifier = Modifier,
+    viewModel: PortalViewModel = hiltViewModel(),
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    // Back from a page on gotest.id: the numbers again, as the web reloads Beranda.
+    LifecycleResumeEffect(viewModel) {
+        viewModel.refresh()
+        onPauseOrDispose { }
+    }
+    val code = viewModel.code
+    val openPage: (String) -> Unit = { path -> navigation.onOpenWeb(portalWebPath(code, path)) }
+    PortalScreen(
+        uiState = uiState,
+        actions =
+            PortalActions(
+                onBack = navigation.onBack,
+                onRetry = viewModel::retry,
+                onPullRefresh = viewModel::pullRefresh,
+                onMenuOpenChange = viewModel::setMenuOpen,
+                onStartHiddenChange = viewModel::setStartHidden,
+                onOpenPage = openPage,
+                onMenuItem = { item ->
+                    viewModel.setMenuOpen(false)
+                    when {
+                        item == PortalMenuItem.MainBareng -> navigation.onOpenMainBareng(code)
+                        item.webPath != null -> openPage(item.webPath)
+                    }
+                },
+                onOpenPortal = navigation.onOpenPortal,
+                onOpenRuang = navigation.onOpenRuang,
+            ),
+        modifier = modifier,
+    )
+}
+
+data class PortalActions(
+    val onBack: () -> Unit,
+    val onRetry: () -> Unit,
+    val onPullRefresh: () -> Unit = {},
+    val onMenuOpenChange: (Boolean) -> Unit = {},
+    val onStartHiddenChange: (Boolean) -> Unit = {},
+    /** A page of this Mitra's portal on gotest.id, by its path under `/mitra/{code}`. */
+    val onOpenPage: (path: String) -> Unit = {},
+    val onMenuItem: (PortalMenuItem) -> Unit = {},
+    val onOpenPortal: (code: String) -> Unit = {},
+    val onOpenRuang: (code: String) -> Unit = {},
+)
+
+@Composable
+fun PortalScreen(
+    uiState: PortalUiState,
+    actions: PortalActions,
+    modifier: Modifier = Modifier,
+) {
+    val beranda = uiState.beranda
+    val words = portalWords(beranda?.family == true)
+    RuangScaffold(
+        title = beranda?.page?.organization?.name ?: stringResource(R.string.portal_role_manager),
+        subtitle = beranda?.let { portalRoleLabel(it.manager, words) },
+        onBack = actions.onBack,
+        modifier = modifier,
+        actions = {
+            if (beranda != null) {
+                GotestIconButton(
+                    icon = GotestIcons.Linear.Menu,
+                    contentDescription = stringResource(R.string.portal_menu),
+                    onClick = { actions.onMenuOpenChange(true) },
+                )
+            }
+        },
+    ) { padding ->
+        when {
+            uiState.isLoading -> {
+                GotestLoadingView(modifier = Modifier.fillMaxSize().padding(padding))
+            }
+
+            uiState.unavailable != null -> {
+                GotestEmptyView(
+                    icon = GotestIcons.Linear.Buildings,
+                    title = stringResource(R.string.state_error_title),
+                    message = uiState.unavailable,
+                    modifier = Modifier.fillMaxSize().padding(padding),
+                    actionText = stringResource(R.string.portal_back),
+                    onAction = actions.onBack,
+                )
+            }
+
+            beranda == null -> {
+                GotestErrorView(onRetry = actions.onRetry, modifier = Modifier.fillMaxSize().padding(padding))
+            }
+
+            else -> {
+                GotestPullToRefresh(
+                    isRefreshing = uiState.isRefreshing,
+                    onRefresh = actions.onPullRefresh,
+                    modifier = Modifier.padding(padding),
+                ) {
+                    PortalContent(
+                        beranda = beranda,
+                        words = words,
+                        startHidden = uiState.startHidden,
+                        actions = actions,
+                    )
+                }
+            }
+        }
+    }
+    if (beranda != null && uiState.menuOpen) {
+        PortalMenuSheet(
+            beranda = beranda,
+            words = words,
+            actions =
+                PortalMenuActions(
+                    onItem = actions.onMenuItem,
+                    onOpenPortal = actions.onOpenPortal,
+                    onOpenRuang = actions.onOpenRuang,
+                    onDismiss = { actions.onMenuOpenChange(false) },
+                ),
+        )
+    }
+}
+
+/** Beranda on a phone, one column, in the web's order (Mitra/Dashboard). */
+@Composable
+private fun PortalContent(
+    beranda: PortalBeranda,
+    words: PortalWords,
+    startHidden: Boolean,
+    actions: PortalActions,
+) {
+    val spacing = GotestTheme.spacing
+    val page = beranda.page
+    val seats = page.seats
+    val teachers = page.teachers
+    Column(
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = spacing.screenHorizontal, vertical = spacing.lg),
+        verticalArrangement = Arrangement.spacedBy(spacing.lg),
+    ) {
+        if (!page.planActive) PlanNotice(page = page, words = words)
+        beranda.teacherSeatsFull?.let { message ->
+            NoticeBox(text = message, tone = NoticeTone.Danger)
+        }
+        if (beranda.noClass) {
+            NoClassCard(practiceOpen = page.publishedPracticeCount != null, examsOpen = beranda.member.exams)
+        }
+        if (beranda.startOpen) {
+            PortalStartChecklist(
+                checklist = beranda.checklist,
+                words = words,
+                hidden = startHidden,
+                onHiddenChange = actions.onStartHiddenChange,
+                onOpenPage = actions.onOpenPage,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        if (beranda.manager && seats != null && teachers != null) {
+            ManagerStats(beranda, seats, teachers, words, onOpenPage = actions.onOpenPage)
+        } else {
+            TeacherStats(beranda = beranda, words = words)
+        }
+        if (beranda.showsNoStudents(startHidden)) {
+            NoStudentsCard(words = words, onInvite = { actions.onOpenPage(PATH_STUDENTS) })
+        }
+        if (page.upcomingSessions.isNotEmpty()) {
+            UpcomingSessions(sessions = page.upcomingSessions, onOpen = { actions.onOpenPage("simulasi/${it.id}") })
+        }
+        if (page.communityNews.isNotEmpty()) {
+            CommunityNewsList(news = page.communityNews, onOpen = { actions.onOpenPage(newsPath(it)) })
+        }
+    }
+}
+
+/** A Latihan shared to the Komunitas opens its page; anything else the Try Out list (web Mitra/Dashboard). */
+private fun newsPath(news: CommunityNews): String {
+    val packageId = news.packageId
+    return if (news.mode == CommunityNews.MODE_PRACTICE && packageId != null) "latihan/$packageId" else "simulasi"
+}
+
+private const val PATH_STUDENTS = "siswa"
+
+private val previewMember =
+    MitraMembership(code = "SMANUS", name = "SMA Nusantara", type = "sekolah", role = "pengelola", exams = true)
+
+private val previewPage =
+    MitraPortalPage(
+        organization = MitraRef("SMA Nusantara", "SMANUS"),
+        role = "pengelola",
+        seats =
+            PortalSeats(
+                limit = 100,
+                active = 88,
+                pending = 4,
+                state = PortalSeats.STATE_NEAR,
+                message = "Kuota siswa hampir penuh: 92 dari 100.",
+                used = 88,
+            ),
+        teachers = PortalTeachers(used = 3, pending = 1, limit = 5),
+        subscription = PortalSubscription("Paket Sekolah 100", "2027-06-30T00:00:00+07:00"),
+        planActive = true,
+        classesCount = 4,
+        studentsCount = 88,
+        activeStudents = 61,
+        bankQuestionsCount = 0,
+        publishedPracticeCount = 2,
+    )
+
+@Preview(showBackground = true, heightDp = 1400)
+@Composable
+private fun PortalScreenPreview() {
+    GotestTheme {
+        PortalScreen(
+            uiState =
+                PortalUiState(
+                    isLoading = false,
+                    beranda =
+                        PortalBeranda(
+                            page = previewPage,
+                            member = previewMember,
+                            menu = PortalMenu.sections(previewMember),
+                            checklist = StartChecklist.of(previewPage, family = false),
+                        ),
+                ),
+            actions = PortalActions(onBack = {}, onRetry = {}),
+        )
+    }
+}

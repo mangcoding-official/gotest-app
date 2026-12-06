@@ -16,6 +16,7 @@ import com.gotest.app.feature.multiplayer.ui.MainBarengViewModel
 import com.gotest.app.navigation.HelpTopicDestination
 import com.gotest.app.navigation.HistoryDetailDestination
 import com.gotest.app.navigation.HomeDestination
+import com.gotest.app.navigation.MitraPortalDestination
 import com.gotest.app.navigation.MultiplayerDestination
 import com.gotest.app.navigation.NotificationDestination
 import com.gotest.app.navigation.PracticeDetailDestination
@@ -47,8 +48,7 @@ fun NavGraphBuilder.homeScreens(navController: NavController) {
                     onOpenTryoutRunner = { id, name -> navController.navigate(TryoutRunnerDestination(id, name)) },
                     onOpenTryoutResult = { id -> navController.navigate(TryoutResultDestination(id)) },
                     onOpenRuang = { code -> navController.navigate(RuangDestination(code)) },
-                    // The portal is on gotest.id only (A2b-2).
-                    onOpenPortal = { code -> uriHandler.openUri(webAddress("/mitra/$code")) },
+                    onOpenPortal = { code -> navController.navigate(MitraPortalDestination(code)) },
                     onOpenLink = { href -> uriHandler.openUri(webAddress(href)) },
                     onJoinGame = { navController.openMainBareng(MainBarengViewModel.ACTION_JOIN) },
                     onCreateGame = { navController.openMainBareng(MainBarengViewModel.ACTION_CREATE) },

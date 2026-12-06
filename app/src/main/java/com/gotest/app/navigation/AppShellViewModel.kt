@@ -39,7 +39,6 @@ class AppShellViewModel
 
         /** The Mitra a sign-up from its link joined, opened once Beranda shows (A2a-1). */
         val joined: StateFlow<JoinedMitra?> = join.joined
-        val joinedMitraName: String? get() = join.mitraName
 
         init {
             // Waiting for a parent belongs to one account: it ends with that account's session.

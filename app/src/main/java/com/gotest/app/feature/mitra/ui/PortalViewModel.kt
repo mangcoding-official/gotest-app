@@ -1,0 +1,178 @@
+package com.gotest.app.feature.mitra.ui
+
+import androidx.compose.runtime.Immutable
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.gotest.app.core.network.ApiError
+import com.gotest.app.feature.mitra.domain.MitraPortalPage
+import com.gotest.app.feature.mitra.domain.MitraPortalRepository
+import com.gotest.app.feature.mitra.domain.PortalMenu
+import com.gotest.app.feature.mitra.domain.PortalMenuSection
+import com.gotest.app.feature.mitra.domain.PortalSeats
+import com.gotest.app.feature.mitra.domain.PortalStartPreferences
+import com.gotest.app.feature.mitra.domain.StartChecklist
+import com.gotest.app.feature.ruang.domain.MitraMembership
+import com.gotest.app.feature.ruang.domain.RuangRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+/** What Beranda shows, worked out once from the page and the account's Mitra (web Mitra/Dashboard). */
+@Immutable
+data class PortalBeranda(
+    val page: MitraPortalPage,
+    /** This Mitra in `GET /akun`: type, Isi paket, Ujian. */
+    val member: MitraMembership,
+    val menu: List<PortalMenuSection>,
+    val checklist: StartChecklist,
+    /** Other Mitra where the account is staff ("Pindah Mitra"), and where it is a student ("Ruang {nama}"). */
+    val otherPortals: List<MitraMembership> = emptyList(),
+    val studentSpaces: List<MitraMembership> = emptyList(),
+) {
+    val family: Boolean get() = member.type == MitraMembership.TYPE_FAMILY
+    val manager: Boolean get() = page.isManager
+
+    /** "Mulai dari sini" shows while the plan runs and a step is left. */
+    val startOpen: Boolean get() = StartChecklist.isOpen(page, checklist)
+
+    /** A pengajar learns only that the seats are full (paket-plan 6b.7). */
+    val teacherSeatsFull: String?
+        get() = page.seats?.takeIf { !manager && it.state == PortalSeats.STATE_FULL }?.message
+
+    /** M5: a pengajar without a class learns it before writing a Latihan or an Ujian that cannot be published. */
+    val noClass: Boolean get() = page.planActive && !manager && page.classesCount == 0
+
+    /** "Belum ada {siswa}" shows when "Mulai dari sini" does not, so the page does not ask twice. */
+    fun showsNoStudents(startHidden: Boolean): Boolean {
+        val seats = page.seats ?: return false
+        return manager && seats.used == 0 && seats.pending == 0 && page.subscription != null &&
+            (!startOpen || startHidden)
+    }
+
+    /** Sisa kursi; null when there is no limit to count against. */
+    val remainingSeats: Int?
+        get() {
+            val seats = page.seats ?: return null
+            val limit = seats.limit ?: return null
+            val used = seats.used ?: return null
+            return (limit - used - seats.pending).coerceAtLeast(0)
+        }
+}
+
+@Immutable
+data class PortalUiState(
+    val isLoading: Boolean = true,
+    val beranda: PortalBeranda? = null,
+    /** The server's sentence for a page that cannot be opened (404), shown with Kembali. */
+    val unavailable: String? = null,
+    val startHidden: Boolean = false,
+    val isRefreshing: Boolean = false,
+    val menuOpen: Boolean = false,
+)
+
+/** Beranda of the Mitra portal for a pengelola or pengajar (T-058 A4-1). */
+@HiltViewModel
+class PortalViewModel
+    @Inject
+    constructor(
+        savedStateHandle: SavedStateHandle,
+        private val repository: MitraPortalRepository,
+        private val memberships: RuangRepository,
+        private val startPreferences: PortalStartPreferences,
+    ) : ViewModel() {
+        // Read by name (the MitraPortalDestination field), so the view model also runs in unit tests.
+        val code: String = checkNotNull(savedStateHandle[ARG_CODE])
+
+        private val _uiState = MutableStateFlow(PortalUiState(startHidden = startPreferences.isHidden(code)))
+        val uiState: StateFlow<PortalUiState> = _uiState.asStateFlow()
+
+        private var request: Job? = null
+
+        init {
+            load()
+        }
+
+        fun retry() = load()
+
+        /** Back from a page on gotest.id: the numbers again, keeping what is on screen. */
+        fun refresh() {
+            if (_uiState.value.beranda == null) return
+            fetch()
+        }
+
+        fun pullRefresh() {
+            if (_uiState.value.beranda == null) return
+            _uiState.update { it.copy(isRefreshing = true) }
+            fetch()
+        }
+
+        fun setStartHidden(hidden: Boolean) {
+            startPreferences.setHidden(code, hidden)
+            _uiState.update { it.copy(startHidden = hidden) }
+        }
+
+        fun setMenuOpen(open: Boolean) = _uiState.update { it.copy(menuOpen = open) }
+
+        private fun load() {
+            _uiState.update { it.copy(isLoading = true, unavailable = null) }
+            fetch()
+        }
+
+        private fun fetch() {
+            request?.cancel()
+            request =
+                viewModelScope.launch {
+                    val members = async { memberships.memberships() }
+                    repository
+                        .dashboard(code)
+                        .onSuccess { page ->
+                            val beranda = beranda(page, members.await().getOrNull().orEmpty())
+                            _uiState.update {
+                                it.copy(isLoading = false, isRefreshing = false, beranda = beranda, unavailable = null)
+                            }
+                        }.onFailure { error ->
+                            val gone = (error as? ApiError)?.status == NOT_FOUND
+                            _uiState.update {
+                                it.copy(
+                                    isLoading = false,
+                                    isRefreshing = false,
+                                    beranda = it.beranda.takeUnless { gone },
+                                    unavailable = error.message.takeIf { gone },
+                                )
+                            }
+                        }
+                }
+        }
+
+        private fun beranda(
+            page: MitraPortalPage,
+            all: List<MitraMembership>,
+        ): PortalBeranda {
+            // Without the Mitra list the menu still opens, by the page's role and with every switch open.
+            val member =
+                all.firstOrNull { it.code == code }
+                    ?: MitraMembership(code = code, name = page.organization.name, role = page.role)
+            val family = member.type == MitraMembership.TYPE_FAMILY
+            val others = all.filter { it.code != code && !it.former }
+            return PortalBeranda(
+                page = page,
+                member = member,
+                menu = PortalMenu.sections(member),
+                checklist = StartChecklist.of(page, family),
+                otherPortals = others.filter { it.opensPortal },
+                studentSpaces = others.filter { it.role == MitraMembership.ROLE_STUDENT },
+            )
+        }
+
+        companion object {
+            const val ARG_CODE = "code"
+            private const val NOT_FOUND = 404
+        }
+    }

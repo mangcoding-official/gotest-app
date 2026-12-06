@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Portal Mitra for pengelola and pengajar (T-058 A4-1). Texts are the web's: resources/js/Pages/Mitra/Dashboard.tsx,
+     Components/Mitra/MitraShell.tsx, lib/mitra.ts (PortalWords). -->
+<resources>
+    <!-- PortalWords (K6): a Mitra Keluarga says Anak and Orang tua dan tutor -->
+    <string name="portal_word_student">siswa</string>
+    <string name="portal_word_student_cap">Siswa</string>
+    <string name="portal_word_teacher">pengajar</string>
+    <string name="portal_word_teacher_cap">Pengajar</string>
+    <string name="portal_word_student_family">anak</string>
+    <string name="portal_word_student_family_cap">Anak</string>
+    <string name="portal_word_teacher_family">orang tua dan tutor</string>
+    <string name="portal_word_teacher_family_cap">Orang tua dan tutor</string>
+
+    <!-- MitraShell -->
+    <string name="portal_role_manager">Portal mitra</string>
+    <string name="portal_role_teacher">Portal %1$s</string>
+    <string name="portal_menu">Menu</string>
+    <string name="portal_menu_close">Tutup</string>
+    <string name="portal_group_people">%1$s dan kelas</string>
+    <string name="portal_group_content">Soal, latihan, dan ujian</string>
+    <string name="portal_group_other">Lainnya</string>
+    <string name="portal_group_switch">Pindah Mitra</string>
+    <string name="portal_nav_dashboard">Beranda</string>
+    <string name="portal_nav_classes">Kelas</string>
+    <string name="portal_nav_plans">Rencana Belajar</string>
+    <string name="portal_nav_progress">Progres %1$s</string>
+    <string name="portal_nav_sessions">Try Out</string>
+    <string name="portal_nav_bank">Bank Soal</string>
+    <string name="portal_nav_discover">Temukan Soal</string>
+    <string name="portal_nav_practice">Latihan</string>
+    <string name="portal_nav_exams">Ujian</string>
+    <string name="portal_nav_main_bareng">Main Bareng</string>
+    <string name="portal_nav_activity">Catatan Aktivitas</string>
+    <string name="portal_nav_settings">Pengaturan</string>
+    <string name="portal_nav_guide">Panduan</string>
+
+    <!-- Mitra/Dashboard: notices -->
+    <string name="portal_plan_none">Pilih paket untuk mulai menambah %1$s.</string>
+    <string name="portal_plan_ended">Paket %1$s sudah berakhir.</string>
+    <string name="portal_plan_manager_hint">Atur paket di gotest.id.</string>
+    <string name="portal_plan_teacher_hint">Hubungi pengelola Mitra.</string>
+    <string name="portal_no_class_title">Anda belum punya kelas</string>
+    <string name="portal_no_class_text">Minta pengelola menambahkan Anda ke kelas.</string>
+    <string name="portal_no_class_text_for">Minta pengelola menambahkan Anda ke kelas supaya bisa %1$s.</string>
+    <string name="portal_wait_practice">menerbitkan latihan</string>
+    <string name="portal_wait_exam">menjadwalkan Ujian</string>
+    <string name="portal_wait_both">%1$s dan %2$s</string>
+
+    <!-- Mitra/Dashboard: Mulai dari sini -->
+    <string name="portal_start_title">Mulai dari sini</string>
+    <string name="portal_start_progress">%1$d dari %2$d selesai</string>
+    <string name="portal_start_hide">Sembunyikan</string>
+    <string name="portal_start_show">Tampilkan langkah awal (%1$d dari %2$d selesai)</string>
+    <string name="portal_start_done">Selesai · %1$s</string>
+    <string name="portal_start_done_cd">Sudah: %1$s</string>
+    <string name="portal_start_open_cd">Belum: %1$s</string>
+    <string name="portal_step_classes_title">Buat kelas</string>
+    <string name="portal_step_classes_text">%1$s masuk ke kelas lewat kode kelas.</string>
+    <string name="portal_step_classes_done">%1$d kelas</string>
+    <string name="portal_step_classes_action">Buat Kelas</string>
+    <string name="portal_step_questions_title">Tulis soal pertama</string>
+    <string name="portal_step_questions_text">Soal disimpan di Bank Soal dan hanya terlihat di Mitra ini.</string>
+    <string name="portal_step_questions_done">%1$d soal di Bank Soal</string>
+    <string name="portal_step_questions_action">Tulis Soal</string>
+    <string name="portal_step_practice_title">Berikan latihan</string>
+    <string name="portal_step_practice_title_class">Berikan latihan untuk kelas Anda</string>
+    <string name="portal_step_practice_waiting">Menunggu kelas dari pengelola.</string>
+    <string name="portal_step_practice_school">%1$s, lalu terbitkan untuk satu kelas atau semua %2$s.</string>
+    <string name="portal_step_practice_family">%1$s, lalu terbitkan untuk %2$s.</string>
+    <string name="portal_step_practice_teacher">%1$s, lalu terbitkan untuk kelas Anda.</string>
+    <string name="portal_step_practice_from_bank">Pilih soal dari Bank Soal</string>
+    <string name="portal_step_practice_from_topics">Pilih topik soal Gotest</string>
+    <string name="portal_step_practice_done">%1$d latihan terbit</string>
+    <string name="portal_step_practice_action">Susun Latihan</string>
+    <string name="portal_step_children_title">Tambahkan anak</string>
+    <string name="portal_step_children_text">Anak masuk dengan kode keluarga dan PIN yang Anda buat.</string>
+    <string name="portal_step_children_done">%1$d anak</string>
+    <string name="portal_step_children_action">Tambah Anak</string>
+    <string name="portal_step_students_title">Ajak %1$s masuk kelas</string>
+    <string name="portal_step_students_text">Buka satu kelas, tekan Nyalakan kode kelas, lalu bagikan kodenya, misalnya di grup WhatsApp kelas.</string>
+    <string name="portal_step_students_done">%1$d %2$s</string>
+    <string name="portal_step_students_action">Buka Kelas</string>
+    <string name="portal_guide_lead">Perlu petunjuk lengkap?</string>
+    <string name="portal_guide_open">Buka Panduan: %1$s</string>
+    <string name="portal_guide_bank">Menulis soal dan menyusun latihan</string>
+    <string name="portal_guide_practice">Menyusun latihan</string>
+
+    <!-- Mitra/Dashboard: numbers -->
+    <string name="portal_stat_seats_of"> dari %1$d kursi</string>
+    <string name="portal_stat_remaining">Sisa kursi</string>
+    <string name="portal_stat_unlimited">Tak terbatas</string>
+    <string name="portal_stat_none">-</string>
+    <string name="portal_stat_active">%1$s aktif 7 hari</string>
+    <string name="portal_stat_limit"> / %1$d</string>
+    <string name="portal_stat_teacher_pending">%1$d undangan belum diterima</string>
+    <string name="portal_stat_plan">Paket</string>
+    <string name="portal_stat_no_end">Tanpa batas waktu</string>
+    <string name="portal_stat_ends">Berlaku sampai %1$s</string>
+    <string name="portal_stat_classes">Kelas</string>
+    <string name="portal_stat_in_classes">%1$s di kelas Anda</string>
+    <string name="portal_seat_rejected">%1$d siswa tidak bisa bergabung dalam 7 hari terakhir.</string>
+    <string name="portal_seat_pending">%1$d undangan belum diterima, ikut memakai kursi.</string>
+    <string name="portal_seat_see_invitations">Lihat undangan</string>
+    <string name="portal_empty_students">Belum ada %1$s</string>
+    <string name="portal_invite_students">Undang %1$s</string>
+
+    <!-- Mitra/Dashboard: Try Out terdekat and Kabar -->
+    <string name="portal_upcoming_title">Try Out terdekat</string>
+    <string name="portal_upcoming_running">Sedang berjalan</string>
+    <string name="portal_news_title">Kabar dari tim konten Gotest</string>
+    <string name="portal_news_approved">Lolos dan tampil di Komunitas</string>
+    <string name="portal_news_rejected">Ditolak: %1$s. Perbaiki lalu kirim ulang.</string>
+    <string name="portal_news_rejected_plain">Ditolak. Perbaiki lalu kirim ulang.</string>
+
+    <!-- 404: no longer staff there, or the Mitra is closed -->
+    <string name="portal_back">Kembali</string>
+</resources>

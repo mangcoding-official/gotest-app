@@ -1,0 +1,130 @@
+package com.gotest.app.feature.mitra
+
+import com.gotest.app.feature.mitra.domain.PortalMenu
+import com.gotest.app.feature.mitra.domain.PortalMenuGroup
+import com.gotest.app.feature.mitra.domain.PortalMenuItem
+import com.gotest.app.feature.mitra.domain.PortalMenuItem.Activity
+import com.gotest.app.feature.mitra.domain.PortalMenuItem.Bank
+import com.gotest.app.feature.mitra.domain.PortalMenuItem.Classes
+import com.gotest.app.feature.mitra.domain.PortalMenuItem.Dashboard
+import com.gotest.app.feature.mitra.domain.PortalMenuItem.Discover
+import com.gotest.app.feature.mitra.domain.PortalMenuItem.Exams
+import com.gotest.app.feature.mitra.domain.PortalMenuItem.Guide
+import com.gotest.app.feature.mitra.domain.PortalMenuItem.MainBareng
+import com.gotest.app.feature.mitra.domain.PortalMenuItem.Plans
+import com.gotest.app.feature.mitra.domain.PortalMenuItem.Practice
+import com.gotest.app.feature.mitra.domain.PortalMenuItem.Progress
+import com.gotest.app.feature.mitra.domain.PortalMenuItem.Sessions
+import com.gotest.app.feature.mitra.domain.PortalMenuItem.Settings
+import com.gotest.app.feature.mitra.domain.PortalMenuItem.Students
+import com.gotest.app.feature.mitra.domain.PortalMenuItem.Teachers
+import com.gotest.app.feature.mitra.domain.portalWebPath
+import com.gotest.app.feature.ruang.domain.MitraMembership
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+/** The portal menu as MitraShell `NAV` filters it: role × type of Mitra × Isi paket (6a.5, DEC-089, K-F5c). */
+class PortalMenuTest {
+    private fun member(
+        role: String,
+        type: String = "sekolah",
+        exams: Boolean = true,
+        features: Map<String, Boolean> = emptyMap(),
+    ) = MitraMembership(code = "M1", name = "Mitra", type = type, role = role, exams = exams, features = features)
+
+    @Test
+    fun managerWithEveryFeatureSeesTheWholeMenuInTheWebOrder() {
+        val items = PortalMenu.items(member("pengelola"))
+
+        assertEquals(
+            listOf(
+                Dashboard,
+                Students,
+                Teachers,
+                Classes,
+                Plans,
+                Progress,
+                Sessions,
+                Bank,
+                Discover,
+                Practice,
+                Exams,
+                MainBareng,
+                Activity,
+                Settings,
+                Guide,
+            ),
+            items,
+        )
+    }
+
+    @Test
+    fun teacherOfASchoolDoesNotSeeTheManagersPages() {
+        val items = PortalMenu.items(member("pengajar"))
+
+        assertEquals(
+            listOf(Dashboard, Classes, Plans, Progress, Sessions, Bank, Discover, Practice, Exams, MainBareng, Guide),
+            items,
+        )
+    }
+
+    @Test
+    fun teacherOfAFamilyAlsoOpensTheChildrenPage() {
+        val items = PortalMenu.items(member("pengajar", type = "keluarga"))
+
+        assertEquals(Students, items[1])
+        assertEquals(false, Teachers in items)
+        assertEquals(false, Settings in items)
+    }
+
+    @Test
+    fun featuresOutsideThePlanAreLeftOutNotLocked() {
+        val items =
+            PortalMenu.items(
+                member(
+                    "pengelola",
+                    exams = false,
+                    features = mapOf("practice" to false, "study_plans" to false, "tryout" to true),
+                ),
+            )
+
+        // Ujian and Bank Soal follow `exams`; Rencana Belajar and Temukan Soal follow `study_plans`.
+        assertEquals(
+            listOf(Dashboard, Students, Teachers, Classes, Progress, Sessions, MainBareng, Activity, Settings, Guide),
+            items,
+        )
+    }
+
+    @Test
+    fun aMissingSwitchStaysOpen() {
+        val items = PortalMenu.items(member("pengajar", features = mapOf("progress" to false)))
+
+        assertEquals(false, Progress in items)
+        assertEquals(true, Practice in items)
+        assertEquals(true, Sessions in items)
+    }
+
+    @Test
+    fun consecutiveItemsOfAGroupShareOneHeading() {
+        val sections = PortalMenu.sections(member("pengajar"))
+
+        assertEquals(
+            listOf(null, PortalMenuGroup.People, PortalMenuGroup.Content, PortalMenuGroup.Other),
+            sections.map { it.group },
+        )
+        assertEquals(listOf(Dashboard), sections[0].items)
+        assertEquals(listOf(Classes, Plans, Progress), sections[1].items)
+        assertEquals(listOf(MainBareng, Guide), sections[3].items)
+    }
+
+    @Test
+    fun itemsOpenTheWebPagesOfThePortal() {
+        assertEquals("/mitra/M1/siswa", portalWebPath("M1", checkNotNull(Students.webPath)))
+        assertEquals("/mitra/M1/simulasi", portalWebPath("M1", checkNotNull(Sessions.webPath)))
+        assertEquals("/mitra/M1/bank-soal", portalWebPath("M1", checkNotNull(Bank.webPath)))
+        assertEquals("/mitra/M1/temukan-soal", portalWebPath("M1", checkNotNull(Discover.webPath)))
+        assertEquals("/mitra/M1", portalWebPath("M1", ""))
+        // Beranda is the app's screen and Main Bareng the app's own; neither opens the web.
+        assertEquals(listOf(Dashboard, MainBareng), PortalMenuItem.entries.filter { it.webPath == null })
+    }
+}

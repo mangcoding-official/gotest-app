@@ -37,6 +37,7 @@ import com.gotest.app.navigation.HelpDestination
 import com.gotest.app.navigation.HelpTopicDestination
 import com.gotest.app.navigation.JoinWithCodeDestination
 import com.gotest.app.navigation.MainLevelDestination
+import com.gotest.app.navigation.MitraPortalDestination
 import com.gotest.app.navigation.PersonalDataDestination
 import com.gotest.app.navigation.ProfileDestination
 import com.gotest.app.navigation.RuangDestination
@@ -145,6 +146,7 @@ private fun NavGraphBuilder.profileScreen(navController: NavController) {
                     onOpenPhone = { navController.navigate(AccountPhoneDestination) },
                     onOpenSessions = { navController.navigate(ActiveSessionsDestination) },
                     onOpenRuang = { code -> navController.navigate(RuangDestination(code)) },
+                    onOpenPortal = { code -> navController.navigate(MitraPortalDestination(code)) },
                     onJoinWithCode = { navController.navigate(JoinWithCodeDestination) },
                 ),
             notice = entry.accountNotice(),

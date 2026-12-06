@@ -68,8 +68,8 @@ class ProfileViewModel
                 // without the loading screen and without asking for the Mitra list again (review of the required
                 // items, 15).
                 val page = accountChanges.changes.mapLatest { profilePages.page().getOrNull() }
-                // The Mitra portal is not in the app yet (A4), so only student spaces are listed.
-                val spaces = flow { emit(ruang.memberships().getOrDefault(emptyList()).filterNot { it.opensPortal }) }
+                // Student spaces ("Ruang {nama}") and staff portals ("Portal {nama}", T-058), in the server's order.
+                val spaces = flow { emit(ruang.memberships().getOrDefault(emptyList())) }
                 combine(userRepository.observeProfile(), page, spaces) { profile, profilePage, studentSpaces ->
                     ProfileUiState.Success(
                         profile = profilePage?.let(profile::withPage) ?: profile,

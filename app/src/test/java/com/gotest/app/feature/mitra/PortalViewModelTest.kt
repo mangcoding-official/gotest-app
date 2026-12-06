@@ -1,0 +1,179 @@
+package com.gotest.app.feature.mitra
+
+import androidx.lifecycle.SavedStateHandle
+import com.gotest.app.core.network.ApiError
+import com.gotest.app.feature.mitra.data.PortalStartStore
+import com.gotest.app.feature.mitra.domain.MitraPortalPage
+import com.gotest.app.feature.mitra.domain.MitraPortalRepository
+import com.gotest.app.feature.mitra.domain.PortalMenuItem
+import com.gotest.app.feature.mitra.domain.PortalSeats
+import com.gotest.app.feature.mitra.domain.PortalSubscription
+import com.gotest.app.feature.mitra.domain.PortalTeachers
+import com.gotest.app.feature.mitra.ui.PortalViewModel
+import com.gotest.app.feature.ruang.MemoryKeyValueStore
+import com.gotest.app.feature.ruang.domain.InvitationPage
+import com.gotest.app.feature.ruang.domain.JoinCodePage
+import com.gotest.app.feature.ruang.domain.JoinedMitra
+import com.gotest.app.feature.ruang.domain.MitraMembership
+import com.gotest.app.feature.ruang.domain.MitraRef
+import com.gotest.app.feature.ruang.domain.RuangPage
+import com.gotest.app.feature.ruang.domain.RuangRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import java.io.IOException
+
+/** Beranda of the portal (T-058): the account's Mitra around it, a 404 with Kembali, and "Sembunyikan" kept. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class PortalViewModelTest {
+    private val dispatcher = StandardTestDispatcher()
+
+    private class Members(
+        private val list: List<MitraMembership>,
+    ) : RuangRepository {
+        override suspend fun memberships(): Result<List<MitraMembership>> = Result.success(list)
+
+        override suspend fun signInEndsAt(): Result<String?> = Result.success(null)
+
+        override suspend fun ruang(code: String): Result<RuangPage> = Result.failure(IOException())
+
+        override suspend fun lookupCode(typed: String): Result<String> = Result.failure(IOException())
+
+        override suspend fun joinCode(code: String): Result<JoinCodePage> = Result.failure(IOException())
+
+        override suspend fun join(code: String): Result<JoinedMitra> = Result.failure(IOException())
+
+        override suspend fun invitation(token: String): Result<InvitationPage> = Result.failure(IOException())
+
+        override suspend fun sendInvitationCode(token: String): Result<String?> = Result.failure(IOException())
+
+        override suspend fun acceptInvitation(
+            token: String,
+            code: String?,
+        ): Result<JoinedMitra> = Result.failure(IOException())
+    }
+
+    private class Portal(
+        var reply: Result<MitraPortalPage>,
+    ) : MitraPortalRepository {
+        override suspend fun dashboard(code: String): Result<MitraPortalPage> = reply
+    }
+
+    @Before
+    fun setUp() = Dispatchers.setMain(dispatcher)
+
+    @After
+    fun tearDown() = Dispatchers.resetMain()
+
+    private fun viewModel(
+        portal: Portal,
+        members: List<MitraMembership> = MEMBERS,
+        store: PortalStartStore = PortalStartStore(MemoryKeyValueStore()),
+    ) = PortalViewModel(SavedStateHandle(mapOf(PortalViewModel.ARG_CODE to CODE)), portal, Members(members), store)
+
+    @Test
+    fun berandaListsTheOtherMitraAndTheMenuOfThisOne() =
+        runTest(dispatcher) {
+            val vm = viewModel(Portal(Result.success(PAGE)))
+            dispatcher.scheduler.advanceUntilIdle()
+
+            val beranda = checkNotNull(vm.uiState.value.beranda)
+            assertFalse(vm.uiState.value.isLoading)
+            assertEquals(listOf("BIMPRES"), beranda.otherPortals.map { it.code })
+            assertEquals(listOf("SMP1"), beranda.studentSpaces.map { it.code })
+            // The plan leaves out Rencana Belajar, so Temukan Soal goes with it.
+            val items = beranda.menu.flatMap { it.items }
+            assertFalse(PortalMenuItem.Plans in items)
+            assertFalse(PortalMenuItem.Discover in items)
+            assertEquals(8, beranda.remainingSeats)
+            assertTrue(beranda.startOpen)
+        }
+
+    @Test
+    fun noLongerStaffShowsTheServerSentenceWithKembali() =
+        runTest(dispatcher) {
+            val gone = ApiError(status = 404, message = "Halaman tidak ditemukan.", code = "not_found")
+            val vm = viewModel(Portal(Result.failure(gone)))
+            dispatcher.scheduler.advanceUntilIdle()
+
+            assertEquals("Halaman tidak ditemukan.", vm.uiState.value.unavailable)
+            assertNull(vm.uiState.value.beranda)
+        }
+
+    @Test
+    fun offlineKeepsTheRetryScreen() =
+        runTest(dispatcher) {
+            val vm = viewModel(Portal(Result.failure(IOException())))
+            dispatcher.scheduler.advanceUntilIdle()
+
+            assertNull(vm.uiState.value.unavailable)
+            assertNull(vm.uiState.value.beranda)
+            assertFalse(vm.uiState.value.isLoading)
+        }
+
+    @Test
+    fun hiddenStartIsRememberedPerMitra() =
+        runTest(dispatcher) {
+            val store = PortalStartStore(MemoryKeyValueStore())
+            viewModel(Portal(Result.success(PAGE)), store = store).setStartHidden(true)
+
+            assertTrue(store.isHidden(CODE))
+            assertFalse(store.isHidden("BIMPRES"))
+            assertTrue(viewModel(Portal(Result.success(PAGE)), store = store).uiState.value.startHidden)
+        }
+
+    @Test
+    fun noStudentsCardWaitsForTheChecklistToBeHidden() =
+        runTest(dispatcher) {
+            val empty = PAGE.copy(seats = PAGE.seats?.copy(used = 0, active = 0, pending = 0), studentsCount = 0)
+            val vm = viewModel(Portal(Result.success(empty)))
+            dispatcher.scheduler.advanceUntilIdle()
+
+            val beranda = checkNotNull(vm.uiState.value.beranda)
+            assertFalse(beranda.showsNoStudents(startHidden = false))
+            assertTrue(beranda.showsNoStudents(startHidden = true))
+        }
+
+    private companion object {
+        const val CODE = "SMANUS"
+
+        val MEMBERS =
+            listOf(
+                MitraMembership("SMP1", "SMP 1 Bantargedung", "sekolah", "siswa"),
+                MitraMembership(
+                    CODE,
+                    "SMA Nusantara",
+                    "sekolah",
+                    "pengelola",
+                    exams = true,
+                    features = mapOf("study_plans" to false),
+                ),
+                MitraMembership("BIMPRES", "Bimbel Prestasi", "bimbel", "pengajar"),
+                MitraMembership("LAMA", "Bimbel Lama", "bimbel", "siswa", former = true),
+            )
+
+        val PAGE =
+            MitraPortalPage(
+                organization = MitraRef("SMA Nusantara", CODE),
+                role = "pengelola",
+                seats = PortalSeats(limit = 100, active = 88, pending = 4, used = 88),
+                teachers = PortalTeachers(used = 3, pending = 0, limit = 5),
+                subscription = PortalSubscription("Paket Sekolah 100", "2027-06-30T00:00:00+07:00"),
+                planActive = true,
+                classesCount = 4,
+                studentsCount = 88,
+                bankQuestionsCount = 0,
+                publishedPracticeCount = 0,
+            )
+    }
+}

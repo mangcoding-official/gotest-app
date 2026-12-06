@@ -266,3 +266,8 @@ import kotlinx.serialization.Serializable
 @Serializable data class InvitationDestination(
     val token: String,
 )
+
+/** Beranda of the Mitra portal for a pengelola or pengajar (web Mitra/Dashboard, T-058). */
+@Serializable data class MitraPortalDestination(
+    val code: String,
+)

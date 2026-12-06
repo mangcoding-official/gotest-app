@@ -2,6 +2,7 @@ package com.gotest.app.feature.ruang.data
 
 import com.gotest.app.core.data.fake.simulateLatency
 import com.gotest.app.core.network.ApiError
+import com.gotest.app.feature.mitra.data.FakeMitraPortalRepository
 import com.gotest.app.feature.practice.data.FakePracticeRepository
 import com.gotest.app.feature.ruang.domain.EmailProof
 import com.gotest.app.feature.ruang.domain.InvitationPage
@@ -39,6 +40,16 @@ class FakeRuangRepository
             mutableListOf(
                 MitraMembership(SMP, "SMP 1 Bantargedung", "sekolah", "siswa", former = false, hasExams = true),
                 MitraMembership(BIMBEL, "Bimbel Cerdas", "bimbel", "siswa", former = true, hasExams = true),
+                // Staff of two Mitra: the portal (FakeMitraPortalRepository, T-058).
+                MitraMembership(
+                    FakeMitraPortalRepository.MANAGER_CODE,
+                    "SMA Nusantara",
+                    "sekolah",
+                    "pengelola",
+                    exams = true,
+                    features = mapOf("practice" to true, "tryout" to true, "study_plans" to false, "progress" to true),
+                ),
+                MitraMembership(FakeMitraPortalRepository.TEACHER_CODE, "Bimbel Prestasi", "bimbel", "pengajar"),
             )
         private var invitationCodeSent = false
         private var wrongCodes = 0

@@ -4,6 +4,7 @@
 <resources>
     <!-- Account menu (StudentTopHeader) -->
     <string name="ruang_menu_space">Ruang %1$s</string>
+    <string name="ruang_menu_portal">Portal %1$s</string>
     <string name="ruang_menu_join">Gabung ke kelas</string>
 
     <!-- Ruang/Show -->
@@ -221,10 +222,6 @@
     <string name="join_event_guest">Masuk lalu tekan Daftar di halaman ini, atau buat akun Gotest untuk langsung bergabung.</string>
     <string name="join_event_ready">Kamu akan bergabung ke ruang %1$s.</string>
     <string name="join_event_submit">Daftar</string>
-    <!-- An event code of the account's own Mitra (staff role): T-026 A2b-2, decided by Ardy. -->
-    <string name="join_staff_title">Berhasil bergabung</string>
-    <string name="join_staff_message">Buka portal %1$s di gotest.id lewat komputer atau peramban HP.</string>
-    <string name="join_staff_close">Tutup</string>
     <string name="join_sign_in">Masuk</string>
     <string name="join_register">Daftar</string>
 

@@ -10,11 +10,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -34,9 +31,7 @@ import com.gotest.app.core.designsystem.component.GotestBottomBarItem
 import com.gotest.app.core.designsystem.component.GotestOfflineStrip
 import com.gotest.app.core.designsystem.component.LocalIsOnline
 import com.gotest.app.feature.ruang.domain.JoinedMitra
-import com.gotest.app.feature.ruang.ui.join.JoinedMitraSaver
 import com.gotest.app.feature.ruang.ui.join.STUDENT
-import com.gotest.app.feature.ruang.ui.join.StaffJoinedDialog
 
 /**
  * App shell. The bottom bar floats over the content (as in the design) and only shows on
@@ -95,7 +90,6 @@ fun GotestApp(
         navController = navController,
         joined = joined,
         onHome = currentDestination?.hasRoute<HomeDestination>() == true,
-        mitraName = { viewModel.joinedMitraName },
         onJoinedConsume = viewModel::consumeJoined,
     )
 
@@ -198,17 +192,15 @@ private fun SessionRedirects(
 /**
  * After Daftar from a Mitra link, as the web's `completeMitraJoin` (A2a-1 = a): once Beranda shows (after the
  * email and the parent's approval when those were awaited), a student opens the Ruang of `joined.code`, and
- * staff, whose portal the app does not have, get the A2b-2 dialog.
+ * staff open the Mitra portal (T-058).
  */
 @Composable
 private fun SignUpJoinedRedirect(
     navController: NavHostController,
     joined: JoinedMitra?,
     onHome: Boolean,
-    mitraName: () -> String?,
     onJoinedConsume: () -> Unit,
 ) {
-    var staffJoined by rememberSaveable(stateSaver = JoinedMitraSaver) { mutableStateOf<JoinedMitra?>(null) }
     val currentOnJoinedConsume by rememberUpdatedState(onJoinedConsume)
     LaunchedEffect(joined, onHome) {
         val mitra = joined ?: return@LaunchedEffect
@@ -217,11 +209,8 @@ private fun SignUpJoinedRedirect(
         if (mitra.role == STUDENT) {
             navController.navigate(RuangDestination(mitra.code)) { launchSingleTop = true }
         } else {
-            staffJoined = mitra
+            navController.navigate(MitraPortalDestination(mitra.code)) { launchSingleTop = true }
         }
-    }
-    staffJoined?.let { mitra ->
-        StaffJoinedDialog(mitraName = mitraName() ?: mitra.code, onClose = { staffJoined = null })
     }
 }
 

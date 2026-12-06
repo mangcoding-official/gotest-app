@@ -25,13 +25,20 @@ data class MitraMembership(
     @SerialName("former") val former: Boolean = false,
     /** The Ujian card shows when the plan includes Ujian or the student has a schedule or result (API-K7 B). */
     @SerialName("has_exams") val hasExams: Boolean = false,
+    /** Whether the Mitra's plan includes Ujian (and the Bank Soal of the portal menu, F6-2). */
+    @SerialName("exams") val exams: Boolean = false,
+    /** Isi paket (6a.5): `practice`, `tryout`, `study_plans`, `progress`, `exam`…; a missing switch is open. */
+    @Serializable(with = PlanFeatureMapSerializer::class)
+    @SerialName("features") val features: Map<String, Boolean> = emptyMap(),
 ) {
-    /** Pengelola and pengajar open the Mitra portal, which the app does not have yet (A4). */
+    /** Pengelola and pengajar open the Mitra portal (A4); students open the Ruang. */
     val opensPortal: Boolean get() = role == ROLE_MANAGER || role == ROLE_TEACHER
 
-    private companion object {
+    companion object {
         const val ROLE_MANAGER = "pengelola"
         const val ROLE_TEACHER = "pengajar"
+        const val ROLE_STUDENT = "siswa"
+        const val TYPE_FAMILY = "keluarga"
     }
 }
 

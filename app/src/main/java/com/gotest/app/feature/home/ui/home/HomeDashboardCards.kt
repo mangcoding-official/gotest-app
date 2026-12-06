@@ -89,7 +89,7 @@ internal fun HomeMitraTaskCard(
 
 /**
  * Web SchoolSpaceCard (DEC-088): the next Try Out, one tap away. A student opens the Mitra space; staff open the
- * portal, which is on gotest.id only (A2b-2).
+ * Mitra portal (T-058).
  */
 @Composable
 internal fun HomeSchoolSpaceCard(

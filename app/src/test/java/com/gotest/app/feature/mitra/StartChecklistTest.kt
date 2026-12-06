@@ -1,0 +1,117 @@
+package com.gotest.app.feature.mitra
+
+import com.gotest.app.feature.mitra.domain.MitraPortalPage
+import com.gotest.app.feature.mitra.domain.PracticeStepText
+import com.gotest.app.feature.mitra.domain.StartChecklist
+import com.gotest.app.feature.mitra.domain.StartGuide
+import com.gotest.app.feature.mitra.domain.StartStepKey
+import com.gotest.app.feature.ruang.domain.MitraRef
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** "Mulai dari sini" as the web's `startSteps` builds it (Mitra/Dashboard, spesifikasi 4.1, M5). */
+class StartChecklistTest {
+    private fun page(
+        role: String = "pengelola",
+        classes: Int = 0,
+        students: Int = 0,
+        bank: Int? = 0,
+        practice: Int? = 0,
+        planActive: Boolean = true,
+    ) = MitraPortalPage(
+        organization = MitraRef("Mitra", "M1"),
+        role = role,
+        planActive = planActive,
+        classesCount = classes,
+        studentsCount = students,
+        bankQuestionsCount = bank,
+        publishedPracticeCount = practice,
+    )
+
+    @Test
+    fun managerOfASchoolHasClassesQuestionsPracticeAndStudents() {
+        val checklist = StartChecklist.of(page(classes = 2, bank = 0, practice = 1, students = 0), family = false)
+
+        assertEquals(
+            listOf(StartStepKey.Classes, StartStepKey.Questions, StartStepKey.Practice, StartStepKey.Students),
+            checklist.steps.map { it.key },
+        )
+        assertEquals(listOf(true, false, true, false), checklist.steps.map { it.done })
+        assertEquals(listOf("kelas", "bank-soal/tulis", "latihan", "kelas"), checklist.steps.map { it.webPath })
+        val practice = checklist.steps[2]
+        assertEquals(PracticeStepText.ManagerSchool, practice.practiceText)
+        assertFalse(practice.forOwnClass)
+        assertTrue(practice.fromBank)
+        assertEquals(2, checklist.doneCount)
+        // The first open step with a button gets the filled button.
+        assertEquals(StartStepKey.Questions, checklist.next?.key)
+        assertEquals(StartGuide.Bank, checklist.guide)
+    }
+
+    @Test
+    fun managerOfAFamilyHasNoClassStepAndAddsChildren() {
+        val checklist = StartChecklist.of(page(bank = null, practice = 0, students = 2), family = true)
+
+        assertEquals(listOf(StartStepKey.Practice, StartStepKey.Children), checklist.steps.map { it.key })
+        assertEquals(PracticeStepText.Family, checklist.steps[0].practiceText)
+        assertFalse(checklist.steps[0].fromBank)
+        assertEquals("siswa", checklist.steps[1].webPath)
+        assertTrue(checklist.steps[1].done)
+        assertEquals(StartGuide.Practice, checklist.guide)
+    }
+
+    @Test
+    fun teacherWithoutAClassWaitsForThePengelola() {
+        val checklist = StartChecklist.of(page(role = "pengajar", classes = 0, bank = 3), family = false)
+
+        assertEquals(listOf(StartStepKey.Questions, StartStepKey.Practice), checklist.steps.map { it.key })
+        val practice = checklist.steps[1]
+        assertEquals(PracticeStepText.Waiting, practice.practiceText)
+        assertNull(practice.webPath)
+        assertTrue(practice.forOwnClass)
+        // Nothing left with a button: the waiting step has none.
+        assertNull(checklist.next)
+    }
+
+    @Test
+    fun teacherWithAClassPublishesForTheirClass() {
+        val checklist = StartChecklist.of(page(role = "pengajar", classes = 1, bank = null), family = false)
+
+        val practice = checklist.steps.single()
+        assertEquals(PracticeStepText.Teacher, practice.practiceText)
+        assertEquals("latihan", practice.webPath)
+    }
+
+    @Test
+    fun teacherOfAFamilyWithoutAClassWaitsToo() {
+        val checklist = StartChecklist.of(page(role = "pengajar", classes = 0, bank = null), family = true)
+
+        val practice = checklist.steps.single()
+        assertEquals(PracticeStepText.Waiting, practice.practiceText)
+        // A Keluarga's pengajar reads "Berikan latihan" like the pengelola.
+        assertFalse(practice.forOwnClass)
+    }
+
+    @Test
+    fun closedPagesLeaveTheirStepsOut() {
+        val checklist = StartChecklist.of(page(role = "pengajar", bank = null, practice = null), family = false)
+
+        assertTrue(checklist.steps.isEmpty())
+        assertNull(checklist.guide)
+    }
+
+    @Test
+    fun theCardShowsWhileThePlanRunsAndAStepIsLeft() {
+        val open = page(classes = 1, bank = 0, practice = 0, students = 0)
+        assertTrue(StartChecklist.isOpen(open, StartChecklist.of(open, family = false)))
+
+        val ended = page(planActive = false)
+        assertFalse(StartChecklist.isOpen(ended, StartChecklist.of(ended, family = false)))
+
+        val done = page(classes = 1, bank = 4, practice = 2, students = 30)
+        assertFalse(StartChecklist.isOpen(done, StartChecklist.of(done, family = false)))
+    }
+}

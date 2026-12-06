@@ -1,0 +1,90 @@
+package com.gotest.app.feature.mitra.domain
+
+import com.gotest.app.feature.ruang.domain.MitraMembership
+
+/** The heading over a group of the portal menu (MitraShell D7): "{Siswa|Anak} dan kelas", content, "Lainnya". */
+enum class PortalMenuGroup { People, Content, Other }
+
+/**
+ * One item of the portal menu, in the order of the web's `NAV` (MitraShell). [webPath] is the page under
+ * `/mitra/{code}` on gotest.id; null for Beranda (in the app) and Main Bareng (the app's own screen).
+ * [feature] is the Isi paket switch that hides the item; `exam` is read from `exams` like the web.
+ */
+enum class PortalMenuItem(
+    val webPath: String?,
+    val group: PortalMenuGroup? = null,
+    val managerOnly: Boolean = false,
+    val feature: String? = null,
+) {
+    Dashboard(null),
+    Students("siswa", PortalMenuGroup.People, managerOnly = true),
+    Teachers("pengajar", PortalMenuGroup.People, managerOnly = true),
+    Classes("kelas", PortalMenuGroup.People),
+    Plans("rencana", PortalMenuGroup.People, feature = "study_plans"),
+    Progress("progres", PortalMenuGroup.People, feature = "progress"),
+    Sessions("simulasi", PortalMenuGroup.Content, feature = "tryout"),
+    Bank("bank-soal", PortalMenuGroup.Content, feature = FEATURE_EXAM),
+    Discover("temukan-soal", PortalMenuGroup.Content, feature = "study_plans"),
+    Practice("latihan", PortalMenuGroup.Content, feature = "practice"),
+    Exams("ujian", PortalMenuGroup.Content, feature = FEATURE_EXAM),
+    MainBareng(null, PortalMenuGroup.Other),
+    Activity("aktivitas", PortalMenuGroup.Other, managerOnly = true),
+    Settings("pengaturan", PortalMenuGroup.Other, managerOnly = true),
+    Guide("panduan", PortalMenuGroup.Other),
+}
+
+private const val FEATURE_EXAM = "exam"
+
+/** Consecutive items of one group under one heading; Beranda has no heading. */
+data class PortalMenuSection(
+    val group: PortalMenuGroup?,
+    val items: List<PortalMenuItem>,
+)
+
+object PortalMenu {
+    /**
+     * The items [member] sees (MitraShell `nav`): an item whose feature is not in the plan is left out, never shown
+     * locked (6a.5); the manager's pages are the pengelola's, except Anak for a pengajar of a keluarga (K-F5c).
+     */
+    fun items(member: MitraMembership): List<PortalMenuItem> =
+        PortalMenuItem.entries.filter { item -> included(member, item.feature) && allowed(member, item) }
+
+    fun sections(member: MitraMembership): List<PortalMenuSection> =
+        items(member).fold(mutableListOf<PortalMenuSection>()) { list, item ->
+            val last = list.lastOrNull()
+            if (last != null && last.group == item.group) {
+                list[list.lastIndex] = last.copy(items = last.items + item)
+            } else {
+                list += PortalMenuSection(item.group, listOf(item))
+            }
+            list
+        }
+
+    private fun included(
+        member: MitraMembership,
+        feature: String?,
+    ): Boolean =
+        when (feature) {
+            null -> true
+            FEATURE_EXAM -> member.exams
+            else -> member.features[feature] != false
+        }
+
+    private fun allowed(
+        member: MitraMembership,
+        item: PortalMenuItem,
+    ): Boolean =
+        !item.managerOnly ||
+            member.role == MitraMembership.ROLE_MANAGER ||
+            (
+                item == PortalMenuItem.Students &&
+                    member.role == MitraMembership.ROLE_TEACHER &&
+                    member.type == MitraMembership.TYPE_FAMILY
+            )
+}
+
+/** A page of the portal on gotest.id: `/mitra/{code}` plus [path] (which may carry a `#anchor`). */
+fun portalWebPath(
+    code: String,
+    path: String,
+): String = if (path.isEmpty()) "/mitra/$code" else "/mitra/$code/$path"
