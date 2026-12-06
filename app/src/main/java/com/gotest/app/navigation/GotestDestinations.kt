@@ -304,6 +304,26 @@ import kotlinx.serialization.Serializable
     val manager: Boolean = true,
 )
 
+/** Catatan Aktivitas of the portal, the pengelola's (web Mitra/Activity). */
+@Serializable data class MitraActivityDestination(
+    val code: String,
+    val family: Boolean = false,
+)
+
+/** Pengaturan of the portal, the pengelola's (web Mitra/Settings). */
+@Serializable data class MitraSettingsDestination(
+    val code: String,
+    val family: Boolean = false,
+)
+
+/** Panduan of the portal (web Mitra/Guide), scrolled to [anchor] (`bank-soal`) when given. */
+@Serializable data class MitraGuideDestination(
+    val code: String,
+    val family: Boolean = false,
+    val anchor: String? = null,
+    val neverHadPlan: Boolean = false,
+)
+
 /** Perkembangan of one student (web Mitra/Students/Progress, T-058 A4-2b); [planId] is `?rencana=`. */
 @Serializable data class MitraStudentProgressDestination(
     val code: String,

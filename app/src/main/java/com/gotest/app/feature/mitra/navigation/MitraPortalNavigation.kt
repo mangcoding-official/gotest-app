@@ -15,13 +15,22 @@ import com.gotest.app.feature.mitra.ui.classes.ClassDetailRoute
 import com.gotest.app.feature.mitra.ui.classes.ClassesRoute
 import com.gotest.app.feature.mitra.ui.progress.ProgressListRoute
 import com.gotest.app.feature.mitra.ui.progress.StudentProgressRoute
+import com.gotest.app.feature.mitra.ui.settings.ActivityRoute
+import com.gotest.app.feature.mitra.ui.settings.GuideNavigation
+import com.gotest.app.feature.mitra.ui.settings.GuideRoute
+import com.gotest.app.feature.mitra.ui.settings.SettingsNavigation
+import com.gotest.app.feature.mitra.ui.settings.SettingsRoute
 import com.gotest.app.feature.mitra.ui.students.StudentsNavigation
 import com.gotest.app.feature.mitra.ui.students.StudentsRoute
 import com.gotest.app.feature.mitra.ui.teachers.TeachersRoute
+import com.gotest.app.navigation.HelpDestination
+import com.gotest.app.navigation.MitraActivityDestination
 import com.gotest.app.navigation.MitraClassDestination
 import com.gotest.app.navigation.MitraClassesDestination
+import com.gotest.app.navigation.MitraGuideDestination
 import com.gotest.app.navigation.MitraPortalDestination
 import com.gotest.app.navigation.MitraProgressDestination
+import com.gotest.app.navigation.MitraSettingsDestination
 import com.gotest.app.navigation.MitraStudentProgressDestination
 import com.gotest.app.navigation.MitraStudentsDestination
 import com.gotest.app.navigation.MitraTeachersDestination
@@ -29,8 +38,8 @@ import com.gotest.app.navigation.MultiplayerDestination
 import com.gotest.app.navigation.RuangDestination
 
 /**
- * The Mitra portal (T-058): Beranda, Siswa/Anak, Pengajar, Kelas, Progres, and Perkembangan in the app; its other pages open
- * on gotest.id for now.
+ * The Mitra portal (T-058): Beranda, Siswa/Anak, Pengajar, Kelas, Progres, Perkembangan, Catatan Aktivitas,
+ * Pengaturan, and Panduan in the app; its other pages open on gotest.id.
  */
 fun NavGraphBuilder.mitraPortalScreens(navController: NavController) {
     composable<MitraPortalDestination> {
@@ -39,11 +48,7 @@ fun NavGraphBuilder.mitraPortalScreens(navController: NavController) {
             navigation =
                 PortalNavigation(
                     onBack = navController::navigateUp,
-                    onOpenAppPage = { args, page ->
-                        navController.openPortalPage(args, page) { path ->
-                            uriHandler.openUri(webAddress(portalWebPath(args.code, path)))
-                        }
-                    },
+                    onOpenAppPage = navController::openPortalPage,
                     onOpenWeb = { href -> uriHandler.openUri(webAddress(href)) },
                     onOpenMainBareng = { code -> navController.navigate(MultiplayerDestination(space = code)) },
                     // Pindah Mitra replaces this portal, so Back still returns to where the portal was opened.
@@ -96,6 +101,7 @@ fun NavGraphBuilder.mitraPortalScreens(navController: NavController) {
             },
         )
     }
+    mitraSettingsScreens(navController)
     composable<MitraStudentProgressDestination> { entry ->
         val uriHandler = LocalUriHandler.current
         val code = entry.toRoute<MitraStudentProgressDestination>().code
@@ -109,7 +115,6 @@ fun NavGraphBuilder.mitraPortalScreens(navController: NavController) {
 private fun NavController.openPortalPage(
     args: PortalPageArgs,
     page: PortalAppPage,
-    openWeb: (path: String) -> Unit,
 ) {
     val code = args.code
     when (page) {
@@ -118,8 +123,38 @@ private fun NavController.openPortalPage(
         PortalAppPage.Classes -> navigate(MitraClassesDestination(code, args.family))
         PortalAppPage.Progress -> navigate(MitraProgressDestination(code, args.family, args.manager))
         is PortalAppPage.StudentProgress -> navigate(MitraStudentProgressDestination(code, page.userId, args.family))
-        PortalAppPage.Activity -> openWeb("aktivitas")
-        PortalAppPage.Settings -> openWeb("pengaturan")
-        is PortalAppPage.Guide -> openWeb("panduan" + page.anchor?.let { "#$it" }.orEmpty())
+        PortalAppPage.Activity -> navigate(MitraActivityDestination(code, args.family))
+        PortalAppPage.Settings -> navigate(MitraSettingsDestination(code, args.family))
+        is PortalAppPage.Guide -> navigate(MitraGuideDestination(code, args.family, page.anchor, args.neverHadPlan))
+    }
+}
+
+/** Catatan Aktivitas, Pengaturan, and Panduan (T-058 A4-2b). */
+private fun NavGraphBuilder.mitraSettingsScreens(navController: NavController) {
+    composable<MitraActivityDestination> {
+        ActivityRoute(onBack = navController::navigateUp)
+    }
+    composable<MitraSettingsDestination> { entry ->
+        val route = entry.toRoute<MitraSettingsDestination>()
+        SettingsRoute(
+            navigation =
+                SettingsNavigation(
+                    onBack = navController::navigateUp,
+                    onOpenStudents = { navController.navigate(MitraStudentsDestination(route.code, route.family)) },
+                    onOpenHelp = { navController.navigate(HelpDestination) },
+                ),
+        )
+    }
+    composable<MitraGuideDestination> { entry ->
+        val uriHandler = LocalUriHandler.current
+        val code = entry.toRoute<MitraGuideDestination>().code
+        GuideRoute(
+            navigation =
+                GuideNavigation(
+                    onBack = navController::navigateUp,
+                    onOpenWeb = { path -> uriHandler.openUri(webAddress(portalWebPath(code, path))) },
+                    onOpenHelp = { navController.navigate(HelpDestination) },
+                ),
+        )
     }
 }

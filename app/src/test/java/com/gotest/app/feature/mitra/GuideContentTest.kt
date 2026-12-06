@@ -1,0 +1,135 @@
+package com.gotest.app.feature.mitra
+
+import com.gotest.app.feature.mitra.domain.ActivityEntry
+import com.gotest.app.feature.mitra.domain.ActivityLabels
+import com.gotest.app.feature.mitra.domain.GuideBlock
+import com.gotest.app.feature.mitra.domain.GuideContent
+import com.gotest.app.feature.mitra.domain.GuideContext
+import com.gotest.app.feature.mitra.domain.GuidePage
+import com.gotest.app.feature.mitra.domain.GuidePlan
+import com.gotest.app.feature.mitra.domain.GuideWords
+import com.gotest.app.feature.mitra.domain.StudentSeats
+import com.gotest.app.feature.ruang.domain.MitraRef
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Panduan (web Mitra/Guide) and Catatan Aktivitas wording (web Mitra/Activity `describe`), T-058 A4-2b. */
+class GuideContentTest {
+    private companion object {
+        val SEATS = StudentSeats(used = 5, pending = 2, limit = 1000)
+    }
+
+    private val school = GuideWords("siswa", "Siswa", "pengajar", "Pengajar")
+    private val family = GuideWords("anak", "Anak", "orang tua dan tutor", "Orang tua dan tutor")
+
+    private fun context(
+        role: String = "pengelola",
+        plan: GuidePlan? = GuidePlan("Sekolah 1000", 1000, 5, "2027-04-01T00:00:00+07:00"),
+        features: Map<String, Boolean> = emptyMap(),
+        bankOpen: Boolean = true,
+        neverHadPlan: Boolean = false,
+        words: GuideWords = school,
+    ) = GuideContext(
+        page = GuidePage(MitraRef("SMA Nusantara", "SMANUS"), role, plan, SEATS),
+        words = words,
+        family = words == family,
+        neverHadPlan = neverHadPlan,
+        features = features,
+        bankOpen = bankOpen,
+        date = { "1 April 2027" },
+    )
+
+    private fun ids(context: GuideContext) = GuideContent.sections(context).map { it.id }
+
+    @Test
+    fun aManagerWithEverythingReadsEverySectionInTheWebsOrderButAi() {
+        assertEquals(
+            listOf(
+                "mulai",
+                "siswa",
+                "pengajar",
+                "kelas",
+                "bank-soal",
+                "menyusun-latihan",
+                "menyusun-tryout",
+                "ujian",
+                "temukan-soal",
+                "rencana",
+                "simulasi",
+                "latihan",
+                "main-bareng",
+                "perkembangan",
+                "pengaturan",
+                "bantuan",
+            ),
+            ids(context()),
+        )
+    }
+
+    @Test
+    fun aTeacherWithoutBankOrStudyPlansReadsOnlyTheirParts() {
+        val sections = ids(context(role = "pengajar", features = mapOf("study_plans" to false), bankOpen = false))
+
+        assertFalse("siswa" in sections)
+        assertFalse("pengaturan" in sections)
+        assertFalse("bank-soal" in sections)
+        assertFalse("ujian" in sections)
+        assertFalse("rencana" in sections)
+        assertTrue("menyusun-latihan" in sections)
+    }
+
+    @Test
+    fun theStartSaysThePlanSeatsAndRole() {
+        val start = GuideContent.sections(context()).first()
+        val texts = start.blocks.filterIsInstance<GuideBlock.Text>().map { it.text }
+
+        assertEquals(
+            "Paket saat ini Sekolah 1000, berlaku sampai 1 April 2027. Kursi siswa terpakai 5 dari 1.000, termasuk 2 " +
+                "undangan yang belum diterima.",
+            texts[1],
+        )
+        assertTrue(texts[2].startsWith("Sebagai pengelola"))
+    }
+
+    @Test
+    fun withoutAPlanTheStartTellsANewMitraToChooseOne() {
+        val never = GuideContent.sections(context(plan = null, neverHadPlan = true)).first()
+        val ended = GuideContent.sections(context(plan = null, words = family)).first()
+
+        assertEquals(
+            "Paket SMA Nusantara belum ada. Pilih paket di Pengaturan untuk mulai menambah siswa.",
+            (never.blocks[1] as GuideBlock.Text).text,
+        )
+        assertTrue((ended.blocks[1] as GuideBlock.Text).text.contains("Anak tidak bisa mengerjakan"))
+    }
+
+    @Test
+    fun guideLinksOpenTheWebPagesTheyExplainAndHelpOpensBantuan() {
+        val sections = GuideContent.sections(context())
+        val links = sections.flatMap { it.blocks }.filterIsInstance<GuideBlock.WebLink>().map { it.path }
+
+        assertEquals(listOf("bank-soal", "latihan", "simulasi", "ujian", "temukan-soal"), links)
+        assertTrue(sections.last().blocks.last() is GuideBlock.HelpLink)
+        assertEquals("Tak terbatas", GuideContent.seatLimit(null))
+    }
+
+    @Test
+    fun activityRowsUseTheSpecialWordingThenActionAndThing() {
+        fun entry(
+            action: String,
+            type: String?,
+        ) = ActivityEntry(1, "2026-12-01T09:00:00+07:00", "Ardy", "pengelola", action, type)
+
+        assertEquals("Membuat Try Out", ActivityLabels.describe(entry("created", "ExamSession"), "siswa", "pengajar"))
+        assertEquals(
+            "Membuat akun orang tua dan tutor",
+            ActivityLabels.describe(entry("created", "OrganizationMember"), "anak", "orang tua dan tutor"),
+        )
+        val invited = ActivityLabels.describe(entry("invited", "OrganizationInvitation"), "siswa", "pengajar")
+        assertEquals("Mengundang", invited)
+        assertEquals("something_new", ActivityLabels.describe(entry("something_new", null), "siswa", "pengajar"))
+        assertEquals("Orang tua dan tutor", ActivityLabels.roleLabel("pengajar", "Anak", "Orang tua dan tutor"))
+    }
+}

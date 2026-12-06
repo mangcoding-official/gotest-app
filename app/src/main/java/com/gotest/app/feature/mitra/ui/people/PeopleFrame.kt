@@ -4,6 +4,7 @@ import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -54,7 +55,8 @@ data class PortalFrameActions(
 
 /**
  * A people page of the portal: top bar, then loading, the server's sentence for a page that cannot be opened (404,
- * with Kembali), an error with retry, or [content] in one scrolling column with pull to refresh.
+ * with Kembali), an error with retry, or [content] in one scrolling column with pull to refresh. [scrollState] lets
+ * a page scroll to one of its parts (Panduan).
  */
 @Composable
 fun <P : Any> PortalPageFrame(
@@ -65,6 +67,7 @@ fun <P : Any> PortalPageFrame(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     topActions: @Composable RowScope.() -> Unit = {},
+    scrollState: ScrollState = rememberScrollState(),
     content: @Composable ColumnScope.(P) -> Unit,
 ) {
     Scaffold(
@@ -114,7 +117,7 @@ fun <P : Any> PortalPageFrame(
                         modifier =
                             Modifier
                                 .fillMaxSize()
-                                .verticalScroll(rememberScrollState())
+                                .verticalScroll(scrollState)
                                 .padding(horizontal = spacing.screenHorizontal, vertical = spacing.lg),
                         verticalArrangement = Arrangement.spacedBy(spacing.lg),
                     ) {
