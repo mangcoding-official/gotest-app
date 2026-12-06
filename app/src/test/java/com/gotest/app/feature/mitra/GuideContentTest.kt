@@ -78,7 +78,7 @@ class GuideContentTest {
         assertEquals("Buat soal dengan AI", ai.title)
         assertEquals(GuideBlock.WebLink("Buka Bank Soal", "bank-soal"), ai.blocks.last())
         val keys = (ai.blocks[1] as GuideBlock.Text).text
-        assertTrue(keys.contains("atau di Pengaturan Mitra"))
+        assertTrue(keys.contains("di gotest.id, di Pengaturan akun atau Pengaturan Mitra"))
         // Without the Bank Soal there is no AI either, as on the web.
         assertFalse("ai" in ids(context(aiAvailable = true, bankOpen = false)))
         val teacher = GuideContent.sections(context(role = "pengajar", aiAvailable = true)).first { it.id == "ai" }
