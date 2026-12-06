@@ -3,6 +3,7 @@ package com.gotest.app.feature.mitra
 import com.gotest.app.core.network.ApiError
 import com.gotest.app.core.network.NetworkModule
 import com.gotest.app.feature.mitra.data.ApiMitraInsightRepository
+import com.gotest.app.feature.mitra.domain.ProgressStudent
 import kotlinx.coroutines.test.runTest
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
@@ -86,6 +87,16 @@ class ApiMitraInsightTest {
             assertNull(page.chosenPlan)
             assertFalse(page.canMakePrimary)
         }
+
+    @Test
+    fun aChildWithoutEmailIsRead() {
+        // A child account and a phone-number account have no email: the page still opens (T-058 review).
+        val student =
+            json.decodeFromString<ProgressStudent>(
+                """{"id":1105,"name":"Adik","email":null,"former":false,"classes":[]}""",
+            )
+        assertNull(student.email)
+    }
 
     @Test
     fun progressListReadsRowsAndClassSummaries() =

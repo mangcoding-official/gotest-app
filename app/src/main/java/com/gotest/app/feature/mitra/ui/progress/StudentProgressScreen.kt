@@ -102,7 +102,7 @@ private fun studentDetails(page: StudentProgressPage): String {
     val student = page.student
     val former = stringResource(R.string.insight_former)
     return listOfNotNull(
-        student.email.ifEmpty { null },
+        student.email?.ifEmpty { null },
         student.classes.takeIf { it.isNotEmpty() }?.joinToString(", "),
         former.takeIf { student.former },
     ).joinToString(" · ")

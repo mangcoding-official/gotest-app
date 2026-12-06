@@ -45,8 +45,8 @@ data class ProgressStudent(
     /** The account id: the main plan and the suggestion go by it. */
     @SerialName("id") val id: Long,
     @SerialName("name") val name: String,
-    /** Empty for a deleted account (DEC-130). */
-    @SerialName("email") val email: String = "",
+    /** Empty for a deleted account (DEC-130); null for a child account or an account made with a phone number. */
+    @SerialName("email") val email: String? = null,
     @SerialName("former") val former: Boolean = false,
     @SerialName("classes") val classes: List<String> = emptyList(),
 )

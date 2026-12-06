@@ -162,7 +162,7 @@
     <string name="plans_quiz_read_only">Kuis ini hanya bisa dibaca. Soalnya diubah oleh pembuat rencana, selama rencananya tidak diarsipkan.</string>
     <string name="plans_quiz_repeat">Tugas ini berulang setiap minggu, dan setiap minggu punya soalnya sendiri. Setelah soal minggu ini siap, pakai tombol Pakai soal ini untuk minggu berikutnya.</string>
     <string name="plans_quiz_empty_title">Belum ada soal.</string>
-    <string name="plans_quiz_empty_text">Tambah soal pilihan ganda, Benar-Salah, mencocokkan, atau isian singkat. Soal yang memakai teks bacaan yang sama bisa dikelompokkan lewat Tambah Naratif. %1$s bisa mengerjakan kuis ini setelah ada soalnya.</string>
+    <string name="plans_quiz_empty_text">Tulis soal pilihan ganda, Benar-Salah, mencocokkan, atau isian singkat lewat Tulis soal di gotest.id. %1$s bisa mengerjakan kuis ini setelah ada soalnya.</string>
     <string name="plans_quiz_max">Satu kuis paling banyak %1$d soal.</string>
     <string name="plans_quiz_meta">%1$s · %2$s poin</string>
     <string name="plans_quiz_image">Soal bergambar</string>

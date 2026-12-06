@@ -55,7 +55,7 @@ class FakeMitraProgressRepository
             return Result.success(
                 StudentProgressPage(
                     organization = store.organization(code),
-                    student = ProgressStudent(studentId, student.name.orEmpty(), student.email.orEmpty()),
+                    student = ProgressStudent(studentId, student.name.orEmpty(), student.email),
                     progress = if (studentId % 2 == 0L) attempts() else MitraProgress(),
                     plans = plans,
                     planProgress = chosen?.let { planProgress(it, studentId) },

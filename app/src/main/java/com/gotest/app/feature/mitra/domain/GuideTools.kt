@@ -107,7 +107,7 @@ internal object GuideTools {
 
     /** "Buat soal dengan AI" (web Guide `ai`); AI stays on gotest.id, so its link opens the Bank Soal there. */
     fun ai(context: GuideContext): GuideSection {
-        val where = if (context.manager) " atau di Pengaturan Mitra" else ""
+        val where = if (context.manager) " atau Pengaturan Mitra" else ""
         return GuideSection(
             id = "ai",
             title = "Buat soal dengan AI",
@@ -120,8 +120,8 @@ internal object GuideTools {
                         "Periksa setiap draf, lalu tekan Simpan ke Bank Soal, Ubah dulu, atau Buang.",
                     ),
                     GuideBlock.Text(
-                        "Kunci sendiri disimpan di Pengaturan akun Gotest$where. Biaya dari penyedia AI ditagih ke " +
-                            "pemilik kunci.",
+                        "Kunci sendiri disimpan di gotest.id, di Pengaturan akun$where. Biaya dari penyedia AI " +
+                            "ditagih ke pemilik kunci.",
                     ),
                     GuideBlock.WebLink("Buka Bank Soal", "bank-soal"),
                 ),
