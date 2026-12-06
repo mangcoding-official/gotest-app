@@ -93,7 +93,7 @@ fun portalWebPath(
     path: String,
 ): String = if (path.isEmpty()) "/mitra/$code" else "/mitra/$code/$path"
 
-/** The portal pages the app has its own screen for (T-058 A4-2); every other page still opens on gotest.id. */
+/** The portal pages the app has its own screen for (T-058 A4-2, A4-3); every other page still opens on gotest.id. */
 sealed interface PortalAppPage {
     data object Students : PortalAppPage
 
@@ -123,29 +123,62 @@ sealed interface PortalAppPage {
     data class StudentProgress(
         val userId: Long,
     ) : PortalAppPage
+
+    /** Try Out sekolah. */
+    data object Sessions : PortalAppPage
+
+    /** One Try Out sekolah, by id. */
+    data class Session(
+        val id: Long,
+    ) : PortalAppPage
+
+    /** Latihan sekolah. */
+    data object Practice : PortalAppPage
+
+    /** One Latihan sekolah, by package id. */
+    data class PracticePackage(
+        val id: Long,
+    ) : PortalAppPage
+
+    /** Temukan Soal. */
+    data object Discover : PortalAppPage
 }
 
 /**
  * The app's screen for a portal [path] under `/mitra/{code}` (`siswa`, `panduan#bank-soal`, `perkembangan/12`,
- * `rencana/31`), or null for a page on gotest.id.
+ * `rencana/31`, `simulasi/501`, `latihan/812`), or null for a page on gotest.id.
  */
 fun portalAppPage(path: String): PortalAppPage? {
     val page = path.substringBefore('#')
     val anchor = path.substringAfter('#', "").ifEmpty { null }
-    val student = page.takeIf { it.startsWith(PROGRESS_PREFIX) }?.removePrefix(PROGRESS_PREFIX)?.toLongOrNull()
-    val plan = page.takeIf { it.startsWith(PLAN_PREFIX) }?.removePrefix(PLAN_PREFIX)?.toLongOrNull()
-    return when (page) {
-        "siswa" -> PortalAppPage.Students
-        "pengajar" -> PortalAppPage.Teachers
-        "kelas" -> PortalAppPage.Classes
-        "progres" -> PortalAppPage.Progress
-        "aktivitas" -> PortalAppPage.Activity
-        "pengaturan" -> PortalAppPage.Settings
-        "panduan" -> PortalAppPage.Guide(anchor)
-        "rencana" -> PortalAppPage.Plans
-        else -> student?.let { PortalAppPage.StudentProgress(it) } ?: plan?.let { PortalAppPage.Plan(it) }
-    }
+    return FIXED_PAGES[page] ?: if (page == "panduan") PortalAppPage.Guide(anchor) else itemPage(page)
 }
 
-private const val PROGRESS_PREFIX = "perkembangan/"
-private const val PLAN_PREFIX = "rencana/"
+/** A page of one item: `perkembangan/{user}`, `rencana/{plan}`, `simulasi/{session}`, or `latihan/{package}`. */
+private fun itemPage(page: String): PortalAppPage? {
+    val prefix = ITEM_PAGES.keys.firstOrNull { page.startsWith(it) }
+    val id = prefix?.let { page.removePrefix(it).toLongOrNull() }
+    return if (prefix == null || id == null) null else ITEM_PAGES.getValue(prefix)(id)
+}
+
+private val FIXED_PAGES: Map<String, PortalAppPage> =
+    mapOf(
+        "siswa" to PortalAppPage.Students,
+        "pengajar" to PortalAppPage.Teachers,
+        "kelas" to PortalAppPage.Classes,
+        "progres" to PortalAppPage.Progress,
+        "aktivitas" to PortalAppPage.Activity,
+        "pengaturan" to PortalAppPage.Settings,
+        "rencana" to PortalAppPage.Plans,
+        "simulasi" to PortalAppPage.Sessions,
+        "latihan" to PortalAppPage.Practice,
+        "temukan-soal" to PortalAppPage.Discover,
+    )
+
+private val ITEM_PAGES: Map<String, (Long) -> PortalAppPage> =
+    mapOf(
+        "perkembangan/" to { id -> PortalAppPage.StudentProgress(id) },
+        "rencana/" to { id -> PortalAppPage.Plan(id) },
+        "simulasi/" to { id -> PortalAppPage.Session(id) },
+        "latihan/" to { id -> PortalAppPage.PracticePackage(id) },
+    )

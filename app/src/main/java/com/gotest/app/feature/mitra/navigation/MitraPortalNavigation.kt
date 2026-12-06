@@ -7,6 +7,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import com.gotest.app.feature.home.navigation.webAddress
 import com.gotest.app.feature.mitra.domain.PortalAppPage
+import com.gotest.app.feature.mitra.domain.portalAppPage
 import com.gotest.app.feature.mitra.domain.portalWebPath
 import com.gotest.app.feature.mitra.ui.PortalNavigation
 import com.gotest.app.feature.mitra.ui.PortalPageArgs
@@ -50,7 +51,7 @@ import com.gotest.app.navigation.RuangDestination
 
 /**
  * The Mitra portal (T-058): Beranda, Siswa/Anak, Pengajar, Kelas, Rencana Belajar, Progres, Perkembangan, Catatan
- * Aktivitas, Pengaturan, and Panduan in the app; its other pages open on gotest.id.
+ * Aktivitas, Pengaturan, Panduan, Try Out, Latihan, and Temukan Soal in the app; Bank Soal and Ujian open on gotest.id.
  */
 fun NavGraphBuilder.mitraPortalScreens(navController: NavController) {
     composable<MitraPortalDestination> {
@@ -114,6 +115,7 @@ fun NavGraphBuilder.mitraPortalScreens(navController: NavController) {
     }
     mitraSettingsScreens(navController)
     mitraPlanScreens(navController)
+    mitraContentScreens(navController)
     composable<MitraStudentProgressDestination> { entry ->
         val route = entry.toRoute<MitraStudentProgressDestination>()
         StudentProgressRoute(
@@ -127,6 +129,7 @@ private fun NavController.openPortalPage(
     args: PortalPageArgs,
     page: PortalAppPage,
 ) {
+    if (openContentPage(args, page)) return
     val code = args.code
     when (page) {
         PortalAppPage.Students -> navigate(MitraStudentsDestination(code, args.family))
@@ -136,9 +139,10 @@ private fun NavController.openPortalPage(
         is PortalAppPage.StudentProgress -> navigate(MitraStudentProgressDestination(code, page.userId, args.family))
         PortalAppPage.Activity -> navigate(MitraActivityDestination(code, args.family))
         PortalAppPage.Settings -> navigate(MitraSettingsDestination(code, args.family))
-        is PortalAppPage.Guide -> navigate(MitraGuideDestination(code, args.family, page.anchor))
+        is PortalAppPage.Guide -> navigate(MitraGuideDestination(code, args.family, page.anchor, args.manager))
         PortalAppPage.Plans -> navigate(MitraPlansDestination(code, args.family, args.manager))
         is PortalAppPage.Plan -> navigate(MitraPlanDestination(code, page.id, args.family, args.manager))
+        else -> Unit
     }
 }
 
@@ -213,12 +217,21 @@ private fun NavGraphBuilder.mitraSettingsScreens(navController: NavController) {
     }
     composable<MitraGuideDestination> { entry ->
         val uriHandler = LocalUriHandler.current
-        val code = entry.toRoute<MitraGuideDestination>().code
+        val route = entry.toRoute<MitraGuideDestination>()
+        val args = PortalPageArgs(route.code, route.family, route.manager)
         GuideRoute(
             navigation =
                 GuideNavigation(
                     onBack = navController::navigateUp,
-                    onOpenWeb = { path -> uriHandler.openUri(webAddress(portalWebPath(code, path))) },
+                    // "Buka Latihan", "Buka Try Out", "Buka Temukan Soal": the app's page when it has one (A4-3).
+                    onOpenWeb = { path ->
+                        val page = portalAppPage(path)
+                        if (page != null) {
+                            navController.openPortalPage(args, page)
+                        } else {
+                            uriHandler.openUri(webAddress(portalWebPath(route.code, path)))
+                        }
+                    },
                     onOpenHelp = { navController.navigate(HelpDestination) },
                 ),
         )

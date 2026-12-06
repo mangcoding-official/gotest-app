@@ -316,11 +316,15 @@ import kotlinx.serialization.Serializable
     val family: Boolean = false,
 )
 
-/** Panduan of the portal (web Mitra/Guide), scrolled to [anchor] (`bank-soal`) when given. */
+/**
+ * Panduan of the portal (web Mitra/Guide), scrolled to [anchor] (`bank-soal`) when given; [manager] for the pages its
+ * links open in the app.
+ */
 @Serializable data class MitraGuideDestination(
     val code: String,
     val family: Boolean = false,
     val anchor: String? = null,
+    val manager: Boolean = true,
 )
 
 /** Rencana Belajar of the portal (web Mitra/Plans/Index, T-058 A4-5); [manager] words the plan form for a pengajar. */
@@ -365,4 +369,45 @@ import kotlinx.serialization.Serializable
     val studentId: Long,
     val family: Boolean = false,
     val planId: Long? = null,
+)
+
+/**
+ * Try Out sekolah of the portal (web Mitra/Sessions/Index, T-058 A4-3); [manager] words the form for a pengajar, and
+ * [schedule] opens Jadwalkan Try Out with that package (web `?jadwalkan=`, from Temukan Soal).
+ */
+@Serializable data class MitraSessionsDestination(
+    val code: String,
+    val family: Boolean = false,
+    val manager: Boolean = true,
+    val schedule: Long? = null,
+)
+
+/** One Try Out sekolah (web Mitra/Sessions/Show). */
+@Serializable data class MitraSessionDestination(
+    val code: String,
+    val sessionId: Long,
+    val family: Boolean = false,
+)
+
+/** Latihan sekolah (web Mitra/Practice/Index); [copyFrom] opens Buat Salinan of that Latihan (web `?salin=`). */
+@Serializable data class MitraPracticeDestination(
+    val code: String,
+    val family: Boolean = false,
+    val manager: Boolean = true,
+    val copyFrom: Long? = null,
+)
+
+/** One Latihan sekolah (web Mitra/Practice/Show). */
+@Serializable data class MitraPracticePackageDestination(
+    val code: String,
+    val packageId: Long,
+    val family: Boolean = false,
+    val manager: Boolean = true,
+)
+
+/** Temukan Soal of the portal (web Mitra/Discover/Index). */
+@Serializable data class MitraDiscoverDestination(
+    val code: String,
+    val family: Boolean = false,
+    val manager: Boolean = true,
 )

@@ -1,0 +1,227 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Try Out sekolah, Latihan sekolah, and Temukan Soal of the Mitra portal (T-058 A4-3). Texts are the web's:
+     Pages/Mitra/Sessions/Index.tsx, Show.tsx, Pages/Mitra/Practice/Index.tsx, Show.tsx, Pages/Mitra/Discover/Index.tsx,
+     Components/Mitra/CreateClosedNotice.tsx, StudentPicker.tsx, Student/Packages/SourceBadge.tsx. Without a price or a
+     way to buy (T-058 P-1): the pengelola is led to Pengaturan, where Ajukan paket is. -->
+<resources>
+    <!-- Shared -->
+    <string name="content_ask_extend">Minta pengelola memperpanjang paket.</string>
+    <string name="content_ask_choose">Minta pengelola memilih paket.</string>
+    <string name="content_people">Dipakai %1$s orang</string>
+    <string name="content_on_web">Disusun dan diubah di gotest.id.</string>
+    <string name="content_continue">Lanjutkan</string>
+    <string name="content_copy">Buat Salinan</string>
+    <string name="content_stats">Statistik</string>
+    <string name="content_edit">Ubah</string>
+    <string name="content_questions">%1$d soal</string>
+    <string name="content_all_students">Semua %1$s</string>
+    <string name="content_class_count">%1$s (%2$d)</string>
+    <string name="content_source_ai">%1$s · Dibantu AI</string>
+    <string name="content_mode_practice">Latihan</string>
+    <string name="content_mode_tryout">Try Out</string>
+    <string name="content_close">Tutup</string>
+
+    <!-- Mitra/Sessions/Index -->
+    <string name="sessions_subtitle_bank">Jadwalkan Try Out dari paket yang sudah ada, atau susun Try Out sendiri dari Bank Soal.</string>
+    <string name="sessions_subtitle">Jadwalkan Try Out dari paket Try Out yang sudah ada.</string>
+    <string name="sessions_schedule">Jadwalkan Try Out</string>
+    <string name="sessions_build">Susun Try Out Sendiri</string>
+    <string name="sessions_closed_ended">Try Out baru belum bisa dijadwalkan karena paket Mitra sudah berakhir. Try Out yang sudah ada tidak berubah.</string>
+    <string name="sessions_closed_none">Try Out baru belum bisa dijadwalkan karena Mitra ini belum punya paket.</string>
+    <string name="sessions_own_title">Paket Try Out Mitra</string>
+    <string name="sessions_draft_line">Draf · %1$d soal</string>
+    <string name="sessions_own_line">%1$d soal · %2$d bagian · %3$d menit</string>
+    <string name="sessions_schedule_row">Jadwalkan</string>
+    <string name="sessions_empty">Belum ada Try Out.</string>
+    <string name="sessions_window">%1$s s.d. %2$s</string>
+    <string name="sessions_finished">%1$d/%2$d selesai</string>
+    <string name="mitra_session_state_scheduled">Akan datang</string>
+    <string name="mitra_session_state_running">Berlangsung</string>
+    <string name="mitra_session_state_closed">Selesai</string>
+    <string name="mitra_session_state_cancelled">Dibatalkan</string>
+    <string name="mitra_session_state_draft">Draf</string>
+
+    <!-- CreateSessionModal and StudentPicker -->
+    <string name="session_form_name">Nama Try Out</string>
+    <string name="session_form_name_placeholder">Contoh: Try Out UTBK Kelas XII</string>
+    <string name="session_form_package">Paket</string>
+    <string name="session_form_package_placeholder">Pilih Try Out</string>
+    <string name="session_form_group_own">Paket Try Out Mitra</string>
+    <string name="session_form_group_gotest">Paket Gotest</string>
+    <string name="session_form_group_community">Paket Komunitas</string>
+    <string name="session_form_package_option">%1$s · %2$d menit</string>
+    <string name="session_form_start">Mulai (WIB)</string>
+    <string name="session_form_end">Selesai (WIB)</string>
+    <string name="session_form_pick_time">Pilih waktu</string>
+    <string name="session_form_time_title">Pilih jam (WIB)</string>
+    <string name="session_form_min">Beri waktu minimal %1$d menit antara mulai dan selesai.</string>
+    <string name="session_form_participants">Peserta</string>
+    <string name="session_form_submit_count">Jadwalkan untuk %1$d %2$s</string>
+    <string name="session_form_submit">Jadwalkan</string>
+    <string name="session_form_busy">Menjadwalkan…</string>
+    <string name="session_form_reasons">Try Out belum bisa dijadwalkan: %1$d hal perlu dibereskan.</string>
+    <string name="picker_all">Semua %1$s (%2$d/%3$d)</string>
+    <string name="picker_empty">Belum ada %1$s. Undang %1$s di menu %2$s lebih dulu.</string>
+    <string name="picker_empty_teacher">Belum ada %1$s di kelas Anda.</string>
+
+    <!-- Mitra/Sessions/Show -->
+    <string name="session_subtitle">%1$s · %2$s s.d. %3$s</string>
+    <string name="session_state_line">Try Out · %1$s</string>
+    <string name="session_edit_participants">Ubah Peserta</string>
+    <string name="session_cancel">Batalkan</string>
+    <string name="session_download">Unduh Hasil</string>
+    <string name="session_stat_participants">Peserta</string>
+    <string name="session_stat_not_started">Belum mulai</string>
+    <string name="session_stat_running">Sedang mengerjakan</string>
+    <string name="session_stat_finished">Selesai</string>
+    <string name="session_stat_average">Rata-rata skor</string>
+    <string name="session_stat_highest">Skor tertinggi</string>
+    <string name="session_sections">Hasil per subtes</string>
+    <string name="session_section_correct">Rata-rata benar %1$s dari %2$d</string>
+    <string name="session_section_score">Rata-rata skor %1$s dari %2$s</string>
+    <string name="session_ranking">Peringkat</string>
+    <string name="session_participants_title">Peserta</string>
+    <string name="session_rank">#%1$d</string>
+    <string name="session_disqualified">Dikeluarkan dari peringkat</string>
+    <string name="session_result_line">Skor %1$s · Benar %2$s · Salah %3$s · Kosong %4$s · %5$s</string>
+    <string name="session_minutes">%1$d menit</string>
+    <string name="session_cancel_title">Batalkan Try Out ini?</string>
+    <string name="session_cancel_text">Try Out dihapus dari ruang %1$s dan tidak bisa dijalankan lagi.</string>
+    <string name="session_cancel_confirm">Batalkan Try Out</string>
+
+    <!-- Mitra/Practice/Index -->
+    <string name="practice_create">Buat Latihan</string>
+    <string name="practice_closed_ended">Latihan baru belum bisa dibuat karena paket Mitra sudah berakhir. Latihan yang sudah ada tidak berubah.</string>
+    <string name="practice_closed_none">Latihan baru belum bisa dibuat karena Mitra ini belum punya paket.</string>
+    <string name="practice_drafts">Draf</string>
+    <string name="practice_school_empty">Belum ada latihan.</string>
+    <string name="practice_built">Soal pilihan sendiri</string>
+    <string name="practice_archived">Diarsipkan</string>
+    <string name="practice_stock_short">Soal tidak cukup</string>
+    <string name="practice_for">Untuk: %1$s</string>
+    <string name="practice_targets_archived">Kelas sasaran sudah diarsipkan</string>
+    <string name="practice_finished">Selesai dikerjakan %1$d kali</string>
+    <string name="practice_choose_bank">Dari soal saya</string>
+    <string name="practice_choose_bank_text">Anda memilih soal dari Bank Soal Mitra. Semua %1$s mendapat soal yang sama.</string>
+    <string name="practice_choose_bank_closed">Bank Soal belum termasuk paket Mitra Anda.</string>
+    <string name="practice_choose_gotest">Ambil acak dari soal Gotest</string>
+    <string name="practice_choose_gotest_text">Pilih subtes, topik, dan tingkat. Setiap %1$s mendapat soal acak dari soal Gotest.</string>
+    <string name="practice_choose_gotest_empty">Belum ada soal Gotest yang bisa dipakai.</string>
+
+    <!-- CreatePracticeForm -->
+    <string name="practice_form_name">Nama latihan</string>
+    <string name="practice_form_description">Keterangan untuk %1$s</string>
+    <string name="practice_form_category">Kategori</string>
+    <string name="practice_form_rules">Soal (%1$d)</string>
+    <string name="practice_form_category_gone">Kategori latihan asal tidak bisa dipakai lagi. Pilih kategori dan aturan soal lagi.</string>
+    <string name="practice_form_rules_hint">Soal diambil acak dari bank soal Gotest sesuai aturan. %1$s mendapat susunan soal sendiri setiap kali mengerjakan.</string>
+    <string name="practice_form_subject">Subtes</string>
+    <string name="practice_form_subject_pick">Pilih subtes</string>
+    <string name="practice_form_subject_option">%1$s (%2$d soal)</string>
+    <string name="practice_form_gone_option">%1$s (tidak ada soal)</string>
+    <string name="practice_form_subject_gone">Subtes latihan asal</string>
+    <string name="practice_form_topic_gone">Topik latihan asal</string>
+    <string name="practice_form_topic">Topik</string>
+    <string name="practice_form_topic_all">Semua topik</string>
+    <string name="practice_form_option_count">%1$s (%2$s)</string>
+    <string name="practice_form_no_questions">tidak ada soal</string>
+    <string name="practice_form_level">Tingkat kesulitan</string>
+    <string name="practice_form_level_all">Semua tingkat</string>
+    <string name="practice_level_easy">Mudah</string>
+    <string name="practice_level_medium">Sedang</string>
+    <string name="practice_level_hard">Sulit</string>
+    <string name="practice_form_count">Jumlah soal</string>
+    <string name="practice_form_remove">Hapus</string>
+    <string name="practice_form_rule">Aturan %1$d</string>
+    <string name="practice_form_short_none">Tidak ada soal Gotest untuk aturan ini. Pilih subtes, topik, atau tingkat lain.</string>
+    <string name="practice_form_short">Hanya ada %1$d soal untuk aturan ini. Kurangi jumlah soal atau pilih aturan lain.</string>
+    <string name="practice_form_add_rule">Tambah Aturan</string>
+    <string name="practice_form_timer">Waktu mengerjakan</string>
+    <string name="practice_timer_none">Tanpa batas waktu</string>
+    <string name="practice_timer_package">Satu batas waktu untuk seluruh paket</string>
+    <string name="practice_timer_per_question">Batas waktu per soal</string>
+    <string name="practice_timer_package_hint">Saat waktu habis, jawaban terkirim otomatis.</string>
+    <string name="practice_timer_per_question_hint">Saat waktu satu soal habis, %1$s pindah ke soal berikutnya. Soal yang belum dijawab dihitung kosong.</string>
+    <string name="practice_timer_none_hint">%1$s mengerjakan tanpa hitungan waktu.</string>
+    <string name="practice_form_minutes">Lama pengerjaan (menit)</string>
+    <string name="practice_form_minutes_hint">Paling sedikit 1 menit, paling lama 600 menit.</string>
+    <string name="practice_form_seconds">Waktu per soal (detik)</string>
+    <string name="practice_form_seconds_hint">Paling sedikit 10 detik, paling lama 600 detik.</string>
+    <string name="practice_form_retry">%1$s boleh mengerjakan lagi</string>
+    <string name="practice_form_for">Untuk</string>
+    <string name="practice_form_no_classes_teacher">Belum ada kelas yang ditugaskan kepada Anda.</string>
+    <string name="practice_form_no_classes">Semua %1$s Mitra. Buat kelas untuk memberikan latihan ke kelas tertentu.</string>
+    <string name="practice_classes_chosen">Hanya %1$s di kelas yang dipilih.</string>
+    <string name="practice_classes_pick">Pilih minimal satu kelas.</string>
+    <string name="practice_classes_all">Tanpa kelas yang dipilih, latihan untuk semua %1$s Mitra.</string>
+    <string name="practice_form_submit">Terbitkan</string>
+
+    <!-- Mitra/Practice/Show -->
+    <string name="practice_kind_mixed">Soal dari Bank Soal Anda dan soal Gotest acak</string>
+    <string name="practice_kind_bank">Soal dari Bank Soal Anda</string>
+    <string name="practice_kind_gotest">Soal dari topik Gotest, dipilih otomatis</string>
+    <string name="practice_timer_minutes">%1$d menit</string>
+    <string name="practice_timer_seconds">%1$d detik per soal</string>
+    <string name="practice_edit_questions">Ubah Soal</string>
+    <string name="practice_archive">Arsipkan</string>
+    <string name="practice_stock_text">Sebagian soal latihan ini sudah tidak tersedia, jadi %1$s belum bisa memulainya. %2$s</string>
+    <string name="practice_stock_copy">Arsipkan latihan ini, lalu buat salinan dan ubah aturan soalnya.</string>
+    <string name="practice_stock_new">Arsipkan latihan ini lalu buat latihan baru.</string>
+    <string name="practice_questions">Soal</string>
+    <string name="practice_rules">Aturan soal</string>
+    <string name="practice_rule_random">Soal Gotest acak · %1$s</string>
+    <string name="practice_retry_yes">%1$s boleh mengerjakan lebih dari sekali.</string>
+    <string name="practice_retry_no">%1$s hanya mengerjakan sekali.</string>
+    <string name="practice_no_community">Latihan dari soal Gotest tidak bisa dibagikan ke komunitas. Yang bisa dibagikan hanya latihan dari Bank Soal Anda.</string>
+    <string name="practice_targets_archived_text">Kelas sasaran sudah diarsipkan, jadi belum ada %1$s yang bisa membuka latihan ini.</string>
+    <string name="practice_stat_students">%1$s yang sudah mengerjakan</string>
+    <string name="practice_stat_attempts">Total dikerjakan</string>
+    <string name="practice_stat_average">Rata-rata nilai terakhir</string>
+    <string name="practice_results">Hasil %1$s</string>
+    <string name="practice_results_empty">Belum ada %1$s yang menyelesaikan latihan ini.</string>
+    <string name="practice_student_line">Dikerjakan %1$d kali · Nilai terakhir %2$s · Nilai terbaik %3$s</string>
+    <string name="practice_student_last">Terakhir selesai %1$s</string>
+    <string name="practice_archive_title">Arsipkan %1$s?</string>
+    <string name="practice_archive_text">Latihan ini tidak tampil lagi di ruang Mitra. Hasil yang sudah ada tetap tersimpan dan tetap bisa dilihat di sini.</string>
+
+    <!-- Mitra/Discover/Index -->
+    <string name="discover_count">%1$s paket</string>
+    <string name="discover_search">Cari nama paket</string>
+    <string name="discover_filter">Saring</string>
+    <string name="discover_filter_count">Saring (%1$d)</string>
+    <string name="discover_sort">Urutkan</string>
+    <string name="discover_sort_used">Paling banyak dipakai</string>
+    <string name="discover_sort_newest">Terbaru</string>
+    <string name="discover_filter_title">Saring paket</string>
+    <string name="discover_exam">Ujian</string>
+    <string name="discover_exam_all">Semua ujian</string>
+    <string name="discover_topic">Topik</string>
+    <string name="discover_topic_all">Semua topik</string>
+    <string name="discover_kind">Jenis</string>
+    <string name="discover_kind_all">Latihan dan Try Out</string>
+    <string name="discover_source">Sumber</string>
+    <string name="discover_source_all">Semua sumber</string>
+    <string name="discover_source_gotest">Tim Ahli Gotest</string>
+    <string name="discover_source_community">Komunitas</string>
+    <string name="discover_reset">Atur ulang</string>
+    <string name="discover_apply">Terapkan</string>
+    <string name="discover_chip_remove">%1$s ×</string>
+    <string name="discover_chip_remove_label">Hapus saringan %1$s</string>
+    <string name="discover_empty">Belum ada paket untuk pilihan ini.</string>
+    <string name="discover_clear">Hapus saringan</string>
+    <string name="discover_plus_only">Tersedia untuk Mitra Plus</string>
+    <string name="discover_card_line">%1$d soal · %2$s</string>
+    <string name="discover_more">Muat lagi</string>
+    <string name="discover_preview_error">Pratinjau belum bisa dibuka. Coba lagi.</string>
+    <string name="discover_preview_loading">Memuat…</string>
+    <string name="discover_preview_rules">Soal diambil acak dari</string>
+    <string name="discover_question">Soal %1$d</string>
+    <string name="discover_plus_text">Tersedia untuk Mitra Plus.</string>
+    <string name="discover_no_plan">Buat Rencana Belajar dulu, lalu tambahkan paket ini sebagai tugas.</string>
+    <string name="discover_open_plans">Buka Rencana Belajar</string>
+    <string name="discover_plan_closed">Rencana Belajar baru belum bisa dibuat.</string>
+    <string name="discover_plan">Rencana Belajar</string>
+    <string name="discover_plan_pick">Pilih rencana</string>
+    <string name="discover_add">Tambah ke Rencana Belajar</string>
+    <string name="discover_add_submit">Tambah Tugas</string>
+</resources>

@@ -67,6 +67,11 @@ sealed interface PortalEffect {
         val id: Long,
     ) : PortalEffect
 
+    /** A Try Out or Latihan was made: its page opens, as the web redirects to it. */
+    data class OpenItem(
+        val id: Long,
+    ) : PortalEffect
+
     /** The page is gone, such as an archived class: back to the list. */
     data object Closed : PortalEffect
 
