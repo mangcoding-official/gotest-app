@@ -73,7 +73,7 @@ fun GuideRoute(
     GuideScreen(
         state = state,
         words = portalWords(viewModel.family),
-        spec = GuideSpec(viewModel.family, viewModel.neverHadPlan, viewModel.anchor),
+        spec = GuideSpec(viewModel.family, viewModel.anchor),
         navigation = navigation,
         frame = PortalFrameActions(navigation.onBack, viewModel::retry, viewModel::pullRefresh),
         snackbar = snackbar,
@@ -81,10 +81,9 @@ fun GuideRoute(
     )
 }
 
-/** What the guide is opened with: the Mitra's kind, whether it never had a plan, and the section to show first. */
+/** What the guide is opened with: the Mitra's kind and the section to show first. */
 data class GuideSpec(
     val family: Boolean,
-    val neverHadPlan: Boolean,
     val anchor: String?,
 )
 
@@ -146,7 +145,6 @@ private fun guideContext(
         page = data.page,
         words = GuideWords(words.student, words.studentCap, words.teacher, words.teacherCap),
         family = spec.family,
-        neverHadPlan = spec.neverHadPlan,
         features = data.member.features,
         bankOpen = data.member.exams,
         date = ::wibDate,

@@ -31,11 +31,11 @@ class GuideContentTest {
         bankOpen: Boolean = true,
         neverHadPlan: Boolean = false,
         words: GuideWords = school,
+        aiAvailable: Boolean = false,
     ) = GuideContext(
-        page = GuidePage(MitraRef("SMA Nusantara", "SMANUS"), role, plan, SEATS),
+        page = GuidePage(MitraRef("SMA Nusantara", "SMANUS"), role, plan, SEATS, neverHadPlan, aiAvailable),
         words = words,
         family = words == family,
-        neverHadPlan = neverHadPlan,
         features = features,
         bankOpen = bankOpen,
         date = { "1 April 2027" },
@@ -66,6 +66,23 @@ class GuideContentTest {
             ),
             ids(context()),
         )
+    }
+
+    @Test
+    fun aiShowsAfterTheBankWhenTheServerOpensItAndLinksToTheBankOnTheWeb() {
+        val sections = GuideContent.sections(context(aiAvailable = true))
+        val ids = sections.map { it.id }
+
+        assertEquals(ids.indexOf("bank-soal") + 1, ids.indexOf("ai"))
+        val ai = sections.first { it.id == "ai" }
+        assertEquals("Buat soal dengan AI", ai.title)
+        assertEquals(GuideBlock.WebLink("Buka Bank Soal", "bank-soal"), ai.blocks.last())
+        val keys = (ai.blocks[1] as GuideBlock.Text).text
+        assertTrue(keys.contains("atau di Pengaturan Mitra"))
+        // Without the Bank Soal there is no AI either, as on the web.
+        assertFalse("ai" in ids(context(aiAvailable = true, bankOpen = false)))
+        val teacher = GuideContent.sections(context(role = "pengajar", aiAvailable = true)).first { it.id == "ai" }
+        assertFalse((teacher.blocks[1] as GuideBlock.Text).text.contains("Pengaturan Mitra"))
     }
 
     @Test

@@ -135,7 +135,7 @@ fun <P : Any> PortalPageFrame(
 /**
  * Shows a page's one-off results in [snackbar]: the server's sentence, offline, and a saved download with Bagikan.
  * [onOpenClass] and [onClose] lead elsewhere after Buat Kelas and Arsipkan; [onOpenWeb] opens a portal page on
- * gotest.id.
+ * gotest.id; [onOpenPlan] a Rencana Belajar of the app.
  */
 @Composable
 fun PortalEffectsHandler(
@@ -144,6 +144,7 @@ fun PortalEffectsHandler(
     onOpenClass: (Long) -> Unit = {},
     onClose: () -> Unit = {},
     onOpenWeb: (path: String) -> Unit = {},
+    onOpenPlan: (PortalEffect.OpenPlan) -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     val resources = LocalResources.current
@@ -160,6 +161,10 @@ fun PortalEffectsHandler(
 
             is PortalEffect.OpenWeb -> {
                 onOpenWeb(effect.path)
+            }
+
+            is PortalEffect.OpenPlan -> {
+                onOpenPlan(effect)
             }
 
             is PortalEffect.Share -> {
@@ -192,7 +197,7 @@ fun PortalEffectsHandler(
                         }
 
                         is PortalEffect.OpenClass, PortalEffect.Closed, is PortalEffect.OpenWeb,
-                        is PortalEffect.Share,
+                        is PortalEffect.Share, is PortalEffect.OpenPlan,
                         -> {}
                     }
                 }

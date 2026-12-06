@@ -59,15 +59,13 @@ class StudentProgressViewModel
 
         /**
          * One tap (7.6): a Gotest practice is added and the server says so; when Gotest has no questions for the topic,
-         * the plan's task form is on gotest.id, so this page opens there, where the same button opens it filled in.
+         * the plan opens with its task form filled in (the web's `flash.studyTaskForm`).
          */
         fun addSuggestion() {
             val progress = state.value.page?.planProgress ?: return
             val suggestion = progress.suggestion ?: return
             write(call = { repository.suggest(code, studentId, suggestion.topicKey, progress.plan.id) }) { reply ->
-                if (reply.studyTaskForm != null) {
-                    emit(PortalEffect.OpenWeb("perkembangan/$studentId?rencana=${progress.plan.id}"))
-                }
+                reply.studyTaskForm?.let { form -> emit(PortalEffect.OpenPlan(form.planId, taskForm = form)) }
                 null
             }
         }

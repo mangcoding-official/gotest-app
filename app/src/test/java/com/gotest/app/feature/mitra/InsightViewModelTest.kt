@@ -8,6 +8,7 @@ import com.gotest.app.feature.mitra.domain.ProgressListPage
 import com.gotest.app.feature.mitra.domain.ProgressPlanOption
 import com.gotest.app.feature.mitra.domain.ProgressStudent
 import com.gotest.app.feature.mitra.domain.StudentProgressPage
+import com.gotest.app.feature.mitra.domain.StudyTaskForm
 import com.gotest.app.feature.mitra.domain.SuggestionReply
 import com.gotest.app.feature.mitra.ui.people.PortalEffect
 import com.gotest.app.feature.mitra.ui.progress.StudentProgressViewModel
@@ -24,7 +25,6 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import kotlinx.serialization.json.JsonObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -96,16 +96,17 @@ class InsightViewModelTest {
         }
 
     @Test
-    fun aSuggestionWithoutGotestQuestionsOpensThePageOnTheWeb() =
+    fun aSuggestionWithoutGotestQuestionsOpensThePlanWithTheFilledInTaskForm() =
         runTest(dispatcher) {
-            val repo = ProgressDouble(suggestion = SuggestionReply(studyTaskForm = JsonObject(emptyMap())))
+            val form = StudyTaskForm(planId = MAIN_PLAN, title = "Latihan Puisi", workOn = "2026-12-14")
+            val repo = ProgressDouble(suggestion = SuggestionReply(studyTaskForm = form))
             val vm = progressVm(repo)
             dispatcher.scheduler.advanceUntilIdle()
 
             vm.addSuggestion()
             dispatcher.scheduler.advanceUntilIdle()
             assertEquals(listOf("t:12" to MAIN_PLAN), repo.suggested)
-            assertEquals(PortalEffect.OpenWeb("perkembangan/$STUDENT?rencana=$MAIN_PLAN"), vm.effects.first())
+            assertEquals(PortalEffect.OpenPlan(MAIN_PLAN, taskForm = form), vm.effects.first())
         }
 
     @Test

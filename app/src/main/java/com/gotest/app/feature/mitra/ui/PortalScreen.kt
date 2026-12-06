@@ -45,14 +45,12 @@ data class PortalPageArgs(
     val code: String,
     val family: Boolean,
     val manager: Boolean,
-    /** Panduan asks a Mitra without a plan to choose one instead of saying its plan ended. */
-    val neverHadPlan: Boolean,
 )
 
 /** Where the portal leads. Pages the app does not have yet open on gotest.id. */
 data class PortalNavigation(
     val onBack: () -> Unit,
-    /** A portal page in the app (A4-2): Siswa/Anak, Pengajar, Kelas, Progres, Aktivitas, Pengaturan, Panduan. */
+    /** A portal page in the app (A4-2, A4-5): Siswa/Anak, Pengajar, Kelas, Rencana Belajar, Progres, and the rest. */
     val onOpenAppPage: (args: PortalPageArgs, page: PortalAppPage) -> Unit,
     /** A gotest.id path such as `/mitra/{code}/kelas`. */
     val onOpenWeb: (href: String) -> Unit,
@@ -78,7 +76,7 @@ fun PortalRoute(
         val appPage = portalAppPage(path)
         val beranda = uiState.beranda
         if (appPage != null && beranda != null) {
-            val args = PortalPageArgs(code, beranda.family, beranda.manager, beranda.page.neverHadPlan)
+            val args = PortalPageArgs(code, beranda.family, beranda.manager)
             navigation.onOpenAppPage(args, appPage)
         } else {
             navigation.onOpenWeb(portalWebPath(code, path))

@@ -174,8 +174,10 @@ class PortalMenuTest {
         assertEquals(PortalAppPage.Guide("bank-soal"), portalAppPage("panduan#bank-soal"))
         assertEquals(PortalAppPage.StudentProgress(1102), portalAppPage("perkembangan/1102"))
         assertNull(portalAppPage("perkembangan/abc"))
-        assertNull(portalAppPage(checkNotNull(Plans.webPath)))
+        // Rencana Belajar and one plan are the app's since A4-5.
+        assertEquals(PortalAppPage.Plans, portalAppPage(checkNotNull(Plans.webPath)))
+        assertEquals(PortalAppPage.Plan(31), portalAppPage("rencana/31"))
+        assertNull(portalAppPage("rencana/31/tugas/5/kuis"))
         assertNull(portalAppPage(checkNotNull(Bank.webPath)))
-        assertNull(portalAppPage("rencana/31"))
     }
 }

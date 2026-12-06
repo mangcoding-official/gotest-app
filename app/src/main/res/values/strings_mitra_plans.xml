@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Rencana Belajar of the Mitra portal (T-058 A4-5). Texts are the web's: Pages/Mitra/Plans/Index.tsx, Show.tsx,
+     Components/Mitra/StudyPlan/PlanFormModal.tsx, TaskFormModal.tsx, PlanDialogs.tsx, PlanParts.tsx, and the quiz
+     mode of Pages/Mitra/Exams/Edit.tsx and Preview.tsx. -->
+<resources>
+    <!-- Plans/Index -->
+    <string name="plans_subtitle">Susun tugas per minggu sampai hari ujian %1$s.</string>
+    <string name="plans_create">Buat Rencana</string>
+    <string name="plans_cannot_create">Rencana dan tugas baru belum bisa dibuat karena paket Mitra tidak berjalan. Rencana yang sudah ada tetap bisa dibuka.</string>
+    <string name="plans_empty_title">Belum ada rencana belajar.</string>
+    <string name="plans_empty_text">Buat rencana untuk %1$s, lalu isi tugas di setiap minggu: kuis yang Anda tulis, tugas dari buku, atau Latihan Gotest.</string>
+    <string name="plans_for">Untuk %1$s</string>
+    <string name="plans_targets_none">Belum ada %1$s</string>
+    <string name="plans_targets_count">%1$d %2$s</string>
+    <string name="plans_starts">Mulai %1$s · %2$d minggu</string>
+    <string name="plans_completion">Rata-rata tugas selesai %1$d%%</string>
+    <string name="plans_nothing_due">Belum ada tugas yang jatuh tempo</string>
+    <string name="plans_created_by">%1$s · dibuat %2$s</string>
+    <string name="plans_manage_tasks">Atur tugas</string>
+    <string name="plans_view">Lihat</string>
+    <string name="plans_unarchive">Buka arsip</string>
+    <string name="plans_archive">Arsipkan</string>
+    <string name="plans_delete">Hapus</string>
+    <string name="plans_archive_title">Arsipkan rencana ini?</string>
+    <string name="plans_archive_text">%1$s tidak lagi memberi tugas kepada %2$s. Hasil yang sudah ada tetap tersimpan, dan arsipnya bisa dibuka lagi.</string>
+    <string name="plans_delete_title">Hapus rencana ini?</string>
+    <string name="plans_delete_text">%1$s beserta tugasnya dihapus dan tidak bisa dikembalikan. Rencana yang sudah dikerjakan %2$s tidak bisa dihapus; arsipkan saja.</string>
+    <string name="plans_delete_confirm">Hapus Rencana</string>
+
+    <!-- PlanFormModal -->
+    <string name="plans_form_edit">Ubah Rencana</string>
+    <string name="plans_form_title">Judul</string>
+    <string name="plans_form_title_placeholder">Contoh: Persiapan TKA SD</string>
+    <string name="plans_form_for">Untuk</string>
+    <string name="plans_form_classes">Kelas</string>
+    <string name="plans_form_students">%1$s tertentu</string>
+    <string name="plans_form_no_students_teacher">Belum ada %1$s di kelas Anda.</string>
+    <string name="plans_form_no_students">Belum ada %1$s. Tambahkan %1$s di menu %2$s lebih dulu.</string>
+    <string name="plans_form_for_hint_classes">Pilih minimal satu kelas atau %1$s. %2$s yang bergabung ke kelas kemudian ikut menerima rencana ini.</string>
+    <string name="plans_form_for_hint">Pilih minimal satu %1$s.</string>
+    <string name="plans_form_exam_target">Ujian tujuan</string>
+    <string name="plans_form_exam_target_placeholder">Contoh: TKA SD</string>
+    <string name="plans_form_category">Kategori soal Gotest</string>
+    <string name="plans_form_category_none">Tanpa kategori</string>
+    <string name="plans_form_category_hint">Dipakai untuk daftar topik dan Latihan Gotest.</string>
+    <string name="plans_form_starts">Tanggal mulai</string>
+    <string name="plans_form_exam_date">Tanggal ujian</string>
+    <string name="plans_form_days">Hari latihan per minggu</string>
+    <string name="plans_form_days_value">%1$d hari</string>
+    <string name="plans_form_weeks">Rencana ini %1$d minggu, Senin sampai Minggu.</string>
+    <string name="plans_form_weeks_max">Rencana paling panjang %1$d minggu.</string>
+    <string name="plans_form_count">Hitung nilai tugas luar</string>
+    <string name="plans_form_count_hint">Bila tidak dicentang, nilai yang dicatat manual tidak ikut nilai rata-rata dan warna topik, tetapi tugasnya tetap terhitung selesai.</string>
+    <string name="plans_dates_title">Simpan tanggal baru?</string>
+    <string name="plans_dates_text">%1$d tugas yang belum dikerjakan berada di luar tanggal baru dan ikut terhapus. Tugas yang sudah punya hasil tetap tersimpan.</string>
+
+    <!-- Plans/Show -->
+    <string name="plans_copy">Salin</string>
+    <string name="plans_unarchive_cap">Buka Arsip</string>
+    <string name="plans_archived_note">Rencana ini diarsipkan, jadi hanya bisa dibaca.</string>
+    <string name="plans_archived_note_manage">Rencana ini diarsipkan, jadi hanya bisa dibaca. Buka arsipnya untuk mengubah tugas.</string>
+    <string name="plans_read_only">Rencana ini dibuat %1$s, jadi Anda hanya bisa membacanya dan mencatat tugas luar.</string>
+    <string name="plans_read_only_copy">Rencana ini dibuat %1$s, jadi Anda hanya bisa membacanya dan mencatat tugas luar. Salin untuk membuat rencana sendiri.</string>
+    <string name="plans_creator_default">pengelola</string>
+    <string name="plans_no_new_task">Tugas baru belum bisa ditambahkan karena paket Mitra tidak berjalan.</string>
+    <string name="plans_days_per_week">%1$d hari latihan per minggu</string>
+    <string name="plans_go_current">Ke minggu ini</string>
+    <string name="plans_manual_off">Nilai tugas luar tidak ikut nilai rata-rata dan warna topik.</string>
+    <string name="plans_primary_text">Tugas hari ini di ruang %1$s diambil dari rencana utamanya.</string>
+    <string name="plans_suggestion_body">Soal Gotest untuk %1$s sekarang tersedia: %2$d soal, tenggat %3$s.</string>
+    <string name="plans_suggestion_add">Tambahkan</string>
+    <string name="plans_add_task">Tambah tugas</string>
+    <string name="plans_task_repeat_badge">Berulang</string>
+    <string name="plans_task_dates">Dikerjakan %1$s · tenggat %2$s</string>
+    <string name="plans_quiz_count">%1$d soal kuis</string>
+    <string name="plans_quiz_count_locked">%1$d soal kuis, sudah dikerjakan</string>
+    <string name="plans_quiz_none">Belum ada soal. %1$s bisa mengerjakan kuis ini setelah soalnya ditulis.</string>
+    <string name="plans_quiz_edit">Ubah soal</string>
+    <string name="plans_quiz_write">Tulis soal</string>
+    <string name="plans_quiz_view">Lihat soal</string>
+    <string name="plans_task_edit">Ubah</string>
+    <string name="plans_task_delete">Hapus</string>
+    <string name="plans_task_status_show">%1$d dari %2$d %3$s selesai · Lihat status</string>
+    <string name="plans_task_status_hide">%1$d dari %2$d %3$s selesai · Sembunyikan status</string>
+    <string name="plans_task_no_children">Belum ada %1$s yang menerima tugas ini.</string>
+    <string name="plans_no_longer">tidak lagi menerima tugas ini</string>
+    <string name="plans_record">Catat nilai</string>
+    <string name="plans_unrecord_title">Hapus catatan ini?</string>
+    <string name="plans_unrecord_text">Catatan %1$s untuk %2$s dihapus, dan tugasnya kembali belum selesai.</string>
+    <string name="plans_unrecord_confirm">Hapus Catatan</string>
+    <string name="plans_package_locked">Paket ini khusus Premium, jadi siswa belum bisa mengerjakannya. Tersedia untuk Mitra Plus.</string>
+
+    <!-- TaskFormModal -->
+    <string name="plans_task_add_title">Tambah Tugas</string>
+    <string name="plans_task_edit_title">Ubah Tugas</string>
+    <string name="plans_task_week">Minggu %1$d · %2$s sampai %3$s</string>
+    <string name="plans_task_title">Judul tugas</string>
+    <string name="plans_task_title_placeholder">Contoh: Pecahan senilai</string>
+    <string name="plans_task_topic">Topik</string>
+    <string name="plans_task_topic_none">Tanpa topik</string>
+    <string name="plans_task_topic_typed">Ketik topik sendiri</string>
+    <string name="plans_task_topic_name">Nama topik</string>
+    <string name="plans_task_topic_name_placeholder">Contoh: Bangun datar</string>
+    <string name="plans_task_subject">Mata pelajaran (boleh dikosongkan)</string>
+    <string name="plans_task_type">Jenis tugas</string>
+    <string name="plans_hint_quiz">Soal Anda tulis sendiri, dinilai otomatis.</string>
+    <string name="plans_hint_external">Dari buku, LKS, atau video. Nilainya dicatat.</string>
+    <string name="plans_hint_practice">Soal Gotest untuk topik ini, dinilai otomatis.</string>
+    <string name="plans_task_package">Paket</string>
+    <string name="plans_task_package_line">%1$d soal · dikerjakan sebagai %2$s</string>
+    <string name="plans_task_package_own">Latihan sekolah</string>
+    <string name="plans_task_package_other">Pilih jenis tugas lain</string>
+    <string name="plans_task_package_topic">Pakai topik saja</string>
+    <string name="plans_task_practice_pick">Atau berikan Latihan dari Bank Soal Mitra</string>
+    <string name="plans_task_practice_none">Pilih latihan</string>
+    <string name="plans_task_practice_option">%1$s · %2$d soal</string>
+    <string name="plans_task_practice_hint">Dikerjakan apa adanya, sekali.</string>
+    <string name="plans_task_type_locked">Tugas ini sudah punya hasil, jadi jenisnya tetap.</string>
+    <string name="plans_task_quiz_count">Jumlah soal mengikuti soal kuis yang Anda tulis, paling banyak 50.</string>
+    <string name="plans_task_questions">Jumlah soal</string>
+    <string name="plans_task_target">Target jumlah soal (boleh dikosongkan)</string>
+    <string name="plans_task_stock">Tersedia %1$s soal Gotest untuk topik ini.</string>
+    <string name="plans_task_min">Nilai minimal</string>
+    <string name="plans_task_work">Hari pengerjaan</string>
+    <string name="plans_task_due">Tenggat</string>
+    <string name="plans_task_due_hint">Kosongkan untuk tenggat hari Minggu di minggu itu.</string>
+    <string name="plans_task_scope">Tugas ini berulang setiap minggu. Simpan untuk</string>
+    <string name="plans_scope_this">Hanya minggu ini</string>
+    <string name="plans_scope_following">Minggu ini dan seterusnya</string>
+    <string name="plans_task_keep_repeat">Tetap ulangi setiap minggu</string>
+    <string name="plans_task_keep_repeat_hint">Bila tidak dicentang, tugas minggu berikutnya yang belum dikerjakan dihapus; minggu ini tetap ada.</string>
+    <string name="plans_task_scope_hint">Hari pengerjaan untuk minggu ini dan seterusnya hanya bisa digeser di minggu yang sama.</string>
+    <string name="plans_task_repeat">Ulangi setiap minggu</string>
+    <string name="plans_task_repeat_hint">Tugas yang sama dibuat di setiap minggu berikutnya sampai tanggal ujian, di hari yang sama.</string>
+
+    <!-- PlanDialogs: DeleteTaskModal, RecordModal, CopyModal -->
+    <string name="plans_delete_task_title">Hapus tugas ini?</string>
+    <string name="plans_delete_task_text">%1$s hilang dari rencana. Hasil %2$s yang sudah mengerjakannya tetap tersimpan di riwayat.</string>
+    <string name="plans_delete_task_scope">Tugas ini berulang setiap minggu. Hapus</string>
+    <string name="plans_delete_task_confirm">Hapus Tugas</string>
+    <string name="plans_deleting">Menghapus…</string>
+    <string name="plans_record_title">Catat Tugas</string>
+    <string name="plans_record_title_edit">Ubah Catatan Tugas</string>
+    <string name="plans_record_line">%1$s · %2$s</string>
+    <string name="plans_record_none">Selesai tanpa nilai</string>
+    <string name="plans_record_score">Nilai</string>
+    <string name="plans_record_score_placeholder">Contoh: 85 atau 82,5</string>
+    <string name="plans_record_none_text">Tugas dihitung selesai, tanpa ikut nilai rata-rata dan warna topik.</string>
+    <string name="plans_copy_title">Salin ke %1$s lain</string>
+    <string name="plans_copy_text">Rencana baru berisi tugas yang sama dengan tanggal yang sama, tanpa hasil. Kuis ikut disalin, dan Latihan Gotest mendapat soal baru.</string>
+    <string name="plans_copy_none">Belum ada %1$s yang bisa dipilih.</string>
+    <string name="plans_copy_exam">%1$s · Ujian %2$s</string>
+    <string name="plans_copy_date_hint">Kosongkan untuk memakai %1$s.</string>
+    <string name="plans_copy_skipped">%1$d tugas setelah %2$s tidak ikut disalin.</string>
+    <string name="plans_copy_submit">Salin Rencana</string>
+
+    <!-- Exams/Edit and Exams/Preview in quiz mode -->
+    <string name="plans_quiz_subtitle">%1$d soal · kuis</string>
+    <string name="plans_quiz_preview">Pratinjau</string>
+    <string name="plans_quiz_following">Pakai soal ini untuk minggu berikutnya</string>
+    <string name="plans_quiz_locked">Kuis ini sudah dikerjakan %1$s, jadi soal dan naratifnya tidak bisa diubah; kunci jawaban tetap bisa diperbaiki.</string>
+    <string name="plans_quiz_read_only">Kuis ini hanya bisa dibaca. Soalnya diubah oleh pembuat rencana, selama rencananya tidak diarsipkan.</string>
+    <string name="plans_quiz_repeat">Tugas ini berulang setiap minggu, dan setiap minggu punya soalnya sendiri. Setelah soal minggu ini siap, pakai tombol Pakai soal ini untuk minggu berikutnya.</string>
+    <string name="plans_quiz_empty_title">Belum ada soal.</string>
+    <string name="plans_quiz_empty_text">Tambah soal pilihan ganda, Benar-Salah, mencocokkan, atau isian singkat. Soal yang memakai teks bacaan yang sama bisa dikelompokkan lewat Tambah Naratif. %1$s bisa mengerjakan kuis ini setelah ada soalnya.</string>
+    <string name="plans_quiz_max">Satu kuis paling banyak %1$d soal.</string>
+    <string name="plans_quiz_meta">%1$s · %2$s poin</string>
+    <string name="plans_quiz_image">Soal bergambar</string>
+    <string name="plans_qtype_single">Pilihan ganda</string>
+    <string name="plans_qtype_multiple">Pilihan ganda kompleks</string>
+    <string name="plans_qtype_true_false">Benar-Salah</string>
+    <string name="plans_qtype_matching">Mencocokkan</string>
+    <string name="plans_qtype_short">Isian singkat</string>
+    <string name="plans_quiz_following_title">Pakai soal ini untuk minggu berikutnya?</string>
+    <string name="plans_quiz_following_text">Soal kuis minggu berikutnya (%1$d minggu) yang belum dikerjakan %2$s diganti dengan soal kuis ini. Minggu yang sudah dikerjakan tidak berubah.</string>
+    <string name="plans_quiz_following_confirm">Pakai Soal Ini</string>
+    <string name="plans_preview_subtitle">Pratinjau kuis</string>
+    <string name="plans_preview_note">Pratinjau, jawaban tidak disimpan. Urutan soal dan pilihan diacak seperti yang dilihat %1$s. Kuis dikerjakan tanpa batas waktu, lalu nilai, kunci, dan pembahasan tampil begitu dikumpulkan.</string>
+    <string name="plans_preview_instructions">Petunjuk</string>
+    <string name="plans_preview_empty">Kuis ini belum punya soal.</string>
+</resources>

@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gotest.app.core.network.ApiError
 import com.gotest.app.feature.mitra.domain.PortalReply
+import com.gotest.app.feature.mitra.domain.StudyTaskForm
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -73,6 +74,16 @@ sealed interface PortalEffect {
     data class OpenWeb(
         val path: String,
     ) : PortalEffect
+
+    /**
+     * A Rencana Belajar opens (a new plan or copy, or the plan of a suggestion): [notice] is the server's sentence it
+     * shows, [taskForm] the filled-in task form it opens with.
+     */
+    data class OpenPlan(
+        val id: Long,
+        val notice: String? = null,
+        val taskForm: StudyTaskForm? = null,
+    ) : PortalEffect
 }
 
 /**
@@ -121,11 +132,13 @@ abstract class PortalPageViewModel<P : Any, D : Any> : ViewModel() {
 
     /**
      * Sends one write. [fields] are the fields of the open form (empty for a confirmation); [next] is what shows after
-     * it, such as the link of a new invitation, or null to close the sheet.
+     * it, such as the link of a new invitation, or null to close the sheet. [announce] false leaves the server's
+     * sentence to [next], for a write that leads to another page which shows it.
      */
     protected fun <R : PortalReply> write(
         fields: Set<String> = emptySet(),
         call: suspend () -> Result<R>,
+        announce: Boolean = true,
         next: (R) -> D? = { null },
     ) {
         if (mutableState.value.busy) return
@@ -134,7 +147,7 @@ abstract class PortalPageViewModel<P : Any, D : Any> : ViewModel() {
             call()
                 .onSuccess { reply ->
                     mutableState.update { it.copy(busy = false, dialog = next(reply)) }
-                    reply.message?.let { emit(PortalEffect.Message(it)) }
+                    if (announce) reply.message?.let { emit(PortalEffect.Message(it)) }
                     afterWrite()
                 }.onFailure { error -> refused(error, fields) }
         }

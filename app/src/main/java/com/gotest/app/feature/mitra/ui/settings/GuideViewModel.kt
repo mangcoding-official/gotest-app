@@ -31,7 +31,6 @@ class GuideViewModel
     ) : PortalPageViewModel<GuideData, GuideDialog>() {
         val code: String = checkNotNull(savedStateHandle[ARG_CODE])
         val family: Boolean = savedStateHandle[ARG_FAMILY] ?: false
-        val neverHadPlan: Boolean = savedStateHandle[ARG_NEVER_HAD_PLAN] ?: false
 
         /** The section Beranda's "Mulai dari sini" points at (`bank-soal`, `menyusun-latihan`), scrolled to once. */
         val anchor: String? = savedStateHandle[ARG_ANCHOR]
@@ -57,6 +56,5 @@ class GuideViewModel
             const val ARG_CODE = "code"
             const val ARG_FAMILY = "family"
             const val ARG_ANCHOR = "anchor"
-            const val ARG_NEVER_HAD_PLAN = "neverHadPlan"
         }
     }

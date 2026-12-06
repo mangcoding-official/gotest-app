@@ -13,13 +13,12 @@ data class GuideWords(
 
 /**
  * What the guide is written for: the page, the member's Mitra in `GET /akun` ([features], [bankOpen] from `exams`),
- * whether the Mitra never had a plan (from Beranda), and [date] that writes an ISO time as "6 Desember 2026".
+ * and [date] that writes an ISO time as "6 Desember 2026".
  */
 data class GuideContext(
     val page: GuidePage,
     val words: GuideWords,
     val family: Boolean,
-    val neverHadPlan: Boolean,
     val features: Map<String, Boolean>,
     val bankOpen: Boolean,
     val date: (String) -> String,
@@ -68,8 +67,7 @@ data class GuideSection(
 
 /**
  * Panduan portal (web Mitra/Guide, DEC-101): the sections in the web's order, left out like the web when outside the
- * plan (6a.5) or the pengelola's only. "Buat soal dengan AI" is left out: whether AI is open to this member is not
- * in the API.
+ * plan (6a.5) or the pengelola's only. "Buat soal dengan AI" shows when the server says AI is open to this member.
  */
 object GuideContent {
     fun sections(context: GuideContext): List<GuideSection> =
@@ -79,6 +77,7 @@ object GuideContent {
             GuideTools.teachers(context).takeIf { context.manager },
             classes(context),
             GuideTools.bank(context).takeIf { context.bankOpen },
+            GuideTools.ai(context).takeIf { context.bankOpen && context.page.aiAvailable },
             GuideTools.practiceSteps(context).takeIf { context.has("practice") },
             GuideTools.tryoutSteps(context).takeIf { context.has("tryout") },
             GuideTools.exams(context).takeIf { context.bankOpen },
@@ -115,7 +114,7 @@ object GuideContent {
                 val pending = if (seats.pending > 0) ", termasuk ${seats.pending} undangan yang belum diterima" else ""
                 "Paket saat ini ${plan.name}, berlaku sampai ${context.date(plan.endsAt)}. Kursi ${w.student} " +
                     "terpakai ${seats.used} dari ${seatLimit(plan.seatLimit)}$pending."
-            } else if (context.neverHadPlan) {
+            } else if (context.page.neverHadPlan) {
                 "Paket ${context.name} belum ada. Pilih paket di Pengaturan untuk mulai menambah ${w.student}."
             } else {
                 "Paket ${context.name} sudah berakhir. ${w.studentCap} tidak bisa mengerjakan Try Out dan latihan " +

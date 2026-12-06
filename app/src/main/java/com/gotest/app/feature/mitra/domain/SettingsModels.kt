@@ -148,6 +148,10 @@ data class GuidePage(
     @SerialName("role") val role: String = MitraPortalPage.ROLE_MANAGER,
     @SerialName("plan") val plan: GuidePlan? = null,
     @SerialName("seats") val seats: StudentSeats = StudentSeats(),
+    /** A Mitra that never had a plan reads how to choose one, instead of that its plan ended. */
+    @SerialName("neverHadPlan") val neverHadPlan: Boolean = false,
+    /** "Buat dengan AI" shows in this member's Bank Soal (the same server rule); AI stays on gotest.id. */
+    @SerialName("aiAvailable") val aiAvailable: Boolean = false,
 ) {
     val isManager: Boolean get() = role == MitraPortalPage.ROLE_MANAGER
 }

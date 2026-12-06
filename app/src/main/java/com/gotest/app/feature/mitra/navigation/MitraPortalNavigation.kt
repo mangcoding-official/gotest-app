@@ -13,6 +13,13 @@ import com.gotest.app.feature.mitra.ui.PortalPageArgs
 import com.gotest.app.feature.mitra.ui.PortalRoute
 import com.gotest.app.feature.mitra.ui.classes.ClassDetailRoute
 import com.gotest.app.feature.mitra.ui.classes.ClassesRoute
+import com.gotest.app.feature.mitra.ui.people.PortalEffect
+import com.gotest.app.feature.mitra.ui.plans.PlanDetailNavigation
+import com.gotest.app.feature.mitra.ui.plans.PlanDetailRoute
+import com.gotest.app.feature.mitra.ui.plans.PlansRoute
+import com.gotest.app.feature.mitra.ui.plans.QuizNavigation
+import com.gotest.app.feature.mitra.ui.plans.QuizPreviewRoute
+import com.gotest.app.feature.mitra.ui.plans.QuizRoute
 import com.gotest.app.feature.mitra.ui.progress.ProgressListRoute
 import com.gotest.app.feature.mitra.ui.progress.StudentProgressRoute
 import com.gotest.app.feature.mitra.ui.settings.ActivityRoute
@@ -28,6 +35,10 @@ import com.gotest.app.navigation.MitraActivityDestination
 import com.gotest.app.navigation.MitraClassDestination
 import com.gotest.app.navigation.MitraClassesDestination
 import com.gotest.app.navigation.MitraGuideDestination
+import com.gotest.app.navigation.MitraPlanDestination
+import com.gotest.app.navigation.MitraPlanQuizDestination
+import com.gotest.app.navigation.MitraPlanQuizPreviewDestination
+import com.gotest.app.navigation.MitraPlansDestination
 import com.gotest.app.navigation.MitraPortalDestination
 import com.gotest.app.navigation.MitraProgressDestination
 import com.gotest.app.navigation.MitraSettingsDestination
@@ -38,8 +49,8 @@ import com.gotest.app.navigation.MultiplayerDestination
 import com.gotest.app.navigation.RuangDestination
 
 /**
- * The Mitra portal (T-058): Beranda, Siswa/Anak, Pengajar, Kelas, Progres, Perkembangan, Catatan Aktivitas,
- * Pengaturan, and Panduan in the app; its other pages open on gotest.id.
+ * The Mitra portal (T-058): Beranda, Siswa/Anak, Pengajar, Kelas, Rencana Belajar, Progres, Perkembangan, Catatan
+ * Aktivitas, Pengaturan, and Panduan in the app; its other pages open on gotest.id.
  */
 fun NavGraphBuilder.mitraPortalScreens(navController: NavController) {
     composable<MitraPortalDestination> {
@@ -102,12 +113,12 @@ fun NavGraphBuilder.mitraPortalScreens(navController: NavController) {
         )
     }
     mitraSettingsScreens(navController)
+    mitraPlanScreens(navController)
     composable<MitraStudentProgressDestination> { entry ->
-        val uriHandler = LocalUriHandler.current
-        val code = entry.toRoute<MitraStudentProgressDestination>().code
+        val route = entry.toRoute<MitraStudentProgressDestination>()
         StudentProgressRoute(
             onBack = navController::navigateUp,
-            onOpenWeb = { path -> uriHandler.openUri(webAddress(portalWebPath(code, path))) },
+            onOpenPlan = { effect -> navController.openPlan(route.code, route.family, manager = true, effect) },
         )
     }
 }
@@ -125,7 +136,62 @@ private fun NavController.openPortalPage(
         is PortalAppPage.StudentProgress -> navigate(MitraStudentProgressDestination(code, page.userId, args.family))
         PortalAppPage.Activity -> navigate(MitraActivityDestination(code, args.family))
         PortalAppPage.Settings -> navigate(MitraSettingsDestination(code, args.family))
-        is PortalAppPage.Guide -> navigate(MitraGuideDestination(code, args.family, page.anchor, args.neverHadPlan))
+        is PortalAppPage.Guide -> navigate(MitraGuideDestination(code, args.family, page.anchor))
+        PortalAppPage.Plans -> navigate(MitraPlansDestination(code, args.family, args.manager))
+        is PortalAppPage.Plan -> navigate(MitraPlanDestination(code, page.id, args.family, args.manager))
+    }
+}
+
+/** A Rencana Belajar of the app, with the sentence and the filled-in task form it opens with. */
+private fun NavController.openPlan(
+    code: String,
+    family: Boolean,
+    manager: Boolean,
+    effect: PortalEffect.OpenPlan,
+) = navigate(
+    MitraPlanDestination(code, effect.id, family, manager, effect.notice, effect.taskForm?.toArgument()),
+)
+
+/** Rencana Belajar, one plan, and the quiz of a task with its Pratinjau (T-058 A4-5). */
+private fun NavGraphBuilder.mitraPlanScreens(navController: NavController) {
+    composable<MitraPlansDestination> { entry ->
+        val route = entry.toRoute<MitraPlansDestination>()
+        PlansRoute(
+            onBack = navController::navigateUp,
+            onOpenPlan = { effect -> navController.openPlan(route.code, route.family, route.manager, effect) },
+        )
+    }
+    composable<MitraPlanDestination> { entry ->
+        val route = entry.toRoute<MitraPlanDestination>()
+        PlanDetailRoute(
+            navigation =
+                PlanDetailNavigation(
+                    onBack = navController::navigateUp,
+                    onOpenPlan = { effect -> navController.openPlan(route.code, route.family, route.manager, effect) },
+                    onOpenQuiz = { taskId ->
+                        navController.navigate(MitraPlanQuizDestination(route.code, route.planId, taskId, route.family))
+                    },
+                ),
+        )
+    }
+    composable<MitraPlanQuizDestination> { entry ->
+        val uriHandler = LocalUriHandler.current
+        val route = entry.toRoute<MitraPlanQuizDestination>()
+        QuizRoute(
+            navigation =
+                QuizNavigation(
+                    onBack = navController::navigateUp,
+                    onOpenPreview = {
+                        navController.navigate(
+                            MitraPlanQuizPreviewDestination(route.code, route.planId, route.taskId, route.family),
+                        )
+                    },
+                    onOpenWeb = { path -> uriHandler.openUri(webAddress(portalWebPath(route.code, path))) },
+                ),
+        )
+    }
+    composable<MitraPlanQuizPreviewDestination> {
+        QuizPreviewRoute(onBack = navController::navigateUp)
     }
 }
 

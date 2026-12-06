@@ -107,6 +107,13 @@ sealed interface PortalAppPage {
 
     data object Settings : PortalAppPage
 
+    data object Plans : PortalAppPage
+
+    /** One Rencana Belajar, by id. */
+    data class Plan(
+        val id: Long,
+    ) : PortalAppPage
+
     /** Panduan, scrolled to the section [anchor] (`bank-soal`, `menyusun-latihan`) when given. */
     data class Guide(
         val anchor: String? = null,
@@ -119,13 +126,14 @@ sealed interface PortalAppPage {
 }
 
 /**
- * The app's screen for a portal [path] under `/mitra/{code}` (`siswa`, `panduan#bank-soal`, `perkembangan/12`), or
- * null for a page on gotest.id.
+ * The app's screen for a portal [path] under `/mitra/{code}` (`siswa`, `panduan#bank-soal`, `perkembangan/12`,
+ * `rencana/31`), or null for a page on gotest.id.
  */
 fun portalAppPage(path: String): PortalAppPage? {
     val page = path.substringBefore('#')
     val anchor = path.substringAfter('#', "").ifEmpty { null }
     val student = page.takeIf { it.startsWith(PROGRESS_PREFIX) }?.removePrefix(PROGRESS_PREFIX)?.toLongOrNull()
+    val plan = page.takeIf { it.startsWith(PLAN_PREFIX) }?.removePrefix(PLAN_PREFIX)?.toLongOrNull()
     return when (page) {
         "siswa" -> PortalAppPage.Students
         "pengajar" -> PortalAppPage.Teachers
@@ -134,8 +142,10 @@ fun portalAppPage(path: String): PortalAppPage? {
         "aktivitas" -> PortalAppPage.Activity
         "pengaturan" -> PortalAppPage.Settings
         "panduan" -> PortalAppPage.Guide(anchor)
-        else -> student?.let { PortalAppPage.StudentProgress(it) }
+        "rencana" -> PortalAppPage.Plans
+        else -> student?.let { PortalAppPage.StudentProgress(it) } ?: plan?.let { PortalAppPage.Plan(it) }
     }
 }
 
 private const val PROGRESS_PREFIX = "perkembangan/"
+private const val PLAN_PREFIX = "rencana/"

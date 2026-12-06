@@ -321,7 +321,42 @@ import kotlinx.serialization.Serializable
     val code: String,
     val family: Boolean = false,
     val anchor: String? = null,
-    val neverHadPlan: Boolean = false,
+)
+
+/** Rencana Belajar of the portal (web Mitra/Plans/Index, T-058 A4-5); [manager] words the plan form for a pengajar. */
+@Serializable data class MitraPlansDestination(
+    val code: String,
+    val family: Boolean = false,
+    val manager: Boolean = true,
+)
+
+/**
+ * One plan of the portal (web Mitra/Plans/Show): [notice] is the server's sentence after Buat Rencana or Salin, and
+ * [taskForm] the filled-in task form of a suggestion (StudyTaskForm.toArgument), opened once loaded.
+ */
+@Serializable data class MitraPlanDestination(
+    val code: String,
+    val planId: Long,
+    val family: Boolean = false,
+    val manager: Boolean = true,
+    val notice: String? = null,
+    val taskForm: String? = null,
+)
+
+/** The quiz of a plan task (web Mitra/Exams/Edit in quiz mode, read here; written on gotest.id). */
+@Serializable data class MitraPlanQuizDestination(
+    val code: String,
+    val planId: Long,
+    val taskId: Long,
+    val family: Boolean = false,
+)
+
+/** Pratinjau of a quiz (web Mitra/Exams/Preview in quiz mode). */
+@Serializable data class MitraPlanQuizPreviewDestination(
+    val code: String,
+    val planId: Long,
+    val taskId: Long,
+    val family: Boolean = false,
 )
 
 /** Perkembangan of one student (web Mitra/Students/Progress, T-058 A4-2b); [planId] is `?rencana=`. */

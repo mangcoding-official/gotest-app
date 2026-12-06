@@ -105,6 +105,29 @@ internal object GuideTools {
         )
     }
 
+    /** "Buat soal dengan AI" (web Guide `ai`); AI stays on gotest.id, so its link opens the Bank Soal there. */
+    fun ai(context: GuideContext): GuideSection {
+        val where = if (context.manager) " atau di Pengaturan Mitra" else ""
+        return GuideSection(
+            id = "ai",
+            title = "Buat soal dengan AI",
+            blocks =
+                listOf(
+                    steps(
+                        "Buka Bank Soal, tekan tombol ⋯ di samping Tulis Soal, lalu pilih Buat dengan AI.",
+                        "Isi permintaan soalnya. Bila diminta memilih, pakai Kredit Gotest atau Kunci sendiri, lalu " +
+                            "tekan Buat soal.",
+                        "Periksa setiap draf, lalu tekan Simpan ke Bank Soal, Ubah dulu, atau Buang.",
+                    ),
+                    GuideBlock.Text(
+                        "Kunci sendiri disimpan di Pengaturan akun Gotest$where. Biaya dari penyedia AI ditagih ke " +
+                            "pemilik kunci.",
+                    ),
+                    GuideBlock.WebLink("Buka Bank Soal", "bank-soal"),
+                ),
+        )
+    }
+
     fun practiceSteps(context: GuideContext): GuideSection {
         val w = context.words
         val random =

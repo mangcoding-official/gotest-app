@@ -152,7 +152,7 @@ private fun PlanHeading(
             }
             GotestButton(
                 text = stringResource(R.string.insight_open_plan),
-                onClick = { actions.onOpenWeb("rencana/${progress.plan.id}") },
+                onClick = { actions.onOpenPlan(progress.plan.id) },
                 variant = GotestButtonVariant.Plain,
                 size = GotestButtonSize.Small,
             )

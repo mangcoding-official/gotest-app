@@ -13,6 +13,7 @@ import com.gotest.app.R
 import com.gotest.app.feature.mitra.domain.StudentProgressPage
 import com.gotest.app.feature.mitra.ui.PortalWords
 import com.gotest.app.feature.mitra.ui.people.Body
+import com.gotest.app.feature.mitra.ui.people.PortalEffect
 import com.gotest.app.feature.mitra.ui.people.PortalEffectsHandler
 import com.gotest.app.feature.mitra.ui.people.PortalFrameActions
 import com.gotest.app.feature.mitra.ui.people.PortalPageFrame
@@ -27,21 +28,21 @@ data class StudentProgressActions(
     val onChoosePlan: (Long) -> Unit = {},
     val onMakePrimary: () -> Unit = {},
     val onSuggestion: () -> Unit = {},
-    /** A page of the portal on gotest.id, such as the plan (`rencana/{id}`). */
-    val onOpenWeb: (path: String) -> Unit = {},
+    /** Buka rencana: the plan of the app, by id. */
+    val onOpenPlan: (Long) -> Unit = {},
 )
 
 @Composable
 fun StudentProgressRoute(
     onBack: () -> Unit,
-    onOpenWeb: (path: String) -> Unit,
+    onOpenPlan: (PortalEffect.OpenPlan) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: StudentProgressViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
-    PortalEffectsHandler(viewModel.effects, snackbar, onOpenWeb = onOpenWeb)
-    // Back from the plan on gotest.id: the progress again, as the web reloads it.
+    PortalEffectsHandler(viewModel.effects, snackbar, onOpenPlan = onOpenPlan)
+    // Back from the plan: the progress again, as the web reloads it.
     LifecycleResumeEffect(viewModel) {
         viewModel.refresh()
         onPauseOrDispose { }
@@ -56,7 +57,7 @@ fun StudentProgressRoute(
                 onChoosePlan = viewModel::choosePlan,
                 onMakePrimary = viewModel::makePrimary,
                 onSuggestion = viewModel::addSuggestion,
-                onOpenWeb = onOpenWeb,
+                onOpenPlan = { id -> onOpenPlan(PortalEffect.OpenPlan(id)) },
             ),
         snackbar = snackbar,
         modifier = modifier,
