@@ -30,6 +30,11 @@ data class MitraMembership(
     /** Isi paket (6a.5): `practice`, `tryout`, `study_plans`, `progress`, `exam`…; a missing switch is open. */
     @Serializable(with = PlanFeatureMapSerializer::class)
     @SerialName("features") val features: Map<String, Boolean> = emptyMap(),
+    /**
+     * The plan ended and the Mitra used its Bank Soal: the portal menu keeps the Bank Soal to read (D4a, T-058). Sent
+     * for a pengelola or pengajar only.
+     */
+    @SerialName("bankReadOnly") val bankReadOnly: Boolean = false,
 ) {
     /** Pengelola and pengajar open the Mitra portal (A4); students open the Ruang. */
     val opensPortal: Boolean get() = role == ROLE_MANAGER || role == ROLE_TEACHER

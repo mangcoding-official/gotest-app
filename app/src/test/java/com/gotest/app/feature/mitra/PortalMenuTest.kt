@@ -1,5 +1,6 @@
 package com.gotest.app.feature.mitra
 
+import com.gotest.app.core.network.NetworkModule
 import com.gotest.app.feature.mitra.domain.PortalAppPage
 import com.gotest.app.feature.mitra.domain.PortalMenu
 import com.gotest.app.feature.mitra.domain.PortalMenuGroup
@@ -33,7 +34,16 @@ class PortalMenuTest {
         type: String = "sekolah",
         exams: Boolean = true,
         features: Map<String, Boolean> = emptyMap(),
-    ) = MitraMembership(code = "M1", name = "Mitra", type = type, role = role, exams = exams, features = features)
+        bankReadOnly: Boolean = false,
+    ) = MitraMembership(
+        code = "M1",
+        name = "Mitra",
+        type = type,
+        role = role,
+        exams = exams,
+        features = features,
+        bankReadOnly = bankReadOnly,
+    )
 
     @Test
     fun managerWithEveryFeatureSeesTheWholeMenuInTheWebOrder() {
@@ -96,6 +106,28 @@ class PortalMenuTest {
             listOf(Dashboard, Students, Teachers, Classes, Progress, Sessions, MainBareng, Activity, Settings, Guide),
             items,
         )
+    }
+
+    @Test
+    fun theBankStaysToReadAfterThePlanEndedWhenTheMitraUsedIt() {
+        val ended = PortalMenu.items(member("pengajar", exams = false, bankReadOnly = true))
+        assertEquals(true, Bank in ended)
+        // Ujian follows `exams` only, as on the web.
+        assertEquals(false, Exams in ended)
+        assertEquals(false, Bank in PortalMenu.items(member("pengajar", exams = false)))
+    }
+
+    @Test
+    fun bankReadOnlyIsReadFromTheAccountsMitraAndDefaultsToFalse() {
+        val json = NetworkModule.provideJson()
+        val ended =
+            json.decodeFromString<MitraMembership>(
+                """{"code":"M1","name":"Mitra","type":"guru","role":"pengajar","exams":false,"bankReadOnly":true}""",
+            )
+        val older = json.decodeFromString<MitraMembership>("""{"code":"M1","name":"Mitra","role":"pengelola"}""")
+
+        assertEquals(true, ended.bankReadOnly)
+        assertEquals(false, older.bankReadOnly)
     }
 
     @Test

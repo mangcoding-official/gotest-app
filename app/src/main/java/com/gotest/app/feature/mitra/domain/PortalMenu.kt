@@ -44,10 +44,14 @@ data class PortalMenuSection(
 object PortalMenu {
     /**
      * The items [member] sees (MitraShell `nav`): an item whose feature is not in the plan is left out, never shown
-     * locked (6a.5); the manager's pages are the pengelola's, except Anak for a pengajar of a keluarga (K-F5c).
+     * locked (6a.5); the manager's pages are the pengelola's, except Anak for a pengajar of a keluarga (K-F5c). The
+     * Bank Soal stays to read after the plan ended when the Mitra used it (`bankReadOnly`, D4a), like MitraShell.
      */
     fun items(member: MitraMembership): List<PortalMenuItem> =
-        PortalMenuItem.entries.filter { item -> included(member, item.feature) && allowed(member, item) }
+        PortalMenuItem.entries.filter { item ->
+            (included(member, item.feature) || (item == PortalMenuItem.Bank && member.bankReadOnly)) &&
+                allowed(member, item)
+        }
 
     fun sections(member: MitraMembership): List<PortalMenuSection> =
         items(member).fold(mutableListOf<PortalMenuSection>()) { list, item ->
