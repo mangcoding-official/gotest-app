@@ -31,8 +31,9 @@ import com.gotest.app.feature.ruang.ui.components.NoticeTone
 import com.gotest.app.feature.ruang.ui.components.serverWindow
 
 /**
- * The plan has ended or never started (web Mitra/Dashboard). The pengelola is pointed to gotest.id without a buy
- * button (Play rules: no price or purchase in the app); a pengajar is told to ask the pengelola.
+ * The plan has ended or never started (web Mitra/Dashboard). The pengelola reads the reason only, with no pointer to
+ * buying outside the app (Play rules, T-058 P-1); Ajukan paket stays in Pengaturan.
+ * A pengajar is told to ask the pengelola.
  */
 @Composable
 fun PlanNotice(
@@ -46,9 +47,8 @@ fun PlanNotice(
         } else {
             stringResource(R.string.portal_plan_ended, page.organization.name)
         }
-    val hint =
-        stringResource(if (page.isManager) R.string.portal_plan_manager_hint else R.string.portal_plan_teacher_hint)
-    NoticeBox(text = "$reason $hint", modifier = modifier, tone = NoticeTone.Danger)
+    val text = if (page.isManager) reason else "$reason ${stringResource(R.string.portal_plan_teacher_hint)}"
+    NoticeBox(text = text, modifier = modifier, tone = NoticeTone.Danger)
 }
 
 /** M5: "Anda belum punya kelas", with what the pengajar waits for. */

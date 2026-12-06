@@ -38,7 +38,6 @@
     <!-- Mitra/Dashboard: notices -->
     <string name="portal_plan_none">Pilih paket untuk mulai menambah %1$s.</string>
     <string name="portal_plan_ended">Paket %1$s sudah berakhir.</string>
-    <string name="portal_plan_manager_hint">Atur paket di gotest.id.</string>
     <string name="portal_plan_teacher_hint">Hubungi pengelola Mitra.</string>
     <string name="portal_no_class_title">Anda belum punya kelas</string>
     <string name="portal_no_class_text">Minta pengelola menambahkan Anda ke kelas.</string>
