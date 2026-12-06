@@ -74,6 +74,8 @@ data class PlayState(
 data class MainBarengUiState(
     val loading: Boolean = true,
     val loadFailed: Boolean = false,
+    /** A reload of the hub the user started by pulling it down. */
+    val isRefreshing: Boolean = false,
     val hub: HubPage? = null,
     val screen: GameScreen = GameScreen.Hub,
     val dialog: HubDialog = HubDialog.None,

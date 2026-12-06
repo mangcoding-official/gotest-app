@@ -26,11 +26,16 @@ sealed interface ProfileUiState {
         val photoSheet: PhotoSheetUiState? = null,
         val showSignOutDialog: Boolean = false,
         val isSigningOut: Boolean = false,
+        /** A reload the user started by pulling Profil down. */
+        val isRefreshing: Boolean = false,
     ) : ProfileUiState
 }
 
 sealed interface ProfileUiEvent {
     data object Retry : ProfileUiEvent
+
+    /** Pulled down: the page again, keeping it on screen. */
+    data object PullRefresh : ProfileUiEvent
 
     data object AvatarClick : ProfileUiEvent
 

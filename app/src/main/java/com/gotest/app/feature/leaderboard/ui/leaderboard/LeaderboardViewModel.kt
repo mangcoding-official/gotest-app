@@ -30,6 +30,8 @@ data class LeaderboardUiState(
     val page: LeaderboardPage? = null,
     val isLoading: Boolean = true,
     val loadFailed: Boolean = false,
+    /** A reload the user started by pulling the page down. */
+    val isRefreshing: Boolean = false,
     /** The Global filters as chosen, sent with "Filter" (web GlobalBoard drafts). */
     val draft: LeaderboardFilters = LeaderboardFilters(),
 ) {
@@ -71,6 +73,13 @@ class LeaderboardViewModel
         fun retry() {
             val state = _uiState.value
             load((state.page?.filters ?: LeaderboardFilters()).copy(scope = state.scope))
+        }
+
+        /** Pulled down: the tab on screen again with the pull indicator. */
+        fun pullRefresh() {
+            if (_uiState.value.shown == null) return
+            _uiState.update { it.copy(isRefreshing = true) }
+            retry()
         }
 
         fun selectTab(scope: LeaderboardScope) {
@@ -124,12 +133,13 @@ class LeaderboardViewModel
                                     page = page,
                                     scope = page.filters.scope,
                                     isLoading = false,
+                                    isRefreshing = false,
                                     draft = page.filters,
                                 )
                             }
                         }.onFailure {
                             val onScreen = _uiState.value.shown != null
-                            _uiState.update { it.copy(isLoading = false, loadFailed = !onScreen) }
+                            _uiState.update { it.copy(isLoading = false, isRefreshing = false, loadFailed = !onScreen) }
                             if (onScreen) _effects.send(LeaderboardRefreshFailed)
                         }
                 }

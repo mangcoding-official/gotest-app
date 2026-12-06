@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
@@ -25,6 +26,7 @@ import com.gotest.app.core.designsystem.component.GotestEmptyView
 import com.gotest.app.core.designsystem.component.GotestErrorView
 import com.gotest.app.core.designsystem.component.GotestIconButton
 import com.gotest.app.core.designsystem.component.GotestLoadingView
+import com.gotest.app.core.designsystem.component.GotestPullToRefresh
 import com.gotest.app.core.designsystem.component.GotestSegmentedControl
 import com.gotest.app.core.designsystem.component.GotestTopAppBar
 import com.gotest.app.core.designsystem.component.GotestTopAppBarStyle
@@ -32,10 +34,12 @@ import com.gotest.app.core.designsystem.icon.GotestIcons
 import com.gotest.app.core.designsystem.theme.GotestTheme
 import com.gotest.app.core.model.PackageType
 import com.gotest.app.feature.practice.ui.catalog.PracticeCatalogFront
+import com.gotest.app.feature.practice.ui.catalog.PracticeCatalogViewModel
 import com.gotest.app.feature.practice.ui.catalog.PracticeNavigation
 import com.gotest.app.feature.studypackage.ui.components.JenjangDropdown
 import com.gotest.app.feature.studypackage.ui.components.StudyPackagePreviewData
 import com.gotest.app.feature.tryout.ui.catalog.TryoutCatalogFront
+import com.gotest.app.feature.tryout.ui.catalog.TryoutCatalogViewModel
 import com.gotest.app.feature.tryout.ui.catalog.TryoutNavigation
 
 @Composable
@@ -49,9 +53,20 @@ fun StudyPackageRoute(
     tryoutNavigation: TryoutNavigation,
     modifier: Modifier = Modifier,
     viewModel: StudyPackageViewModel = hiltViewModel(),
+    catalog: TryoutCatalogViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    // Pulling the tab down reloads the catalog on screen (the same view models as the fronts below).
+    val refresh =
+        if (uiState.selectedTab == PackageType.Practice) {
+            val state by catalog.uiState.collectAsStateWithLifecycle()
+            PullRefresh(state.isRefreshing, catalog::pullRefresh)
+        } else {
+            val state by catalog.uiState.collectAsStateWithLifecycle()
+            PullRefresh(state.isRefreshing, catalog::pullRefresh)
+        }
     StudyPackageScreen(
+        pullRefresh = refresh,
         uiState = uiState,
         onEvent = viewModel::onEvent,
         onSearch = onSearch,
@@ -81,10 +96,9 @@ fun StudyPackageScreen(
     modifier: Modifier = Modifier,
     practiceContent: @Composable () -> Unit = {},
     tryoutContent: @Composable (() -> Unit)? = null,
+    pullRefresh: PullRefresh? = null,
 ) {
-    val spacing = GotestTheme.spacing
     val isPractice = uiState.selectedTab == PackageType.Practice
-    val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     Column(modifier = modifier.fillMaxSize().background(GotestTheme.colors.bgSubtle)) {
         GotestTopAppBar(
             title =
@@ -112,38 +126,75 @@ fun StudyPackageScreen(
                 )
             },
         )
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(
-                        start = spacing.screenHorizontal,
-                        end = spacing.screenHorizontal,
-                        top = spacing.sm,
-                        bottom = GotestTheme.sizes.bottomBarHeight + bottomInset + spacing.lg,
-                    ),
-            verticalArrangement = Arrangement.spacedBy(spacing.md),
+        GotestPullToRefresh(
+            isRefreshing = pullRefresh?.isRefreshing == true,
+            onRefresh = { pullRefresh?.onRefresh?.invoke() },
+            modifier = Modifier.fillMaxSize(),
         ) {
-            // The design wraps the list in another white card; on phones narrower than its 440dp
-            // frame that nests the category text three paddings deep, so the list sits on the page.
-            GotestCard(modifier = Modifier.fillMaxWidth()) {
-                StudyPackageControls(uiState = uiState, onEvent = onEvent)
-            }
-            // Paket Latihan and Paket Try Out come from the API (T-026 A2c, web Practice/Index, Tryout/Index).
-            if (isPractice) {
-                practiceContent()
-            } else if (tryoutContent != null) {
-                tryoutContent()
-            } else {
-                StudyPackageBody(
-                    uiState = uiState,
-                    onRetry = { onEvent(StudyPackageUiEvent.Retry) },
-                    onCategoryClick = onCategoryClick,
-                    onTryoutClick = onTryoutClick,
-                    onActivityClick = onActivityClick,
-                )
-            }
+            StudyPackageList(
+                uiState = uiState,
+                onEvent = onEvent,
+                onCategoryClick = onCategoryClick,
+                onTryoutClick = onTryoutClick,
+                onActivityClick = onActivityClick,
+                practiceContent = practiceContent,
+                tryoutContent = tryoutContent,
+            )
+        }
+    }
+}
+
+/** Reload of the catalog on screen when the Paket tab is pulled down. */
+@Immutable
+data class PullRefresh(
+    val isRefreshing: Boolean,
+    val onRefresh: () -> Unit,
+)
+
+@Composable
+private fun StudyPackageList(
+    uiState: StudyPackageUiState,
+    onEvent: (StudyPackageUiEvent) -> Unit,
+    onCategoryClick: (categoryId: String) -> Unit,
+    onTryoutClick: (packageId: String) -> Unit,
+    onActivityClick: (attemptId: String) -> Unit,
+    practiceContent: @Composable () -> Unit,
+    tryoutContent: @Composable (() -> Unit)?,
+) {
+    val spacing = GotestTheme.spacing
+    val isPractice = uiState.selectedTab == PackageType.Practice
+    val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    Column(
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(
+                    start = spacing.screenHorizontal,
+                    end = spacing.screenHorizontal,
+                    top = spacing.sm,
+                    bottom = GotestTheme.sizes.bottomBarHeight + bottomInset + spacing.lg,
+                ),
+        verticalArrangement = Arrangement.spacedBy(spacing.md),
+    ) {
+        // The design wraps the list in another white card; on phones narrower than its 440dp
+        // frame that nests the category text three paddings deep, so the list sits on the page.
+        GotestCard(modifier = Modifier.fillMaxWidth()) {
+            StudyPackageControls(uiState = uiState, onEvent = onEvent)
+        }
+        // Paket Latihan and Paket Try Out come from the API (T-026 A2c, web Practice/Index, Tryout/Index).
+        if (isPractice) {
+            practiceContent()
+        } else if (tryoutContent != null) {
+            tryoutContent()
+        } else {
+            StudyPackageBody(
+                uiState = uiState,
+                onRetry = { onEvent(StudyPackageUiEvent.Retry) },
+                onCategoryClick = onCategoryClick,
+                onTryoutClick = onTryoutClick,
+                onActivityClick = onActivityClick,
+            )
         }
     }
 }

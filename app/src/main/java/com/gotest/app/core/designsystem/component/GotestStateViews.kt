@@ -21,7 +21,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -163,17 +168,31 @@ fun GotestEmptyView(
     }
 }
 
-/** UiState.Error: the empty-state layout with a retry button. */
+/**
+ * UiState.Error: the empty-state layout with a retry button. While the phone has no network it says so
+ * instead of the screen's own message, and it retries by itself once the network is back.
+ */
 @Composable
 fun GotestErrorView(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
     message: String = stringResource(R.string.state_error_message),
 ) {
+    val isOnline = LocalIsOnline.current
+    val currentOnRetry by rememberUpdatedState(onRetry)
+    var wasOffline by remember { mutableStateOf(false) }
+    LaunchedEffect(isOnline) {
+        if (!isOnline) {
+            wasOffline = true
+        } else if (wasOffline) {
+            wasOffline = false
+            currentOnRetry()
+        }
+    }
     GotestEmptyView(
         icon = GotestIcons.Linear.InfoCircle,
-        title = stringResource(R.string.state_error_title),
-        message = message,
+        title = stringResource(if (isOnline) R.string.state_error_title else R.string.state_offline_title),
+        message = if (isOnline) message else stringResource(R.string.state_offline_message),
         modifier = modifier,
         actionText = stringResource(R.string.state_error_retry),
         onAction = onRetry,

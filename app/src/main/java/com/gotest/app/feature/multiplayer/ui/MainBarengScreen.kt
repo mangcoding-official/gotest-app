@@ -2,6 +2,7 @@ package com.gotest.app.feature.multiplayer.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -21,6 +22,7 @@ import com.gotest.app.R
 import com.gotest.app.core.designsystem.component.GotestBackButton
 import com.gotest.app.core.designsystem.component.GotestErrorView
 import com.gotest.app.core.designsystem.component.GotestLoadingView
+import com.gotest.app.core.designsystem.component.GotestPullToRefresh
 import com.gotest.app.core.designsystem.component.GotestTopAppBar
 import com.gotest.app.core.designsystem.theme.GotestTheme
 import com.gotest.app.core.ui.ObserveAsEvents
@@ -150,20 +152,27 @@ private fun HubFrame(
             }
 
             else -> {
-                Column(
-                    modifier =
-                        Modifier
-                            .padding(padding)
-                            .fillMaxSize()
-                            // Each step starts at its top, as a new page does on the web.
-                            .verticalScroll(key(uiState.screen) { rememberScrollState() })
-                            .padding(
-                                horizontal = GotestTheme.spacing.screenHorizontal,
-                                vertical = GotestTheme.spacing.lg,
-                            ),
-                    verticalArrangement = Arrangement.spacedBy(GotestTheme.spacing.md),
+                // Only the hub can be pulled down; a game in progress reads itself.
+                GotestPullToRefresh(
+                    isRefreshing = uiState.isRefreshing,
+                    onRefresh = actions::pullRefresh,
+                    modifier = Modifier.padding(padding),
+                    enabled = uiState.screen == GameScreen.Hub,
                 ) {
-                    ScreenBody(uiState = uiState, actions = actions)
+                    Column(
+                        modifier =
+                            Modifier
+                                .fillMaxSize()
+                                // Each step starts at its top, as a new page does on the web.
+                                .verticalScroll(key(uiState.screen) { rememberScrollState() })
+                                .padding(
+                                    horizontal = GotestTheme.spacing.screenHorizontal,
+                                    vertical = GotestTheme.spacing.lg,
+                                ),
+                        verticalArrangement = Arrangement.spacedBy(GotestTheme.spacing.md),
+                    ) {
+                        ScreenBody(uiState = uiState, actions = actions)
+                    }
                 }
             }
         }

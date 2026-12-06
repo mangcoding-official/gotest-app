@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -56,6 +57,7 @@ class ProfileViewModel
         private val accountChanges: AccountChanges,
     ) : ViewModel() {
         private val retryKey = MutableStateFlow(0)
+        private val refreshing = MutableStateFlow(false)
         private val signOut = MutableStateFlow(SignOutState())
 
         private val content: Flow<ProfileUiState> =
@@ -76,14 +78,17 @@ class ProfileViewModel
                         daysRemaining = daysUntil(profile),
                     )
                 }.map<ProfileUiState.Success, ProfileUiState> { it }
-                    .onStart { emit(ProfileUiState.Loading) }
+                    // A pull keeps the page on screen until the new one is here.
+                    .onStart { if (!refreshing.value) emit(ProfileUiState.Loading) }
                     .catch { emit(ProfileUiState.Error) }
+                    .onEach { refreshing.value = false }
             }
 
         val uiState: StateFlow<ProfileUiState> =
-            combine(content, photoEditor.sheet, signOut) { state, sheet, signOutState ->
+            combine(content, photoEditor.sheet, signOut, refreshing) { state, sheet, signOutState, pulling ->
                 if (state is ProfileUiState.Success) {
                     state.copy(
+                        isRefreshing = pulling,
                         photoSheet = sheet,
                         showSignOutDialog = signOutState.showDialog,
                         isSigningOut = signOutState.inProgress,
@@ -99,6 +104,7 @@ class ProfileViewModel
         fun onEvent(event: ProfileUiEvent) {
             when (event) {
                 ProfileUiEvent.Retry -> retryKey.update { it + 1 }
+                ProfileUiEvent.PullRefresh -> pullRefresh()
                 ProfileUiEvent.AvatarClick -> photoEditor.open()
                 ProfileUiEvent.TakePhoto -> photoEditor.openCamera()
                 is ProfileUiEvent.PhotoCapture -> onCaptureEvent(event.event)
@@ -110,6 +116,12 @@ class ProfileViewModel
                 ProfileUiEvent.DismissSignOut -> signOut.update { it.copy(showDialog = false) }
                 ProfileUiEvent.ConfirmSignOut -> confirmSignOut()
             }
+        }
+
+        private fun pullRefresh() {
+            if (uiState.value !is ProfileUiState.Success) return
+            refreshing.value = true
+            retryKey.update { it + 1 }
         }
 
         private fun savePhoto() {

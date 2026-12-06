@@ -77,6 +77,8 @@ data class PracticeCatalogUiState(
     val loadFailed: Boolean = false,
     val page: PracticeCatalogPage? = null,
     val access: StartAccess? = null,
+    /** A reload the user started by pulling the Paket tab down. */
+    val isRefreshing: Boolean = false,
     /** Where the catalog is: the front (null), a category, or a subject of it. */
     val categoryId: Long? = null,
     val subjectId: Long? = null,
@@ -157,6 +159,13 @@ class PracticeCatalogViewModel
             fetch()
         }
 
+        /** Pulled down: the catalog again with the pull indicator, keeping what is on screen. */
+        fun pullRefresh() {
+            if (_uiState.value.page == null) return
+            _uiState.update { it.copy(isRefreshing = true) }
+            fetch()
+        }
+
         private fun load() {
             _uiState.update { it.copy(isLoading = true, loadFailed = false) }
             fetch()
@@ -172,9 +181,25 @@ class PracticeCatalogViewModel
                         .onSuccess { page ->
                             val known = access.await().getOrNull()
                             _uiState.update {
-                                it.copy(isLoading = false, loadFailed = false, page = page, access = known ?: it.access)
+                                it.copy(
+                                    isLoading = false,
+                                    loadFailed = false,
+                                    isRefreshing = false,
+                                    page = page,
+                                    access =
+                                        known ?: it.access,
+                                )
                             }
-                        }.onFailure { _uiState.update { it.copy(isLoading = false, loadFailed = it.page == null) } }
+                        }.onFailure {
+                            _uiState.update {
+                                it.copy(
+                                    isLoading = false,
+                                    isRefreshing = false,
+                                    loadFailed =
+                                        it.page == null,
+                                )
+                            }
+                        }
                 }
         }
 

@@ -41,6 +41,7 @@ class HomeViewModel
         private val page = MutableStateFlow<PageLoad>(PageLoad.Loading)
         private val packageType = MutableStateFlow(PackageType.Practice)
         private val activityType = MutableStateFlow(PackageType.Practice)
+        private val refreshing = MutableStateFlow(false)
         private var request: Job? = null
 
         private val profile =
@@ -57,7 +58,13 @@ class HomeViewModel
                 .catch { emit(null) }
 
         val uiState: StateFlow<HomeUiState> =
-            combine(profile, page, packageType, activityType) { profile, load, packages, activity ->
+            combine(
+                profile,
+                page,
+                packageType,
+                activityType,
+                refreshing,
+            ) { profile, load, packages, activity, pulling ->
                 when (load) {
                     PageLoad.Loading -> {
                         HomeUiState.Loading
@@ -73,6 +80,7 @@ class HomeViewModel
                             page = load.page,
                             packageType = packages,
                             activityType = activity,
+                            isRefreshing = pulling,
                         )
                     }
                 }
@@ -88,7 +96,14 @@ class HomeViewModel
                 is HomeUiEvent.SelectActivityType -> activityType.value = event.type
                 HomeUiEvent.Retry -> retry()
                 HomeUiEvent.Refresh -> if (page.value is PageLoad.Loaded) fetch()
+                HomeUiEvent.PullRefresh -> pullRefresh()
             }
+        }
+
+        private fun pullRefresh() {
+            if (page.value !is PageLoad.Loaded) return
+            refreshing.value = true
+            fetch()
         }
 
         private fun retry() {
@@ -105,6 +120,7 @@ class HomeViewModel
                         .dashboard()
                         .onSuccess { loaded -> page.value = PageLoad.Loaded(loaded) }
                         .onFailure { page.update { if (it is PageLoad.Loaded) it else PageLoad.Failed } }
+                    refreshing.value = false
                 }
         }
 

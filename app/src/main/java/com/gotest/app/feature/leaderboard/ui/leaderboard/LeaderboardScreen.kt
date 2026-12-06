@@ -45,6 +45,7 @@ import com.gotest.app.core.designsystem.component.GotestEmptyView
 import com.gotest.app.core.designsystem.component.GotestErrorView
 import com.gotest.app.core.designsystem.component.GotestFilterPill
 import com.gotest.app.core.designsystem.component.GotestLoadingView
+import com.gotest.app.core.designsystem.component.GotestPullToRefresh
 import com.gotest.app.core.designsystem.icon.GotestIcons
 import com.gotest.app.core.designsystem.theme.GotestTheme
 import com.gotest.app.core.ui.ObserveAsEvents
@@ -83,6 +84,7 @@ fun LeaderboardRoute(
             LeaderboardActions(
                 onSelectTab = viewModel::selectTab,
                 onRetry = viewModel::retry,
+                onPullRefresh = viewModel::pullRefresh,
                 onDraftChange = viewModel::onDraftChange,
                 onApply = viewModel::applyFilters,
                 onMore = viewModel::loadMore,
@@ -100,6 +102,7 @@ data class LeaderboardActions(
     val onApply: () -> Unit,
     val onMore: () -> Unit,
     val onOpenPackage: (Long, Boolean) -> Unit,
+    val onPullRefresh: () -> Unit = {},
 )
 
 @Composable
@@ -131,44 +134,50 @@ private fun LeaderboardList(
     val spacing = GotestTheme.spacing
     val page = uiState.page
     val shown = uiState.shown
-    LazyColumn(
+    GotestPullToRefresh(
+        isRefreshing = uiState.isRefreshing,
+        onRefresh = actions.onPullRefresh,
         modifier = modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars),
-        contentPadding =
-            PaddingValues(
-                start = spacing.screenHorizontal,
-                end = spacing.screenHorizontal,
-                top = spacing.lg,
-                bottom = bottomPadding + spacing.xl,
-            ),
-        verticalArrangement = Arrangement.spacedBy(spacing.md),
     ) {
-        item(key = "header") { LeaderboardHeader() }
-        item(key = "tabs") { LeaderboardTabs(selected = uiState.scope, onSelect = actions.onSelectTab) }
-        // The hero is always the global rank (web LeaderboardHero), so the last page's stays while a tab loads.
-        if (page != null) {
-            item(
-                key = "hero",
-            ) { LeaderboardHero(current = page.current?.toRow(), totalParticipants = page.totalParticipants) }
-        }
-        when {
-            shown != null && uiState.scope == LeaderboardScope.Global -> {
-                globalBoard(shown, uiState, actions)
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding =
+                PaddingValues(
+                    start = spacing.screenHorizontal,
+                    end = spacing.screenHorizontal,
+                    top = spacing.lg,
+                    bottom = bottomPadding + spacing.xl,
+                ),
+            verticalArrangement = Arrangement.spacedBy(spacing.md),
+        ) {
+            item(key = "header") { LeaderboardHeader() }
+            item(key = "tabs") { LeaderboardTabs(selected = uiState.scope, onSelect = actions.onSelectTab) }
+            // The hero is always the global rank (web LeaderboardHero), so the last page's stays while a tab loads.
+            if (page != null) {
+                item(
+                    key = "hero",
+                ) { LeaderboardHero(current = page.current?.toRow(), totalParticipants = page.totalParticipants) }
             }
+            when {
+                shown != null && uiState.scope == LeaderboardScope.Global -> {
+                    globalBoard(shown, uiState, actions)
+                }
 
-            shown != null -> {
-                packageCards(
-                    shown,
-                    practice = uiState.scope == LeaderboardScope.Practice,
-                    actions.onOpenPackage,
-                )
-            }
+                shown != null -> {
+                    packageCards(
+                        shown,
+                        practice = uiState.scope == LeaderboardScope.Practice,
+                        actions.onOpenPackage,
+                    )
+                }
 
-            uiState.loadFailed -> {
-                item(key = "error") { GotestErrorView(onRetry = actions.onRetry) }
-            }
+                uiState.loadFailed -> {
+                    item(key = "error") { GotestErrorView(onRetry = actions.onRetry) }
+                }
 
-            else -> {
-                item(key = "loading") { GotestLoadingView() }
+                else -> {
+                    item(key = "loading") { GotestLoadingView() }
+                }
             }
         }
     }
