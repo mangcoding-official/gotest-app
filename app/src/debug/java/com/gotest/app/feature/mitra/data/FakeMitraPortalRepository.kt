@@ -18,7 +18,8 @@ import javax.inject.Singleton
 /**
  * Debug data for the portal Beranda (debug builds only). The account is pengelola of SMA Nusantara (`SMANUS`, seats
  * nearly full, two steps left) and pengajar of Bimbel Prestasi (`BIMPRES`, no class yet); both are in
- * FakeRuangRepository's Mitra list. Any other code answers 404 like the server.
+ * FakeRuangRepository's Mitra list, with Keluarga Pratama (`KELPRA`) for the keluarga's words and child accounts.
+ * Any other code answers 404 like the server.
  */
 @Singleton
 class FakeMitraPortalRepository
@@ -29,6 +30,7 @@ class FakeMitraPortalRepository
             return when (code) {
                 MANAGER_CODE -> Result.success(managerPage())
                 TEACHER_CODE -> Result.success(teacherPage())
+                FAMILY_CODE -> Result.success(familyPage())
                 else -> Result.failure(ApiError(NOT_FOUND, "Halaman tidak ditemukan.", "not_found"))
             }
         }
@@ -93,11 +95,25 @@ class FakeMitraPortalRepository
                 publishedPracticeCount = 0,
             )
 
+        private fun familyPage() =
+            MitraPortalPage(
+                organization = MitraRef(name = "Keluarga Pratama", code = FAMILY_CODE),
+                role = "pengelola",
+                seats = PortalSeats(limit = 3, entryLimit = 3, planSeats = 3, active = 2, pending = 0, used = 2),
+                teachers = PortalTeachers(used = 0, pending = 0, limit = 1),
+                subscription = PortalSubscription(planName = "Paket Keluarga", endsAt = days(300)),
+                planActive = true,
+                studentsCount = 2,
+                activeStudents = 1,
+                publishedPracticeCount = 1,
+            )
+
         private fun days(count: Long): String = Instant.now().plus(count, ChronoUnit.DAYS).toString()
 
         companion object {
             const val MANAGER_CODE = "SMANUS"
             const val TEACHER_CODE = "BIMPRES"
+            const val FAMILY_CODE = "KELPRA"
             private const val NOT_FOUND = 404
         }
     }

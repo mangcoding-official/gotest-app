@@ -88,3 +88,15 @@ fun portalWebPath(
     code: String,
     path: String,
 ): String = if (path.isEmpty()) "/mitra/$code" else "/mitra/$code/$path"
+
+/** The portal pages the app has its own screen for (T-058 A4-2a); every other page still opens on gotest.id. */
+enum class PortalAppPage { Students, Teachers, Classes }
+
+/** The app's screen for a portal [path] (`siswa`, `pengajar`, `kelas`), or null for a page on gotest.id. */
+fun portalAppPage(path: String): PortalAppPage? =
+    when (path) {
+        "siswa" -> PortalAppPage.Students
+        "pengajar" -> PortalAppPage.Teachers
+        "kelas" -> PortalAppPage.Classes
+        else -> null
+    }

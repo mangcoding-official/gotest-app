@@ -50,6 +50,7 @@ class FakeRuangRepository
                     features = mapOf("practice" to true, "tryout" to true, "study_plans" to false, "progress" to true),
                 ),
                 MitraMembership(FakeMitraPortalRepository.TEACHER_CODE, "Bimbel Prestasi", "bimbel", "pengajar"),
+                MitraMembership(FakeMitraPortalRepository.FAMILY_CODE, "Keluarga Pratama", "keluarga", "pengelola"),
             )
         private var invitationCodeSent = false
         private var wrongCodes = 0

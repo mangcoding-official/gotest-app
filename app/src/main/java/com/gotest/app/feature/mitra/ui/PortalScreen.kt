@@ -25,12 +25,14 @@ import com.gotest.app.core.designsystem.icon.GotestIcons
 import com.gotest.app.core.designsystem.theme.GotestTheme
 import com.gotest.app.feature.mitra.domain.CommunityNews
 import com.gotest.app.feature.mitra.domain.MitraPortalPage
+import com.gotest.app.feature.mitra.domain.PortalAppPage
 import com.gotest.app.feature.mitra.domain.PortalMenu
 import com.gotest.app.feature.mitra.domain.PortalMenuItem
 import com.gotest.app.feature.mitra.domain.PortalSeats
 import com.gotest.app.feature.mitra.domain.PortalSubscription
 import com.gotest.app.feature.mitra.domain.PortalTeachers
 import com.gotest.app.feature.mitra.domain.StartChecklist
+import com.gotest.app.feature.mitra.domain.portalAppPage
 import com.gotest.app.feature.mitra.domain.portalWebPath
 import com.gotest.app.feature.ruang.domain.MitraMembership
 import com.gotest.app.feature.ruang.domain.MitraRef
@@ -41,6 +43,8 @@ import com.gotest.app.feature.ruang.ui.components.RuangScaffold
 /** Where the portal leads. Pages the app does not have yet open on gotest.id (T-058: Beranda first). */
 data class PortalNavigation(
     val onBack: () -> Unit,
+    /** Siswa/Anak, Pengajar, or Kelas in the app (A4-2a); [family] words them for a Mitra Keluarga. */
+    val onOpenAppPage: (code: String, family: Boolean, page: PortalAppPage) -> Unit,
     /** A gotest.id path such as `/mitra/{code}/kelas`. */
     val onOpenWeb: (href: String) -> Unit,
     val onOpenMainBareng: (code: String) -> Unit,
@@ -61,7 +65,14 @@ fun PortalRoute(
         onPauseOrDispose { }
     }
     val code = viewModel.code
-    val openPage: (String) -> Unit = { path -> navigation.onOpenWeb(portalWebPath(code, path)) }
+    val openPage: (String) -> Unit = { path ->
+        val appPage = portalAppPage(path)
+        if (appPage != null) {
+            navigation.onOpenAppPage(code, uiState.beranda?.family == true, appPage)
+        } else {
+            navigation.onOpenWeb(portalWebPath(code, path))
+        }
+    }
     PortalScreen(
         uiState = uiState,
         actions =
