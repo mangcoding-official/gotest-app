@@ -271,3 +271,28 @@ import kotlinx.serialization.Serializable
 @Serializable data class MitraPortalDestination(
     val code: String,
 )
+
+/** Siswa/Anak of the portal (web Mitra/Students, T-058 A4-2a); [family] words it for a Mitra Keluarga. */
+@Serializable data class MitraStudentsDestination(
+    val code: String,
+    val family: Boolean = false,
+)
+
+/** Pengajar of the portal (web Mitra/Teachers). */
+@Serializable data class MitraTeachersDestination(
+    val code: String,
+    val family: Boolean = false,
+)
+
+/** Kelas of the portal (web Mitra/Classes/Index). */
+@Serializable data class MitraClassesDestination(
+    val code: String,
+    val family: Boolean = false,
+)
+
+/** One class of the portal (web Mitra/Classes/Show). */
+@Serializable data class MitraClassDestination(
+    val code: String,
+    val classId: Long,
+    val family: Boolean = false,
+)
