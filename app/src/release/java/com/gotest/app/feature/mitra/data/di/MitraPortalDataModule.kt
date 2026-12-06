@@ -9,6 +9,7 @@ import com.gotest.app.feature.mitra.domain.MitraChildrenRepository
 import com.gotest.app.feature.mitra.domain.MitraClassesRepository
 import com.gotest.app.feature.mitra.domain.MitraPortalRepository
 import com.gotest.app.feature.mitra.domain.MitraProgressRepository
+import com.gotest.app.feature.mitra.domain.MitraSettingsRepository
 import com.gotest.app.feature.mitra.domain.MitraStudentsRepository
 import com.gotest.app.feature.mitra.domain.MitraTeachersRepository
 import dagger.Binds
@@ -31,4 +32,6 @@ interface MitraPortalDataModule {
     @Binds fun bindMitraClassesRepository(impl: ApiMitraStaffRepository): MitraClassesRepository
 
     @Binds fun bindMitraProgressRepository(impl: ApiMitraInsightRepository): MitraProgressRepository
+
+    @Binds fun bindMitraSettingsRepository(impl: ApiMitraInsightRepository): MitraSettingsRepository
 }

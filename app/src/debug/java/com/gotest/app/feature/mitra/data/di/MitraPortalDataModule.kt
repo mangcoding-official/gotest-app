@@ -9,12 +9,14 @@ import com.gotest.app.feature.mitra.data.ApiMitraStudentsRepository
 import com.gotest.app.feature.mitra.data.FakeMitraChildrenRepository
 import com.gotest.app.feature.mitra.data.FakeMitraPortalRepository
 import com.gotest.app.feature.mitra.data.FakeMitraProgressRepository
+import com.gotest.app.feature.mitra.data.FakeMitraSettingsRepository
 import com.gotest.app.feature.mitra.data.FakeMitraStaffRepository
 import com.gotest.app.feature.mitra.data.FakeMitraStudentsRepository
 import com.gotest.app.feature.mitra.domain.MitraChildrenRepository
 import com.gotest.app.feature.mitra.domain.MitraClassesRepository
 import com.gotest.app.feature.mitra.domain.MitraPortalRepository
 import com.gotest.app.feature.mitra.domain.MitraProgressRepository
+import com.gotest.app.feature.mitra.domain.MitraSettingsRepository
 import com.gotest.app.feature.mitra.domain.MitraStudentsRepository
 import com.gotest.app.feature.mitra.domain.MitraTeachersRepository
 import dagger.Module
@@ -65,4 +67,10 @@ object MitraPortalDataModule {
         fake: Provider<FakeMitraProgressRepository>,
         api: Provider<ApiMitraInsightRepository>,
     ): MitraProgressRepository = if (BuildConfig.USE_API) api.get() else fake.get()
+
+    @Provides
+    fun provideMitraSettingsRepository(
+        fake: Provider<FakeMitraSettingsRepository>,
+        api: Provider<ApiMitraInsightRepository>,
+    ): MitraSettingsRepository = if (BuildConfig.USE_API) api.get() else fake.get()
 }

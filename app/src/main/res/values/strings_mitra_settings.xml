@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Portal Mitra: Catatan Aktivitas, Pengaturan, Panduan (T-058 A4-2b). Texts are the web's: resources/js/Pages/Mitra/Activity.tsx,
+     Settings.tsx (Ajukan paket from its earlier PlanRequestModal, without prices: API-K12 = A), Guide.tsx. -->
+<resources>
+    <!-- Catatan Aktivitas -->
+    <string name="activity_subtitle">Siapa melakukan apa di portal Mitra, dan kapan.</string>
+    <string name="activity_empty">Belum ada aktivitas.</string>
+    <string name="activity_count">1–%1$d dari %2$d</string>
+    <string name="activity_more">Tampilkan lebih banyak</string>
+
+    <!-- Pengaturan -->
+    <string name="settings_subtitle">Untuk mengubah nama Mitra, hubungi tim Gotest. Paket berbayar diaktifkan tim Gotest setelah Anda mengajukannya.</string>
+    <string name="settings_profile">Profil Mitra</string>
+    <string name="settings_name">Nama</string>
+    <string name="settings_code">Kode</string>
+    <string name="settings_type">Jenis</string>
+    <string name="settings_registry_optional">%1$s (boleh dikosongkan)</string>
+    <string name="settings_registry_digits">%1$d angka</string>
+    <string name="settings_registry_saved">Tersimpan.</string>
+    <string name="settings_managers">Pengelola</string>
+    <string name="settings_plan">Paket</string>
+    <string name="settings_plan_no_end">%1$s, tanpa batas waktu</string>
+    <string name="settings_valid">Berlaku</string>
+    <string name="settings_trial_until">Masa coba sampai %1$s</string>
+    <string name="settings_range">%1$s – %2$s</string>
+    <string name="settings_seats_unlimited">%1$d %2$s · kursi tak terbatas</string>
+    <string name="settings_seats">%1$d dari %2$d kursi</string>
+    <string name="settings_seats_pending">%1$d dari %2$d kursi (%3$d %4$s, %5$d undangan)</string>
+    <string name="settings_teachers_none">Tidak termasuk di paket ini</string>
+    <string name="settings_teachers_pending">%1$s · %2$d undangan belum diterima</string>
+    <string name="settings_no_plan">Pilih paket untuk mulai menambah %1$s.</string>
+    <string name="settings_plan_ended">Paket %1$s sudah berakhir.</string>
+    <string name="settings_extra_title">Kursi tambahan</string>
+    <string name="settings_extra_seats">%1$d kursi tambahan sampai akhir paket.</string>
+    <string name="settings_premium_title">Premium siswa</string>
+    <string name="settings_premium_used">%1$d dari %2$d kursi Premium dipakai</string>
+    <string name="settings_premium_unused">%1$d kursi Premium belum diberikan.</string>
+    <string name="settings_premium_pick">Pilih siswa</string>
+    <string name="settings_features">Isi paket</string>
+    <string name="settings_feature_item">✓ %1$s</string>
+    <string name="settings_features_excluded">Tidak termasuk: %1$s</string>
+    <string name="settings_request_pending">Pengajuan paket Anda sedang diproses tim Gotest. Kabarnya masuk lewat halaman Bantuan.</string>
+    <string name="settings_request_none">Belum ada paket untuk jenis Mitra ini. Hubungi Bantuan.</string>
+    <string name="settings_request">Ajukan paket</string>
+    <string name="settings_history">Riwayat paket</string>
+    <string name="settings_history_current">%1$s · berjalan</string>
+    <string name="settings_help">Bantuan</string>
+    <string name="request_seats_unlimited">%1$s tak terbatas</string>
+    <string name="request_seats">%1$s %2$s</string>
+    <string name="request_teachers">%1$d %2$s</string>
+    <string name="request_months">%1$d bulan</string>
+    <string name="request_premium">Semua anggota juga Premium di Gotest</string>
+    <string name="request_note">Catatan (boleh kosong)</string>
+    <string name="request_send">Kirim Pengajuan</string>
+    <string name="request_sending">Mengirim…</string>
+    <string name="request_sent_title">Pengajuan terkirim</string>
+    <string name="request_sent_text">Tim Gotest akan menghubungi Anda untuk mengaktifkan paketnya. Kabarnya bisa Anda baca di halaman Bantuan.</string>
+    <string name="request_close">Tutup</string>
+
+    <!-- Panduan -->
+    <string name="guide_contents">Daftar isi panduan</string>
+</resources>
