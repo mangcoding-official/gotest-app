@@ -214,8 +214,9 @@ private fun OwnTryoutCard(
                     .takeIf { pack.canManage && !pack.frozen },
                 CardAction(stringResource(R.string.content_copy), { actions.onOpenWeb(LIST_PATH) }, enabled = canCreate)
                     .takeIf { pack.frozen },
+                // The web list shows the plan's buy link while creating is closed (P-1): Statistik only while open.
                 CardAction(stringResource(R.string.content_stats), { actions.onOpenWeb(LIST_PATH) })
-                    .takeIf { pack.hasStats },
+                    .takeIf { pack.hasStats && canCreate },
             ),
     )
 }

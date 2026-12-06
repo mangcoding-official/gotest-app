@@ -76,11 +76,13 @@ fun StudentPicker(
             )
         }
         GotestCard(modifier = Modifier.fillMaxWidth(), verticalSpacing = GotestTheme.spacing.none) {
-            val all = selected.size == students.size
+            val ids = students.map { it.id }.toSet()
+            val chosen = selected.count { it in ids }
+            val all = ids.isNotEmpty() && chosen == ids.size
             PlanCheckRow(
-                label = stringResource(R.string.picker_all, words.student, selected.size, students.size),
+                label = stringResource(R.string.picker_all, words.student, chosen, students.size),
                 checked = all,
-                onToggle = { onChange(if (all) emptySet() else students.map { it.id }.toSet()) },
+                onToggle = { onChange(if (all) emptySet() else ids) },
             )
             students.forEach { student ->
                 PlanCheckRow(
