@@ -40,7 +40,13 @@ class FakeProfilePagesRepository
                 ProfileSession("pQ9z", "browser", "Safari di iPhone", null, ago(hours = 72), current = false),
             )
 
-        override suspend fun page(): Result<ProfilePage> {
+        override suspend fun page(): Result<ProfilePage> = loadPage().onSuccess { last = it }
+
+        override val lastPage: ProfilePage? get() = last
+
+        private var last: ProfilePage? = null
+
+        private suspend fun loadPage(): Result<ProfilePage> {
             simulateLatency()
             return Result.success(
                 ProfilePage(

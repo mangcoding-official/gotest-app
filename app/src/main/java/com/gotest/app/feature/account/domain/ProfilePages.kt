@@ -122,6 +122,12 @@ data class ProfileWriteReply(
 interface ProfilePagesRepository {
     suspend fun page(): Result<ProfilePage>
 
+    /**
+     * The last `GET /profil` of the account signed in now, or null: Edit Informasi Akun, Ganti Password and
+     * Sesi Aktif show it at once and read the page again behind it, instead of a loading screen every time.
+     */
+    val lastPage: ProfilePage? get() = null
+
     suspend fun update(update: ProfileUpdate): Result<ProfileWriteReply>
 
     suspend fun resendEmailCode(email: String): Result<ProfileWriteReply>

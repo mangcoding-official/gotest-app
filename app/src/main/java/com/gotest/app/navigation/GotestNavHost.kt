@@ -31,6 +31,13 @@ fun GotestNavHost(
         navController = navController,
         startDestination = startDestination,
         modifier = modifier,
+        enterTransition = { gotestEnter() },
+        exitTransition = { gotestExit() },
+        popEnterTransition = { gotestPopEnter() },
+        popExitTransition = { gotestPopExit() },
+        // The phone's back gesture (predictive back) plays the same slide, not Android's shrink and fade.
+        predictivePopEnterTransition = { gotestPopEnter() },
+        predictivePopExitTransition = { gotestPopExit() },
     ) {
         authScreens(navController)
         accountScreens(navController)

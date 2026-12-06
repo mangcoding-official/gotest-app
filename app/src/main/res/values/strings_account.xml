@@ -120,6 +120,10 @@
     <string name="account_password_current_label">Password Saat Ini</string>
     <string name="account_password_new_label">Password Baru</string>
     <string name="account_password_confirm_label">Konfirmasi Password</string>
+    <!-- Placeholders: the web has none (usulan, Perlu keputusan Ardy A2e-12). -->
+    <string name="account_password_current_placeholder">Masukkan password saat ini</string>
+    <string name="account_password_new_placeholder">Masukkan password baru</string>
+    <string name="account_password_confirm_placeholder">Ketik ulang password baru</string>
     <string name="account_password_submit">Simpan Password</string>
 
     <!-- Akun / Hapus Akun (frame 10676) -->

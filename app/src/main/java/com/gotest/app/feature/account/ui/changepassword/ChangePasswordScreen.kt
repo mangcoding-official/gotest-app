@@ -141,6 +141,7 @@ private fun PasswordForm(
                 onValueChange = { onEvent(ChangePasswordUiEvent.CurrentChange(it)) },
                 modifier = Modifier.fillMaxWidth(),
                 label = stringResource(R.string.account_password_current_label),
+                placeholder = stringResource(R.string.account_password_current_placeholder),
                 supportingText = uiState.errors["current_password"],
                 isError = "current_password" in uiState.errors,
             )
@@ -149,6 +150,7 @@ private fun PasswordForm(
                 onValueChange = { onEvent(ChangePasswordUiEvent.PasswordChange(it)) },
                 modifier = Modifier.fillMaxWidth(),
                 label = stringResource(R.string.account_password_new_label),
+                placeholder = stringResource(R.string.account_password_new_placeholder),
                 supportingText = uiState.errors["password"],
                 isError = "password" in uiState.errors,
             )
@@ -157,6 +159,7 @@ private fun PasswordForm(
                 onValueChange = { onEvent(ChangePasswordUiEvent.ConfirmationChange(it)) },
                 modifier = Modifier.fillMaxWidth(),
                 label = stringResource(R.string.account_password_confirm_label),
+                placeholder = stringResource(R.string.account_password_confirm_placeholder),
             )
         }
     }

@@ -10,10 +10,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -72,7 +70,7 @@ internal fun HomeTopBar(
         horizontalArrangement = Arrangement.spacedBy(spacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        GotestAvatar(model = profile.avatarUrl, contentDescription = null)
+        GotestAvatar(model = profile.avatarUrl, contentDescription = null, name = profile.firstName)
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
             Text(
                 text = stringResource(R.string.home_greeting, profile.firstName),
@@ -144,10 +142,12 @@ internal fun HomeStatsRow(
 ) {
     val colors = GotestTheme.colors
     Row(
-        modifier = modifier.fillMaxWidth().height(IntrinsicSize.Min),
+        modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(GotestTheme.spacing.sm),
     ) {
-        val cardModifier = Modifier.weight(1f).fillMaxHeight()
+        // No IntrinsicSize.Min: the auto-sized label reports a taller intrinsic height than it draws, which
+        // left empty space under the text. The three cards are equally tall anyway (one-line label each).
+        val cardModifier = Modifier.weight(1f)
         HomeStatCard(
             icon = GotestIcons.Linear.TaskSquare,
             containerColor = colors.statusSuccessSoft,

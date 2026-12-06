@@ -47,20 +47,28 @@ class ApiUserRepository
          */
         override fun observeProfile(): Flow<UserProfile> =
             flow {
-                var shown = false
+                // The last `/akun` of the account signed in now shows at once, while it is read again.
+                val known = last?.takeIf { it.first != null && it.first == session.token }?.second
+                var shown = known != null
+                known?.let { emit(it) }
                 val reads =
                     combine(session.isSignedIn, changes.changes) { signedIn, _ -> signedIn }
                         .filter { it }
-                        .mapLatest { apiCall(json) { api.account() } }
-                        .transform { read ->
+                        .mapLatest { session.token to apiCall(json) { api.account() } }
+                        .transform { (token, read) ->
                             read
                                 .onSuccess {
                                     shown = true
-                                    emit(it.toProfile())
+                                    val profile = it.toProfile()
+                                    last = token to profile
+                                    emit(profile)
                                 }.onFailure { if (!shown) throw it }
                         }
                 emitAll(reads)
             }
+
+        /** Kept with the token it was read with, so another account signed in later never sees it. */
+        @Volatile private var last: Pair<String?, UserProfile>? = null
 
         /** The photo is saved through Profil (`POST /profil/foto`); this only reads `/akun` again. */
         override suspend fun updateAvatar(avatarUrl: String): Result<Unit> {

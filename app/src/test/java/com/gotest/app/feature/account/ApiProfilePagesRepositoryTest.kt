@@ -3,6 +3,9 @@ package com.gotest.app.feature.account
 import com.gotest.app.core.network.ApiError
 import com.gotest.app.core.network.NetworkModule
 import com.gotest.app.core.session.AccountChanges
+import com.gotest.app.core.session.KeyValueStore
+import com.gotest.app.core.session.SessionStore
+import com.gotest.app.core.session.TokenCipher
 import com.gotest.app.feature.account.data.ApiProfilePagesRepository
 import com.gotest.app.feature.account.domain.ProfileUpdate
 import kotlinx.coroutines.test.runTest
@@ -13,6 +16,7 @@ import mockwebserver3.MockWebServer
 import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -22,6 +26,7 @@ class ApiProfilePagesRepositoryTest {
     private val server = MockWebServer()
     private val json = NetworkModule.provideJson()
     private val changes = AccountChanges()
+    private val session = SessionStore(MemoryStore(), PlainCipher())
     private lateinit var repository: ApiProfilePagesRepository
 
     @Before
@@ -33,7 +38,7 @@ class ApiProfilePagesRepositoryTest {
                 .newBuilder()
                 .baseUrl(server.url("/"))
                 .build()
-        repository = ApiProfilePagesRepository(retrofit, json, changes)
+        repository = ApiProfilePagesRepository(retrofit, json, changes, session)
     }
 
     @After
@@ -70,6 +75,21 @@ class ApiProfilePagesRepositoryTest {
             assertEquals(listOf("SMP 1 Bantargedung"), page.soleManagerOf)
             assertEquals(-3, page.stats?.accuracyChange)
             assertTrue(page.sessions.single().isApp)
+        }
+
+    @Test
+    fun `the last page is kept for the account that read it only`() =
+        runTest {
+            session.save("token-rina")
+            reply(PAGE)
+            repository.page().getOrThrow()
+            assertEquals(1, repository.lastPage?.sessions?.size)
+
+            // Another account signed in on this phone never sees Rina's page.
+            session.save("token-budi")
+            assertNull(repository.lastPage)
+            session.clear()
+            assertNull(repository.lastPage)
         }
 
     @Test
@@ -137,4 +157,35 @@ class ApiProfilePagesRepositoryTest {
             // Only the saved profile counts (T-026 required 15).
             assertEquals(1, changes.changes.value)
         }
+
+    private class MemoryStore : KeyValueStore {
+        private val values = mutableMapOf<String, String>()
+
+        override fun getString(key: String): String? = values[key]
+
+        override fun putString(
+            key: String,
+            value: String,
+        ) {
+            values[key] = value
+        }
+
+        override fun remove(key: String) {
+            values.remove(key)
+        }
+    }
+
+    private class PlainCipher : TokenCipher {
+        override fun encrypt(plain: String): String = plain
+
+        override fun decrypt(encrypted: String): String = encrypted
+    }
+
+    private companion object {
+        const val PAGE =
+            """{"googleLinked":false,"phone":null,"phoneSignIn":false,"emailCode":false,"emailVerified":true,""" +
+                """"passwordLinkChannel":"email","soleManagerOf":[],"stats":null,""" +
+                """"sessions":[{"id":"app-1","kind":"app","device":"Pixel","ip":null,""" +
+                """"lastActiveAt":"2026-12-02T02:10:00+00:00","current":true}]}"""
+    }
 }

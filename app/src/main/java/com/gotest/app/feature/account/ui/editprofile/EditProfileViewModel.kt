@@ -82,7 +82,14 @@ class EditProfileViewModel
         private val content: Flow<EditProfileUiState> =
             retryKey.flatMapLatest {
                 // Name, email, photo and level come from /akun; `emailCode` from GET /profil.
-                val page = flow { emit(profilePages.page().getOrThrow()) }
+                // The page read before shows the form at once; GET /profil follows behind it.
+                val known = profilePages.lastPage
+                val page =
+                    flow {
+                        known?.let { emit(it) }
+                        val fresh = profilePages.page()
+                        if (known == null) emit(fresh.getOrThrow()) else fresh.getOrNull()?.let { emit(it) }
+                    }
                 userRepository
                     .observeProfile()
                     .combine(page) { profile, profilePage ->

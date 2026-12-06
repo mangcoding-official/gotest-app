@@ -46,8 +46,8 @@ internal object HomeDimens {
     /** Bar inside the "Lanjutkan" progress track. */
     val continueProgressHeight = 12.dp
 
-    /** The "Belum ada Aktivitas" illustration. */
-    val emptyActivityIllustrationWidth = 276.dp
+    /** The "Belum ada Aktivitas" illustration: web `student-empty__image h-24`, width from the image. */
+    val emptyActivityIllustrationHeight = 96.dp
 
     /** Pill behind the Main Bareng icon. */
     val multiplayerIconWidth = 56.dp

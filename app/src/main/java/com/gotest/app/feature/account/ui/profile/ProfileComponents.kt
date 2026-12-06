@@ -63,7 +63,7 @@ fun ProfileCard(
             horizontalArrangement = Arrangement.spacedBy(spacing.md),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            ProfileAvatarButton(photo = profile.avatarUrl, onClick = onAvatarClick)
+            ProfileAvatarButton(photo = profile.avatarUrl, name = profile.fullName, onClick = onAvatarClick)
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
                 Text(
                     text = profile.fullName,
@@ -107,6 +107,7 @@ fun ProfileCard(
 @Composable
 private fun ProfileAvatarButton(
     photo: String?,
+    name: String,
     onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
@@ -115,7 +116,7 @@ private fun ProfileAvatarButton(
     val description = stringResource(R.string.account_profile_avatar_cd)
     Box(modifier = modifier.size(sizes.avatarLg)) {
         if (onClick == null) {
-            GotestAvatar(model = photo, contentDescription = null, size = sizes.avatarLg)
+            GotestAvatar(model = photo, contentDescription = null, size = sizes.avatarLg, name = name)
             return@Box
         }
         Surface(
@@ -123,7 +124,7 @@ private fun ProfileAvatarButton(
             modifier = Modifier.semantics { contentDescription = description },
             shape = GotestTheme.shapes.full,
         ) {
-            GotestAvatar(model = photo, contentDescription = null, size = sizes.avatarLg)
+            GotestAvatar(model = photo, contentDescription = null, size = sizes.avatarLg, name = name)
         }
         Box(
             modifier =

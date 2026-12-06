@@ -212,6 +212,7 @@ private fun EditProfileForm(
         GotestCard(modifier = Modifier.fillMaxWidth(), verticalSpacing = spacing.lg + spacing.xs) {
             ChangePhotoButton(
                 photo = state.avatarUrl,
+                name = state.name,
                 onClick = { onEvent(EditProfileUiEvent.ChangePhotoClick) },
                 modifier = Modifier.align(Alignment.CenterHorizontally),
             )
@@ -256,6 +257,7 @@ private fun EditProfileForm(
 @Composable
 private fun ChangePhotoButton(
     photo: String?,
+    name: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -268,7 +270,7 @@ private fun ChangePhotoButton(
         verticalArrangement = Arrangement.spacedBy(GotestTheme.spacing.sm),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        GotestAvatar(model = photo, contentDescription = null, size = GotestTheme.sizes.avatarXl)
+        GotestAvatar(model = photo, contentDescription = null, size = GotestTheme.sizes.avatarXl, name = name)
         Text(
             text = stringResource(R.string.account_edit_change_photo),
             style = MaterialTheme.typography.labelLarge,

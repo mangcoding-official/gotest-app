@@ -296,6 +296,7 @@ private fun PlayersCard(
             game.players.forEach { player ->
                 MbPlayerRow(
                     name = playerName(player.name, player.isYou),
+                    avatarName = player.name,
                     subtitle =
                         if (player.isHost) {
                             stringResource(R.string.multiplayer_seat_host_subtitle)
