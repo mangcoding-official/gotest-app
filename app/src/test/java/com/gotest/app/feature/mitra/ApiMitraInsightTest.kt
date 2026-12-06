@@ -115,13 +115,23 @@ class ApiMitraInsightTest {
             assertEquals("""{"plan_id":32}""", put.body?.utf8())
             assertEquals("Rencana utama siswa disimpan.", saved.message)
 
-            reply(200, """{"message":null,"studyTaskForm":{"planId":32,"title":"Latihan Puisi","choices":[]}}""")
+            reply(
+                200,
+                """{"message":null,"studyTaskForm":{"planId":32,"title":"Latihan Puisi","subject_text":null,""" +
+                    """"topic_id":null,"topic_text":"Puisi","min_score":70,"work_on":"2026-12-14",""" +
+                    """"due_on":"2026-12-20","message":"Belum ada soal Gotest untuk topik ini.",""" +
+                    """"choices":[{"type":"family_quiz","label":"Buat kuis sendiri"}]}}""",
+            )
             val form = repository().suggest("SMANUS", 1102, "x:Puisi", 32).getOrThrow()
             val post = server.takeRequest()
             assertEquals("/api/v1/mitra/SMANUS/perkembangan/1102/saran", post.url.encodedPath)
             assertEquals("""{"topic_key":"x:Puisi","plan_id":32}""", post.body?.utf8())
             assertNull(form.message)
-            assertNotNull(form.studyTaskForm)
+            val filled = checkNotNull(form.studyTaskForm)
+            assertEquals(32L, filled.planId)
+            assertEquals("Puisi", filled.topicText)
+            assertEquals("2026-12-14", filled.workOn)
+            assertEquals("family_quiz", filled.choices.single().type)
         }
 
     @Test

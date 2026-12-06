@@ -5,12 +5,14 @@ import com.gotest.app.feature.mitra.data.FakeMitraPeopleStore.Companion.days
 import com.gotest.app.feature.mitra.data.FakeMitraPeopleStore.Companion.notFound
 import com.gotest.app.feature.mitra.domain.ActionReply
 import com.gotest.app.feature.mitra.domain.ClassSummary
+import com.gotest.app.feature.mitra.domain.FallbackChoice
 import com.gotest.app.feature.mitra.domain.MitraProgressRepository
 import com.gotest.app.feature.mitra.domain.ProgressListPage
 import com.gotest.app.feature.mitra.domain.ProgressPlanOption
 import com.gotest.app.feature.mitra.domain.ProgressStudent
 import com.gotest.app.feature.mitra.domain.ProgressStudentRow
 import com.gotest.app.feature.mitra.domain.StudentProgressPage
+import com.gotest.app.feature.mitra.domain.StudyTaskForm
 import com.gotest.app.feature.mitra.domain.SuggestionReply
 import com.gotest.app.feature.mitra.domain.TopicCounts
 import com.gotest.app.feature.ruang.domain.MitraProgress
@@ -24,8 +26,6 @@ import com.gotest.app.feature.ruang.domain.PlanSuggestion
 import com.gotest.app.feature.ruang.domain.PlanWeekProgress
 import com.gotest.app.feature.ruang.domain.ProgressAttempt
 import com.gotest.app.feature.ruang.domain.ProgressSubject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonObject
 import java.time.LocalDate
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -116,11 +116,21 @@ class FakeMitraProgressRepository
         ): Result<SuggestionReply> {
             simulateLatency()
             if (topicKey == FORM_TOPIC) {
+                val monday = LocalDate.now().let { it.minusDays(it.dayOfWeek.value - 1L) }.plusWeeks(1)
                 val form =
-                    buildJsonObject {
-                        put("planId", JsonPrimitive(planId))
-                        put("title", JsonPrimitive("Latihan Bahasa Inggris"))
-                    }
+                    StudyTaskForm(
+                        planId = planId,
+                        title = "Latihan Bahasa Inggris",
+                        topicText = "Bahasa Inggris",
+                        workOn = monday.toString(),
+                        dueOn = monday.plusDays(SUNDAY_OFFSET).toString(),
+                        message = "Belum ada soal Gotest untuk topik ini.",
+                        choices =
+                            listOf(
+                                FallbackChoice("family_quiz", "Buat kuis sendiri"),
+                                FallbackChoice("external", "Catat tugas dari buku"),
+                            ),
+                    )
                 return Result.success(SuggestionReply(studyTaskForm = form))
             }
             return Result.success(SuggestionReply("Latihan Gotest Trigonometri ditambahkan ke rencana."))
@@ -235,5 +245,6 @@ class FakeMitraProgressRepository
             const val COMPLETION = 60
             const val STREAK = 4
             const val FORM_TOPIC = "x:Bahasa Inggris"
+            const val SUNDAY_OFFSET = 6L
         }
     }

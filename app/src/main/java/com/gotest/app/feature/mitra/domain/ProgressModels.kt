@@ -6,7 +6,6 @@ import com.gotest.app.feature.ruang.domain.PlanHead
 import com.gotest.app.feature.ruang.domain.PlanProgress
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.JsonObject
 
 /*
  * Perkembangan and Progres of the portal (T-058 A4-2b): `GET perkembangan/{student}` (API H1, StudentPortal::progress
@@ -61,12 +60,12 @@ data class ProgressPlanOption(
 
 /**
  * The suggestion's answer: a Gotest practice was added ([message] says so, [studyTaskForm] null), or Gotest has no
- * questions for the topic ([message] null, [studyTaskForm] the filled-in task form for the plan's page on the web).
+ * questions for the topic ([message] null, [studyTaskForm] the filled-in task form, opened on the plan's page).
  */
 @Serializable
 data class SuggestionReply(
     @SerialName("message") override val message: String? = null,
-    @SerialName("studyTaskForm") val studyTaskForm: JsonObject? = null,
+    @SerialName("studyTaskForm") val studyTaskForm: StudyTaskForm? = null,
 ) : PortalReply
 
 /** `GET progres`: every child this member follows, and the average per class. */
