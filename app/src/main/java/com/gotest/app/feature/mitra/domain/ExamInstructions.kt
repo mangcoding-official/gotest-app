@@ -2,7 +2,7 @@ package com.gotest.app.feature.mitra.domain
 
 /**
  * The instructions of a paper typed as plain text in the app: a paragraph a line, as the web's editor keeps them
- * (`<p>…</p>`). Instructions with formatting, images, or formulas are written on gotest.id, where the editor keeps them.
+ * (`<p>…</p>`). Instructions with formatting, images, or formulas are written on gotest.id.
  */
 object ExamInstructions {
     private val PARAGRAPHS = Regex("""^(<p>[^<]*</p>)*$""")
@@ -11,9 +11,11 @@ object ExamInstructions {
     /** The plain text of [html], or null when it holds more than paragraphs of text. Empty for none. */
     fun plain(html: String?): String? {
         val trimmed = html?.trim().orEmpty()
-        if (trimmed.isEmpty()) return ""
-        if (!PARAGRAPHS.matches(trimmed)) return null
-        return PARAGRAPH.findAll(trimmed).joinToString("\n") { unescape(it.groupValues[1]) }
+        return when {
+            trimmed.isEmpty() -> ""
+            !PARAGRAPHS.matches(trimmed) -> null
+            else -> PARAGRAPH.findAll(trimmed).joinToString("\n") { unescape(it.groupValues[1]) }
+        }
     }
 
     /** Typed text as paragraphs; null for nothing, which the server keeps as no instructions. */

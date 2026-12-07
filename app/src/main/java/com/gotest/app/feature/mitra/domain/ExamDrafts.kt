@@ -77,8 +77,9 @@ data class ExamScheduleDraft(
      * duration. None for a schedule whose times are locked.
      */
     fun warning(now: Instant): ScheduleWarning? {
-        val duration = minutes?.takeIf { it in 1..MAX_DURATION } ?: return null
-        val open = inputMinutes(opensAt) ?: return null
+        val duration = minutes?.takeIf { it in 1..MAX_DURATION }
+        val open = inputMinutes(opensAt)
+        if (duration == null || open == null) return null
         val close = if (closesAt.isEmpty()) open + duration else inputMinutes(closesAt)
         val nowMinutes = LocalDateTime.ofInstant(now, WIB).toEpochSecond(ZoneOffset.UTC) / SECONDS_PER_MINUTE.toDouble()
         val openingChanged = scheduleId == null || opensAt != storedOpensAt

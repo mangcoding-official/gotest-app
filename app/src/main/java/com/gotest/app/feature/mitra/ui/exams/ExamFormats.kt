@@ -91,8 +91,7 @@ fun historyText(
         }
 
         is HistoryEntry.Violation -> {
-            entry.awayMs?.takeIf { it > 0 }?.let { stringResource(R.string.exam_history_violation_away, awayText(it)) }
-                ?: stringResource(R.string.exam_history_violation)
+            violationText(entry.awayMs)
         }
 
         is HistoryEntry.DeviceSwitch -> {
@@ -110,15 +109,24 @@ fun historyText(
         }
 
         is HistoryEntry.Submitted -> {
-            stringResource(
-                when (entry.reason) {
-                    ExamSubmitReason.TIME_UP -> R.string.exam_history_time_up
-                    ExamSubmitReason.VIOLATION -> R.string.exam_history_violation_limit
-                    else -> R.string.exam_history_submitted
-                },
-            )
+            submittedText(entry.reason)
         }
     }
+
+@Composable
+private fun violationText(awayMs: Long?): String =
+    awayMs?.takeIf { it > 0 }?.let { stringResource(R.string.exam_history_violation_away, awayText(it)) }
+        ?: stringResource(R.string.exam_history_violation)
+
+@Composable
+private fun submittedText(reason: String?): String =
+    stringResource(
+        when (reason) {
+            ExamSubmitReason.TIME_UP -> R.string.exam_history_time_up
+            ExamSubmitReason.VIOLATION -> R.string.exam_history_violation_limit
+            else -> R.string.exam_history_submitted
+        },
+    )
 
 /** "12 detik" or "2 menit 5 detik". */
 @Composable
