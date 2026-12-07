@@ -22,7 +22,6 @@ import com.gotest.app.navigation.MitraExamPreviewDestination
 import com.gotest.app.navigation.MitraExamRecapDestination
 import com.gotest.app.navigation.MitraExamsDestination
 import com.gotest.app.navigation.MitraSettingsDestination
-import com.gotest.app.navigation.MitraStudentProgressDestination
 
 /**
  * Ujian of the portal (T-058 A4-4a): the papers and their schedules, a paper with its questions to read, Pratinjau,
@@ -81,9 +80,6 @@ fun NavGraphBuilder.mitraExamScreens(navController: NavController) {
                 navController.navigate(
                     MitraExamAnswersDestination(route.code, route.paperId, route.scheduleId, attemptId, route.family),
                 )
-            },
-            onOpenProgress = { userId ->
-                navController.navigate(MitraStudentProgressDestination(route.code, userId, route.family))
             },
         )
     }

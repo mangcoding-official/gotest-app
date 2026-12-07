@@ -40,6 +40,7 @@ import com.gotest.app.feature.mitra.ui.people.PortalFrameActions
 import com.gotest.app.feature.mitra.ui.people.PortalPageFrame
 import com.gotest.app.feature.mitra.ui.people.PortalPageState
 import com.gotest.app.feature.mitra.ui.portalWords
+import com.gotest.app.feature.ruang.data.parseServerTime
 import com.gotest.app.feature.ruang.domain.MitraRef
 import com.gotest.app.feature.ruang.ui.components.NoticeBox
 import com.gotest.app.feature.ruang.ui.components.NoticeTone
@@ -58,15 +59,12 @@ data class RecapActions(
     val onDismiss: () -> Unit = {},
     /** One student's answers, by attempt id. */
     val onOpenAnswers: (Long) -> Unit = {},
-    /** A student's Perkembangan, by account id. */
-    val onOpenProgress: (Long) -> Unit = {},
 )
 
 @Composable
 fun ExamRecapRoute(
     onBack: () -> Unit,
     onOpenAnswers: (Long) -> Unit,
-    onOpenProgress: (Long) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ExamRecapViewModel = hiltViewModel(),
 ) {
@@ -85,6 +83,7 @@ fun ExamRecapRoute(
             }
         }
     }
+    OpeningReload(state.page?.schedule, viewModel::tick)
     ExamRecapScreen(
         state = state,
         words = portalWords(viewModel.family),
@@ -99,11 +98,34 @@ fun ExamRecapRoute(
                 onDownload = viewModel::download,
                 onDismiss = { viewModel.open(null) },
                 onOpenAnswers = onOpenAnswers,
-                onOpenProgress = onOpenProgress,
             ),
         snackbar = snackbar,
         modifier = modifier,
     )
+}
+
+/**
+ * A schedule not open yet is looked at again when its opening time comes (web Recap.tsx), at least 15 seconds apart
+ * and only within a day of it, while the screen is in front; once it runs, the 20-second refresh takes over.
+ */
+@Composable
+private fun OpeningReload(
+    schedule: RecapSchedule?,
+    onReload: () -> Unit,
+) {
+    if (schedule?.state != ExamScheduleState.SCHEDULED) return
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle, schedule.opensAt) {
+        val opens = runCatching { parseServerTime(schedule.opensAt) }.getOrNull() ?: return@LaunchedEffect
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                val wait = opens.toEpochMilli() - System.currentTimeMillis()
+                if (wait > DAY_MS) break
+                delay(maxOf(wait + OPENING_GRACE_MS, OPENING_MIN_MS))
+                onReload()
+            }
+        }
+    }
 }
 
 /** The Rekap of one schedule (web Mitra/Exams/Recap). */
@@ -333,6 +355,9 @@ private fun recapConfirmTexts(
     }
 
 private const val REFRESH_MS = 20_000L
+private const val OPENING_GRACE_MS = 2_000L
+private const val OPENING_MIN_MS = 15_000L
+private const val DAY_MS = 86_400_000L
 
 @Preview(showBackground = true, heightDp = 900)
 @Composable

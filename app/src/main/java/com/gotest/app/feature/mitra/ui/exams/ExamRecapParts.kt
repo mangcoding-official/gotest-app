@@ -71,7 +71,6 @@ private fun StudentCard(
         )
     PortalItemCard(
         title = student.name,
-        onOpen = { actions.onOpenProgress(student.userId) },
         lines = lines,
         chips = listOf(attemptStatusChip(student.status)),
         actions = studentActions(student, state, actions),

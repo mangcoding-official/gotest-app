@@ -155,6 +155,17 @@ class ExamDomainTest {
     }
 
     @Test
+    fun instructionsDecodeEveryKnownReferenceAndKeepUnknownOnesAsTheyAre() {
+        val typed = "<p>Ayo&#8217; &hellip; A &lt; B &#039;x&#x27;</p>"
+        assertEquals("Ayo’ … A < B 'x'", ExamInstructions.plain(typed))
+        assertEquals("a b", ExamInstructions.plain("<p>a&nbsp;b</p>"))
+        // An unknown reference is never shown raw and saved again escaped: the instructions stay as they are.
+        assertNull(ExamInstructions.plain("<p>&zwnj;tanda</p>"))
+        assertNull(ExamInstructions.plain("<p>&#xD800;</p>"))
+        assertEquals("<p>Ayo’ &amp; kerjakan</p>", ExamInstructions.html("Ayo’ & kerjakan"))
+    }
+
+    @Test
     fun thePaperKeepsAPassagesQuestionsTogetherAndSwapsWithinTheList() {
         val page =
             ExamEditorPage(

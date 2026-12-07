@@ -8,14 +8,17 @@ object ExamInstructions {
     private val PARAGRAPHS = Regex("""^(<p>[^<]*</p>)*$""")
     private val PARAGRAPH = Regex("""<p>([^<]*)</p>""")
 
-    /** The plain text of [html], or null when it holds more than paragraphs of text. Empty for none. */
+    /**
+     * The plain text of [html], or null when it holds more than paragraphs of text, or a character reference the app
+     * does not know (then the instructions are sent back as they are and changed on gotest.id). Empty for none.
+     */
     fun plain(html: String?): String? {
         val trimmed = html?.trim().orEmpty()
-        return when {
-            trimmed.isEmpty() -> ""
-            !PARAGRAPHS.matches(trimmed) -> null
-            else -> PARAGRAPH.findAll(trimmed).joinToString("\n") { unescape(it.groupValues[1]) }
-        }
+        if (trimmed.isEmpty()) return ""
+        if (!PARAGRAPHS.matches(trimmed)) return null
+        val lines = PARAGRAPH.findAll(trimmed).map { HtmlEntities.decode(it.groupValues[1]) }.toList()
+        // A no-break space reads as a space once typed again.
+        return if (lines.any { it == null }) null else lines.joinToString("\n") { it.orEmpty().replace('\u00A0', ' ') }
     }
 
     /** Typed text as paragraphs; null for nothing, which the server keeps as no instructions. */
@@ -32,13 +35,4 @@ object ExamInstructions {
             .replace("&", "&amp;")
             .replace("<", "&lt;")
             .replace(">", "&gt;")
-
-    private fun unescape(text: String): String =
-        text
-            .replace("&nbsp;", " ")
-            .replace("&lt;", "<")
-            .replace("&gt;", ">")
-            .replace("&quot;", "\"")
-            .replace("&#039;", "'")
-            .replace("&amp;", "&")
 }
