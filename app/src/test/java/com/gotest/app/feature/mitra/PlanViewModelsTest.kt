@@ -252,6 +252,8 @@ class PlanViewModelsTest {
                         ),
                     ),
                     tasks,
+                    PaperExamsDouble(Result.failure(java.io.IOException())),
+                    EditorDouble(),
                 )
             dispatcher.scheduler.advanceUntilIdle()
             assertEquals("rencana/$PLAN/tugas/503/kuis", vm.webPath)

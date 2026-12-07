@@ -24,9 +24,14 @@ import com.gotest.app.core.designsystem.component.richtext.RichText
 import com.gotest.app.core.designsystem.theme.GotestTheme
 import com.gotest.app.feature.mitra.domain.QuizPage
 import com.gotest.app.feature.mitra.domain.QuizPreviewPage
-import com.gotest.app.feature.mitra.domain.QuizQuestion
-import com.gotest.app.feature.mitra.domain.scoreText
 import com.gotest.app.feature.mitra.ui.PortalWords
+import com.gotest.app.feature.mitra.ui.exams.NoticeEffect
+import com.gotest.app.feature.mitra.ui.exams.PaperContent
+import com.gotest.app.feature.mitra.ui.exams.PaperEditorTarget
+import com.gotest.app.feature.mitra.ui.exams.PaperListActions
+import com.gotest.app.feature.mitra.ui.exams.PaperListWiring
+import com.gotest.app.feature.mitra.ui.exams.PaperQuestions
+import com.gotest.app.feature.mitra.ui.exams.RemoveConfirm
 import com.gotest.app.feature.mitra.ui.people.Body
 import com.gotest.app.feature.mitra.ui.people.PortalConfirm
 import com.gotest.app.feature.mitra.ui.people.PortalEffectsHandler
@@ -38,18 +43,19 @@ import com.gotest.app.feature.ruang.domain.ExamAnswer
 import com.gotest.app.feature.ruang.domain.ExamBlock
 import com.gotest.app.feature.ruang.domain.ExamContent
 import com.gotest.app.feature.ruang.domain.ExamItem
-import com.gotest.app.feature.ruang.domain.ExamItemType
 import com.gotest.app.feature.ruang.ui.components.NoticeBox
 import com.gotest.app.feature.ruang.ui.components.NoticeTone
 import com.gotest.app.feature.ruang.ui.work.ExamAnswerArea
 import com.gotest.app.feature.ruang.ui.work.ExamImage
 
-/** Where the quiz page leads: back, its Pratinjau, and the web editor where its questions are written. */
+/** Where the quiz page leads: back, its Pratinjau, an editor of its questions, and the web editor. */
 data class QuizNavigation(
     val onBack: () -> Unit,
     val onOpenPreview: () -> Unit,
     /** A path under `/mitra/{code}`. */
     val onOpenWeb: (path: String) -> Unit,
+    /** An editor of the quiz's own paper [paperId]. */
+    val onOpenEditor: (paperId: Long, target: PaperEditorTarget) -> Unit = { _, _ -> },
 )
 
 @Composable
@@ -57,14 +63,21 @@ fun QuizRoute(
     navigation: QuizNavigation,
     modifier: Modifier = Modifier,
     viewModel: QuizViewModel = hiltViewModel(),
+    notice: String? = null,
+    onNoticeClear: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
-    PortalEffectsHandler(viewModel.effects, snackbar)
-    // Back from the web editor: the questions written there.
+    PortalEffectsHandler(viewModel.effects, snackbar, onOpenWeb = navigation.onOpenWeb)
+    NoticeEffect(notice, snackbar, onNoticeClear)
+    // Back from an editor or the web editor: the questions written there.
     LifecycleResumeEffect(viewModel) {
         viewModel.refresh()
         onPauseOrDispose { }
+    }
+    val openEditor = { target: PaperEditorTarget ->
+        val paperId = state.page?.assessment?.id
+        if (paperId != null) navigation.onOpenEditor(paperId, target) else viewModel.openWeb()
     }
     QuizScreen(
         state = state,
@@ -73,9 +86,17 @@ fun QuizRoute(
         actions =
             QuizActions(
                 onPreview = navigation.onOpenPreview,
-                onWrite = { navigation.onOpenWeb(viewModel.webPath) },
                 onOpen = viewModel::open,
                 onFollowing = viewModel::sendFollowing,
+                onRemove = viewModel::remove,
+                list =
+                    PaperListWiring(
+                        onOpenEditor = openEditor,
+                        onAsk = viewModel::ask,
+                        onOpenWeb = viewModel::openWeb,
+                        onMove = viewModel::move,
+                        onMoveInGroup = viewModel::moveInGroup,
+                    ).actions(),
             ),
         snackbar = snackbar,
         modifier = modifier,
@@ -84,14 +105,17 @@ fun QuizRoute(
 
 data class QuizActions(
     val onPreview: () -> Unit = {},
-    val onWrite: () -> Unit = {},
     val onOpen: (QuizDialog?) -> Unit = {},
     val onFollowing: () -> Unit = {},
+    /** Hapus confirmed. */
+    val onRemove: () -> Unit = {},
+    val list: PaperListActions = PaperListActions(),
 )
 
 /**
  * The quiz of a task (web Mitra/Exams/Edit in quiz mode): its notes, Pratinjau and "Pakai soal ini untuk minggu
- * berikutnya", Tulis soal on gotest.id, and its questions in order to read.
+ * berikutnya", and its questions and passages in order with Tambah Soal, Tambah Naratif, Ubah, Hapus, Naik, Turun,
+ * and Perbaiki kunci once worked.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -116,15 +140,6 @@ fun QuizScreen(
             horizontalArrangement = Arrangement.spacedBy(GotestTheme.spacing.xs),
             verticalArrangement = Arrangement.spacedBy(GotestTheme.spacing.xs),
         ) {
-            if (quiz.canManage) {
-                PlainButton(
-                    text =
-                        stringResource(
-                            if (quiz.questions.isEmpty()) R.string.plans_quiz_write else R.string.plans_quiz_edit,
-                        ),
-                    onClick = actions.onWrite,
-                )
-            }
             if (quiz.questions.isNotEmpty()) PlainButton(stringResource(R.string.plans_quiz_preview), actions.onPreview)
             if (quiz.canSendFollowing) {
                 PlainButton(stringResource(R.string.plans_quiz_following), {
@@ -133,16 +148,54 @@ fun QuizScreen(
             }
         }
         QuizNotes(quiz, words)
-        QuizQuestions(quiz, words)
-    }
-    if (page != null && state.dialog == QuizDialog.Following) {
-        PortalConfirm(
-            title = stringResource(R.string.plans_quiz_following_title),
-            message = stringResource(R.string.plans_quiz_following_text, page.task.followingCount, words.student),
-            confirmText = stringResource(R.string.plans_quiz_following_confirm),
-            onConfirm = actions.onFollowing,
-            onDismiss = { actions.onOpen(null) },
+        PaperQuestions(
+            content =
+                PaperContent(
+                    groups = quiz.groups,
+                    questions = quiz.questions,
+                    locked = quiz.locked,
+                    canWrite = quiz.canManage,
+                    max = quiz.maxQuestions.takeIf { it > 0 } ?: MAX_QUIZ_QUESTIONS,
+                    quiz = true,
+                ),
+            words = words,
+            actions = actions.list,
         )
+    }
+    QuizDialogs(page, state.dialog, words, actions)
+}
+
+@Composable
+private fun QuizDialogs(
+    page: QuizPage?,
+    dialog: QuizDialog?,
+    words: PortalWords,
+    actions: QuizActions,
+) {
+    if (page == null) return
+    when (dialog) {
+        QuizDialog.Following -> {
+            PortalConfirm(
+                title = stringResource(R.string.plans_quiz_following_title),
+                message = stringResource(R.string.plans_quiz_following_text, page.task.followingCount, words.student),
+                confirmText = stringResource(R.string.plans_quiz_following_confirm),
+                onConfirm = actions.onFollowing,
+                onDismiss = { actions.onOpen(null) },
+            )
+        }
+
+        is QuizDialog.Remove -> {
+            RemoveConfirm(
+                dialog.removal,
+                quiz = true,
+                onConfirm = actions.onRemove,
+                onDismiss = { actions.onOpen(null) },
+            )
+        }
+
+        null -> {
+            Unit
+        }
     }
 }
 
@@ -154,80 +207,10 @@ private fun QuizNotes(
     if (quiz.locked && quiz.canManage) NoticeBox(text = stringResource(R.string.plans_quiz_locked, words.student))
     if (!quiz.canManage) NoticeBox(text = stringResource(R.string.plans_quiz_read_only), tone = NoticeTone.Info)
     if (quiz.task.repeat && quiz.canManage) Body(stringResource(R.string.plans_quiz_repeat))
-    if (quiz.maxQuestions > 0 && quiz.questions.size >= quiz.maxQuestions && !quiz.locked) {
-        Body(stringResource(R.string.plans_quiz_max, quiz.maxQuestions))
-    }
 }
 
-/** The questions numbered as the web numbers them, a passage's questions under its title. */
-@Composable
-private fun QuizQuestions(
-    quiz: QuizPage,
-    words: PortalWords,
-) {
-    if (quiz.questions.isEmpty()) {
-        Body(stringResource(R.string.plans_quiz_empty_title))
-        if (!quiz.locked && quiz.canManage) Body(stringResource(R.string.plans_quiz_empty_text, words.studentCap))
-        return
-    }
-    var number = 0
-    quiz.entries().forEach { entry ->
-        GotestCard(modifier = Modifier.fillMaxWidth(), verticalSpacing = GotestTheme.spacing.sm) {
-            entry.group?.let { group ->
-                group.title?.let {
-                    Text(text = it, style = MaterialTheme.typography.labelLarge, color = GotestTheme.colors.textPrimary)
-                }
-                group.passage?.let { RichText(content = it, isHtml = true, style = MaterialTheme.typography.bodySmall) }
-            }
-            entry.questions.forEach { question ->
-                number += 1
-                QuestionRow(question, number)
-            }
-        }
-    }
-}
-
-@Composable
-private fun QuestionRow(
-    question: QuizQuestion,
-    number: Int,
-) = Column(verticalArrangement = Arrangement.spacedBy(GotestTheme.spacing.sm)) {
-    Text(
-        text = stringResource(R.string.work_question, number),
-        style = MaterialTheme.typography.titleSmall,
-        color = GotestTheme.colors.textPrimary,
-    )
-    val prompt = question.prompt.orEmpty()
-    if (prompt.isBlank()) {
-        Body(stringResource(R.string.plans_quiz_image))
-    } else {
-        RichText(content = prompt, isHtml = true, style = MaterialTheme.typography.bodyMedium)
-    }
-    Body(
-        stringResource(
-            R.string.plans_quiz_meta,
-            stringResource(questionType(question.type)),
-            scoreText(question.points),
-        ),
-    )
-    question.explanation?.takeIf { it.isNotBlank() }?.let {
-        Text(
-            text = stringResource(R.string.quiz_result_explanation),
-            style = MaterialTheme.typography.labelLarge,
-            color = GotestTheme.colors.textPrimary,
-        )
-        RichText(content = it, isHtml = true, style = MaterialTheme.typography.bodySmall)
-    }
-}
-
-private fun questionType(type: String): Int =
-    when (type) {
-        ExamItemType.MULTIPLE -> R.string.plans_qtype_multiple
-        ExamItemType.TRUE_FALSE -> R.string.plans_qtype_true_false
-        ExamItemType.MATCHING -> R.string.plans_qtype_matching
-        ExamItemType.SHORT -> R.string.plans_qtype_short
-        else -> R.string.plans_qtype_single
-    }
+/** A quiz holds at most 50 questions (TF2) when the page leaves the number out. */
+private const val MAX_QUIZ_QUESTIONS = 50
 
 @Composable
 fun QuizPreviewRoute(

@@ -118,6 +118,7 @@ fun NavGraphBuilder.mitraPortalScreens(navController: NavController) {
     mitraPlanScreens(navController)
     mitraContentScreens(navController)
     mitraExamScreens(navController)
+    mitraPaperEditorScreens(navController)
     composable<MitraStudentProgressDestination> { entry ->
         val route = entry.toRoute<MitraStudentProgressDestination>()
         StudentProgressRoute(
@@ -183,6 +184,7 @@ private fun NavGraphBuilder.mitraPlanScreens(navController: NavController) {
     composable<MitraPlanQuizDestination> { entry ->
         val uriHandler = LocalUriHandler.current
         val route = entry.toRoute<MitraPlanQuizDestination>()
+        val (notice, onNoticeClear) = paperNotice(entry)
         QuizRoute(
             navigation =
                 QuizNavigation(
@@ -193,7 +195,13 @@ private fun NavGraphBuilder.mitraPlanScreens(navController: NavController) {
                         )
                     },
                     onOpenWeb = { path -> uriHandler.openUri(webAddress(portalWebPath(route.code, path))) },
+                    onOpenEditor = { paperId, target ->
+                        val place = PaperPlace(route.code, paperId, route.family, route.planId, route.taskId)
+                        navController.openPaperEditor(place, target)
+                    },
                 ),
+            notice = notice,
+            onNoticeClear = onNoticeClear,
         )
     }
     composable<MitraPlanQuizPreviewDestination> {
