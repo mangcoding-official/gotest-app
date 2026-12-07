@@ -285,7 +285,7 @@ fun QuizPreviewScreen(
 
 /** One screen of the paper: a passage with its items, or one item (the child's WorkBlock without saving). */
 @Composable
-private fun PreviewBlock(
+internal fun PreviewBlock(
     block: ExamBlock,
     items: Map<Long, ExamItem>,
 ) {

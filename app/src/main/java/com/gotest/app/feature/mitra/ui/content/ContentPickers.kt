@@ -98,7 +98,7 @@ fun StudentPicker(
 
 /**
  * A moment typed in WIB as `Y-m-d H:i` (the web's datetime-local, sent as is): the calendar first, then the clock.
- * Empty until picked.
+ * Empty until picked; [enabled] false shows it without letting it change.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -108,6 +108,7 @@ fun PortalDateTimeField(
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
     error: String? = null,
+    enabled: Boolean = true,
 ) {
     var step by remember { mutableStateOf(PickStep.Idle) }
     var date by remember { mutableStateOf<LocalDate?>(null) }
@@ -124,10 +125,12 @@ fun PortalDateTimeField(
                 onClick = { step = PickStep.Date },
                 variant = GotestButtonVariant.Text,
                 size = GotestButtonSize.Small,
+                enabled = enabled,
             )
         },
         supportingText = error,
         isError = error != null,
+        enabled = enabled,
         readOnly = true,
     )
     when (step) {

@@ -411,3 +411,41 @@ import kotlinx.serialization.Serializable
     val family: Boolean = false,
     val manager: Boolean = true,
 )
+
+/** Ujian of the portal (web Mitra/Exams/Index, T-058 A4-4a); [manager] words the schedule form for a pengajar. */
+@Serializable data class MitraExamsDestination(
+    val code: String,
+    val family: Boolean = false,
+    val manager: Boolean = true,
+)
+
+/** One Ujian paper (web Mitra/Exams/Edit, without its question editor). */
+@Serializable data class MitraExamDestination(
+    val code: String,
+    val paperId: Long,
+    val family: Boolean = false,
+    val manager: Boolean = true,
+)
+
+/** Pratinjau of an Ujian paper (web Mitra/Exams/Preview). */
+@Serializable data class MitraExamPreviewDestination(
+    val code: String,
+    val paperId: Long,
+)
+
+/** The Rekap of one Ujian schedule (web Mitra/Exams/Recap). */
+@Serializable data class MitraExamRecapDestination(
+    val code: String,
+    val paperId: Long,
+    val scheduleId: Long,
+    val family: Boolean = false,
+)
+
+/** One student's answers in an Ujian schedule (web Mitra/Exams/StudentAnswers). */
+@Serializable data class MitraExamAnswersDestination(
+    val code: String,
+    val paperId: Long,
+    val scheduleId: Long,
+    val attemptId: Long,
+    val family: Boolean = false,
+)

@@ -51,7 +51,8 @@ import com.gotest.app.navigation.RuangDestination
 
 /**
  * The Mitra portal (T-058): Beranda, Siswa/Anak, Pengajar, Kelas, Rencana Belajar, Progres, Perkembangan, Catatan
- * Aktivitas, Pengaturan, Panduan, Try Out, Latihan, and Temukan Soal in the app; Bank Soal and Ujian open on gotest.id.
+ * Aktivitas, Pengaturan, Panduan, Try Out, Latihan, Temukan Soal, and Ujian in the app; the Bank Soal and the question
+ * editor of Ujian open on gotest.id.
  */
 fun NavGraphBuilder.mitraPortalScreens(navController: NavController) {
     composable<MitraPortalDestination> {
@@ -116,6 +117,7 @@ fun NavGraphBuilder.mitraPortalScreens(navController: NavController) {
     mitraSettingsScreens(navController)
     mitraPlanScreens(navController)
     mitraContentScreens(navController)
+    mitraExamScreens(navController)
     composable<MitraStudentProgressDestination> { entry ->
         val route = entry.toRoute<MitraStudentProgressDestination>()
         StudentProgressRoute(
@@ -129,7 +131,7 @@ private fun NavController.openPortalPage(
     args: PortalPageArgs,
     page: PortalAppPage,
 ) {
-    if (openContentPage(args, page)) return
+    if (openContentPage(args, page) || openExamPage(args, page)) return
     val code = args.code
     when (page) {
         PortalAppPage.Students -> navigate(MitraStudentsDestination(code, args.family))

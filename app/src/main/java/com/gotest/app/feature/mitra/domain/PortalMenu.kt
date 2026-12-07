@@ -93,7 +93,10 @@ fun portalWebPath(
     path: String,
 ): String = if (path.isEmpty()) "/mitra/$code" else "/mitra/$code/$path"
 
-/** The portal pages the app has its own screen for (T-058 A4-2, A4-3); every other page still opens on gotest.id. */
+/**
+ * The portal pages the app has its own screen for (T-058 A4-2, A4-3, A4-4a); every other page, such as the Bank Soal
+ * and the question editor of Ujian, still opens on gotest.id.
+ */
 sealed interface PortalAppPage {
     data object Students : PortalAppPage
 
@@ -142,11 +145,19 @@ sealed interface PortalAppPage {
 
     /** Temukan Soal. */
     data object Discover : PortalAppPage
+
+    /** Ujian. */
+    data object Exams : PortalAppPage
+
+    /** One Ujian paper, by id. */
+    data class Exam(
+        val id: Long,
+    ) : PortalAppPage
 }
 
 /**
  * The app's screen for a portal [path] under `/mitra/{code}` (`siswa`, `panduan#bank-soal`, `perkembangan/12`,
- * `rencana/31`, `simulasi/501`, `latihan/812`), or null for a page on gotest.id.
+ * `rencana/31`, `simulasi/501`, `latihan/812`, `ujian`, `ujian/801`), or null for a page on gotest.id.
  */
 fun portalAppPage(path: String): PortalAppPage? {
     val page = path.substringBefore('#')
@@ -154,7 +165,10 @@ fun portalAppPage(path: String): PortalAppPage? {
     return FIXED_PAGES[page] ?: if (page == "panduan") PortalAppPage.Guide(anchor) else itemPage(page)
 }
 
-/** A page of one item: `perkembangan/{user}`, `rencana/{plan}`, `simulasi/{session}`, or `latihan/{package}`. */
+/**
+ * A page of one item: `perkembangan/{user}`, `rencana/{plan}`, `simulasi/{session}`, `latihan/{package}`, or
+ * `ujian/{assessment}`.
+ */
 private fun itemPage(page: String): PortalAppPage? {
     val prefix = ITEM_PAGES.keys.firstOrNull { page.startsWith(it) }
     val id = prefix?.let { page.removePrefix(it).toLongOrNull() }
@@ -173,6 +187,7 @@ private val FIXED_PAGES: Map<String, PortalAppPage> =
         "simulasi" to PortalAppPage.Sessions,
         "latihan" to PortalAppPage.Practice,
         "temukan-soal" to PortalAppPage.Discover,
+        "ujian" to PortalAppPage.Exams,
     )
 
 private val ITEM_PAGES: Map<String, (Long) -> PortalAppPage> =
@@ -181,4 +196,5 @@ private val ITEM_PAGES: Map<String, (Long) -> PortalAppPage> =
         "rencana/" to { id -> PortalAppPage.Plan(id) },
         "simulasi/" to { id -> PortalAppPage.Session(id) },
         "latihan/" to { id -> PortalAppPage.PracticePackage(id) },
+        "ujian/" to { id -> PortalAppPage.Exam(id) },
     )
