@@ -50,6 +50,18 @@ class FakeMitraExamStore
                 FakePaper(id = EMPTY_PAPER, title = "Kuis Persamaan Kuadrat"),
             ).associateBy { it.id }.toMutableMap()
 
+        /** The quiz paper of a plan task, made with two questions the first time it is read. */
+        fun quizPaper(
+            taskId: Long,
+            title: String,
+            locked: Boolean,
+        ): FakePaper =
+            papers.getOrPut(QUIZ_PAPERS + taskId) {
+                val explained =
+                    questions().take(2).map { it.copy(groupId = null, explanation = "<p>Ada 3 mata genap.</p>") }
+                FakePaper(id = QUIZ_PAPERS + taskId, title = title, questions = explained, locked = locked, quiz = true)
+            }
+
         fun open(code: String): Boolean = code != FakeMitraPortalRepository.TEACHER_CODE
 
         fun refusal(code: String): String? =
@@ -64,6 +76,7 @@ class FakeMitraExamStore
             const val RUNNING_SCHEDULE = 8101L
             const val CLOSED_SCHEDULE = 8102L
             private const val GROUP_ID = 41L
+            private const val QUIZ_PAPERS = 900_000L
             private const val DAY = 24L
 
             fun hoursFromNow(hours: Long): Instant =
@@ -159,6 +172,8 @@ data class FakePaper(
     val locked: Boolean = false,
     val createdBy: String = "Ibu Ratna",
     val schedules: MutableList<FakeExamSchedule> = mutableListOf(),
+    /** The quiz of a plan task: written through the same routes, never listed as Ujian. */
+    val quiz: Boolean = false,
 )
 
 /** One debug schedule; its state follows the clock, as on the server. */

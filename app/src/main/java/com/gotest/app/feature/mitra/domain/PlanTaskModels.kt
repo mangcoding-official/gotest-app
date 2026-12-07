@@ -180,9 +180,11 @@ data class StudyTaskForm(
 /** `GET rencana/{plan}/tugas/{task}/kuis`: the quiz in the Ujian editor's shape, quiz mode. */
 @Serializable
 data class QuizPage(
+    /** The quiz's own paper: its questions and passages are written through the Ujian editor's routes (H5). */
+    @SerialName("assessment") val assessment: ExamPaperInfo? = null,
     @SerialName("groups") val groups: List<QuizGroup> = emptyList(),
-    @SerialName("questions") val questions: List<QuizQuestion> = emptyList(),
-    /** A child worked it: only the key may be fixed (on the web). */
+    @SerialName("questions") val questions: List<ExamQuestion> = emptyList(),
+    /** A child worked it: only the key may be fixed. */
     @SerialName("locked") val locked: Boolean = false,
     @SerialName("maxQuestions") val maxQuestions: Int = 0,
     @SerialName("task") val task: QuizTask,
@@ -192,29 +194,9 @@ data class QuizPage(
     /** "Pakai soal ini untuk minggu berikutnya": a weekly quiz with later weeks and questions, for its maker. */
     val canSendFollowing: Boolean get() = task.repeat && task.followingCount > 0 && canManage && questions.isNotEmpty()
 
-    /**
-     * The questions in the editor's order: by position, a passage's questions together at its first one, as the
-     * web numbers them.
-     */
-    fun entries(): List<QuizEntry> {
-        val known = groups.associateBy { it.id }
-        val sorted = questions.sortedBy { it.position }
-        val seen = mutableSetOf<Long>()
-        return sorted.mapNotNull { question ->
-            val group = question.groupId?.let { known[it] }
-            when {
-                group == null -> QuizEntry(null, listOf(question))
-                seen.add(group.id) -> QuizEntry(group, sorted.filter { it.groupId == group.id })
-                else -> null
-            }
-        }
-    }
+    /** The questions in the editor's order, as the web numbers them (see [paperEntries]). */
+    fun entries(): List<ExamEntry> = paperEntries(groups, questions)
 }
-
-data class QuizEntry(
-    val group: QuizGroup?,
-    val questions: List<QuizQuestion>,
-)
 
 @Serializable
 data class QuizGroup(
@@ -224,19 +206,8 @@ data class QuizGroup(
     /** Clean HTML. */
     @SerialName("passage") val passage: String? = null,
     @SerialName("mediaUrl") val mediaUrl: String? = null,
-)
-
-@Serializable
-data class QuizQuestion(
-    @SerialName("id") val id: Long,
-    @SerialName("groupId") val groupId: Long? = null,
-    @SerialName("position") val position: Int = 0,
-    @SerialName("type") val type: String,
-    /** Clean HTML. */
-    @SerialName("prompt") val prompt: String? = null,
-    @SerialName("mediaUrl") val mediaUrl: String? = null,
-    @SerialName("points") val points: Double = 0.0,
-    @SerialName("explanation") val explanation: String? = null,
+    /** The stored path of [mediaUrl], sent back when the passage is saved. */
+    @SerialName("mediaPath") val mediaPath: String? = null,
 )
 
 @Serializable

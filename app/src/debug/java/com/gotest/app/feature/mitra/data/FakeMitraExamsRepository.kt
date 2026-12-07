@@ -36,7 +36,7 @@ class FakeMitraExamsRepository
             simulateLatency()
             val count = people.people(code).size
             val rows =
-                store.papers.values.sortedByDescending { it.id }.map { paper ->
+                store.papers.values.filter { !it.quiz }.sortedByDescending { it.id }.map { paper ->
                     ExamPaperRow(
                         id = paper.id,
                         title = paper.title,

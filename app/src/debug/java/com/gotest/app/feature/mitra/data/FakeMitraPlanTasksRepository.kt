@@ -5,13 +5,13 @@ import com.gotest.app.feature.mitra.data.FakeMitraPeopleStore.Companion.notFound
 import com.gotest.app.feature.mitra.data.FakeMitraPeopleStore.Companion.refused
 import com.gotest.app.feature.mitra.domain.ActionReply
 import com.gotest.app.feature.mitra.domain.CreatedReply
+import com.gotest.app.feature.mitra.domain.ExamPaperInfo
 import com.gotest.app.feature.mitra.domain.MitraPlanTasksRepository
 import com.gotest.app.feature.mitra.domain.NamedOption
 import com.gotest.app.feature.mitra.domain.PlanTask
 import com.gotest.app.feature.mitra.domain.QuizPage
 import com.gotest.app.feature.mitra.domain.QuizPaper
 import com.gotest.app.feature.mitra.domain.QuizPreviewPage
-import com.gotest.app.feature.mitra.domain.QuizQuestion
 import com.gotest.app.feature.mitra.domain.QuizTask
 import com.gotest.app.feature.mitra.domain.RecordBody
 import com.gotest.app.feature.mitra.domain.TaskBody
@@ -36,6 +36,7 @@ class FakeMitraPlanTasksRepository
     constructor(
         private val store: FakeMitraPlanStore,
         private val people: FakeMitraPeopleStore,
+        private val exams: FakeMitraExamStore,
     ) : MitraPlanTasksRepository {
         override suspend fun addTask(
             code: String,
@@ -122,14 +123,13 @@ class FakeMitraPlanTasksRepository
             simulateLatency()
             val task = store.of(code, planId)?.tasks?.firstOrNull { it.id == taskId && it.quiz != null }
             task ?: return notFound()
+            val paper = exams.quizPaper(task.id, task.title, task.quiz?.locked == true)
             return Result.success(
                 QuizPage(
-                    questions =
-                        listOf(
-                            QuizQuestion(1, null, 1, ExamItemType.SINGLE, "<p>Peluang muncul angka genap?</p>"),
-                            QuizQuestion(2, null, 2, ExamItemType.TRUE_FALSE, "<p>Tentukan benar atau salah.</p>"),
-                        ),
-                    locked = task.quiz?.locked == true,
+                    assessment = ExamPaperInfo(paper.id, paper.title),
+                    groups = paper.groups,
+                    questions = paper.questions,
+                    locked = paper.locked,
                     maxQuestions = MAX_QUIZ,
                     task = QuizTask(task.id, task.title, task.workOn, task.repeat, if (task.repeat) 2 else 0),
                     canManage = true,

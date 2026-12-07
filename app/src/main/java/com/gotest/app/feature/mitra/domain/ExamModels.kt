@@ -85,26 +85,32 @@ data class ExamEditorPage(
     @SerialName("scheduleRefusal") val scheduleRefusal: String? = null,
     @SerialName("scheduling") val scheduling: ExamScheduling? = null,
 ) {
-    /**
-     * The paper in its order (web `buildEntries`): a passage with its questions is one entry at its first question, a
-     * loose question another; a passage without questions comes last.
-     */
-    fun entries(): List<ExamEntry> {
-        val known = groups.associateBy { it.id }
-        val sorted = questions.sortedBy { it.position }
-        val seen = mutableSetOf<Long>()
-        val entries =
-            sorted.mapNotNull { question ->
-                val group = question.groupId?.let { known[it] }
-                when {
-                    group == null -> ExamEntry(null, listOf(question))
-                    seen.add(group.id) -> ExamEntry(group, sorted.filter { it.groupId == group.id })
-                    else -> null
-                }
+    /** The paper in its order (web `buildEntries`), see [paperEntries]. */
+    fun entries(): List<ExamEntry> = paperEntries(groups, questions)
+}
+
+/**
+ * A paper or quiz in its order (web `buildEntries`): a passage with its questions is one entry at its first question, a
+ * loose question another; a passage without questions comes last.
+ */
+fun paperEntries(
+    groups: List<QuizGroup>,
+    questions: List<ExamQuestion>,
+): List<ExamEntry> {
+    val known = groups.associateBy { it.id }
+    val sorted = questions.sortedBy { it.position }
+    val seen = mutableSetOf<Long>()
+    val entries =
+        sorted.mapNotNull { question ->
+            val group = question.groupId?.let { known[it] }
+            when {
+                group == null -> ExamEntry(null, listOf(question))
+                seen.add(group.id) -> ExamEntry(group, sorted.filter { it.groupId == group.id })
+                else -> null
             }
-        val empty = groups.sortedBy { it.position }.filter { it.id !in seen }.map { ExamEntry(it, emptyList()) }
-        return entries + empty
-    }
+        }
+    val empty = groups.sortedBy { it.position }.filter { it.id !in seen }.map { ExamEntry(it, emptyList()) }
+    return entries + empty
 }
 
 /** A passage with its questions, or one loose question. */
@@ -131,13 +137,17 @@ data class ExamQuestion(
     /** Clean HTML. */
     @SerialName("prompt") val prompt: String? = null,
     @SerialName("mediaUrl") val mediaUrl: String? = null,
-    /** In the paper's order, the options with their `media_url`. */
+    /** In the paper's order, the options with their `media_path` and `media_url`. */
     @SerialName("content") val content: JsonElement? = null,
     @SerialName("answerKey") val answerKey: JsonElement? = null,
     @SerialName("points") val points: Double = 0.0,
     /** `all_or_nothing`, or `partial` (dihitung per bagian). */
     @SerialName("scoringMode") val scoringMode: String? = null,
     @SerialName("fixedOptionOrder") val fixedOptionOrder: Boolean = false,
+    /** The stored path of [mediaUrl], sent back when the question is saved. */
+    @SerialName("mediaPath") val mediaPath: String? = null,
+    /** Clean HTML: the pembahasan of a quiz question (K-RB7); an Ujian paper has none. */
+    @SerialName("explanation") val explanation: String? = null,
 )
 
 /** The classes and students of Buat Jadwal on the paper's page. */

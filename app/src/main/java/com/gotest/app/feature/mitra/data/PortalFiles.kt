@@ -29,13 +29,16 @@ interface PortalDownloads {
     suspend fun shareable(file: PortalFile): Result<Uri>
 }
 
-/** Reads the list picked for Unggah Daftar; an interface so the view model runs in unit tests. */
+/** Reads a picked file (Unggah Daftar, a question's picture); an interface so the view models run in unit tests. */
 interface PortalUploads {
     /** The file at [uri], or a failure; [RosterTooLarge] past [maxBytes]. */
     suspend fun read(
         uri: String,
         maxBytes: Long,
     ): Result<RosterUpload>
+
+    /** The type the phone gives the file at [uri] (`image/png`), or null when it does not know. */
+    suspend fun type(uri: String): String? = null
 }
 
 /** The picked file is over the 2 MB the server takes (API-K10). */
@@ -141,6 +144,15 @@ class PortalUploadReader
                     Result.failure(error)
                 } catch (error: SecurityException) {
                     Result.failure(error)
+                }
+            }
+
+        override suspend fun type(uri: String): String? =
+            withContext(Dispatchers.IO) {
+                try {
+                    context.contentResolver.getType(uri.toUri())
+                } catch (_: SecurityException) {
+                    null
                 }
             }
 

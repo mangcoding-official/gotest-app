@@ -2,16 +2,19 @@ package com.gotest.app.feature.mitra.data.di
 
 import com.gotest.app.BuildConfig
 import com.gotest.app.feature.mitra.data.ApiMitraDiscoverRepository
+import com.gotest.app.feature.mitra.data.ApiMitraExamEditorRepository
 import com.gotest.app.feature.mitra.data.ApiMitraExamSchedulesRepository
 import com.gotest.app.feature.mitra.data.ApiMitraExamsRepository
 import com.gotest.app.feature.mitra.data.ApiMitraPracticeRepository
 import com.gotest.app.feature.mitra.data.ApiMitraSessionsRepository
 import com.gotest.app.feature.mitra.data.FakeMitraDiscoverRepository
+import com.gotest.app.feature.mitra.data.FakeMitraExamEditorRepository
 import com.gotest.app.feature.mitra.data.FakeMitraExamSchedulesRepository
 import com.gotest.app.feature.mitra.data.FakeMitraExamsRepository
 import com.gotest.app.feature.mitra.data.FakeMitraPracticeRepository
 import com.gotest.app.feature.mitra.data.FakeMitraSessionsRepository
 import com.gotest.app.feature.mitra.domain.MitraDiscoverRepository
+import com.gotest.app.feature.mitra.domain.MitraExamEditorRepository
 import com.gotest.app.feature.mitra.domain.MitraExamSchedulesRepository
 import com.gotest.app.feature.mitra.domain.MitraExamsRepository
 import com.gotest.app.feature.mitra.domain.MitraPracticeRepository
@@ -58,4 +61,10 @@ object MitraContentDataModule {
         fake: Provider<FakeMitraExamSchedulesRepository>,
         api: Provider<ApiMitraExamSchedulesRepository>,
     ): MitraExamSchedulesRepository = if (BuildConfig.USE_API) api.get() else fake.get()
+
+    @Provides
+    fun provideMitraExamEditorRepository(
+        fake: Provider<FakeMitraExamEditorRepository>,
+        api: Provider<ApiMitraExamEditorRepository>,
+    ): MitraExamEditorRepository = if (BuildConfig.USE_API) api.get() else fake.get()
 }
