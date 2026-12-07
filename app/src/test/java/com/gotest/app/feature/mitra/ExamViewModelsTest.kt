@@ -183,7 +183,13 @@ class ExamViewModelsTest {
     fun jadwalkanOnThePaperWaitsForTheRefusalAndLoadsTheTargetsFirst() =
         runTest(dispatcher) {
             val closed = ExamsDouble(paper = Result.success(PAPER.copy(scheduleRefusal = "Paket berakhir.")))
-            val blocked = ExamPaperViewModel(handle(ExamPaperViewModel.ARG_PAPER to 801L), closed, SchedulesDouble())
+            val blocked =
+                ExamPaperViewModel(
+                    handle(ExamPaperViewModel.ARG_PAPER to 801L),
+                    closed,
+                    SchedulesDouble(),
+                    EditorDouble(),
+                )
             idle()
             blocked.openSchedule()
             idle()
@@ -192,7 +198,7 @@ class ExamViewModelsTest {
 
             val exams = ExamsDouble()
             val schedules = SchedulesDouble()
-            val vm = ExamPaperViewModel(handle(ExamPaperViewModel.ARG_PAPER to 801L), exams, schedules)
+            val vm = ExamPaperViewModel(handle(ExamPaperViewModel.ARG_PAPER to 801L), exams, schedules, EditorDouble())
             idle()
             vm.openSchedule()
             idle()
@@ -216,7 +222,13 @@ class ExamViewModelsTest {
     fun naikTurunSendsEveryQuestionAndPassageInTheNewOrder() =
         runTest(dispatcher) {
             val exams = ExamsDouble()
-            val vm = ExamPaperViewModel(handle(ExamPaperViewModel.ARG_PAPER to 801L), exams, SchedulesDouble())
+            val vm =
+                ExamPaperViewModel(
+                    handle(ExamPaperViewModel.ARG_PAPER to 801L),
+                    exams,
+                    SchedulesDouble(),
+                    EditorDouble(),
+                )
             idle()
             // Entries: question 1, then passage 41 with questions 2 and 3.
             vm.move(0, 1)
@@ -232,7 +244,13 @@ class ExamViewModelsTest {
         runTest(dispatcher) {
             val formatted = PAPER.copy(assessment = ExamPaperInfo(801, "UH", "<p><strong>Penting</strong></p>"))
             val exams = ExamsDouble(paper = Result.success(formatted))
-            val vm = ExamPaperViewModel(handle(ExamPaperViewModel.ARG_PAPER to 801L), exams, SchedulesDouble())
+            val vm =
+                ExamPaperViewModel(
+                    handle(ExamPaperViewModel.ARG_PAPER to 801L),
+                    exams,
+                    SchedulesDouble(),
+                    EditorDouble(),
+                )
             idle()
             vm.openInfo()
             val dialog = vm.state.value.dialog as ExamPaperDialog.Info

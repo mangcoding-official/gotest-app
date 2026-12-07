@@ -24,8 +24,8 @@ import com.gotest.app.navigation.MitraExamsDestination
 import com.gotest.app.navigation.MitraSettingsDestination
 
 /**
- * Ujian of the portal (T-058 A4-4a): the papers and their schedules, a paper with its questions to read, Pratinjau,
- * the Rekap of a schedule, and one student's answers. Writing questions and passages stays on gotest.id until A4-4b.
+ * Ujian of the portal (T-058 A4-4a, A4-4b): the papers and their schedules, a paper with its questions and their
+ * editors, Pratinjau, the Rekap of a schedule, and one student's answers.
  */
 fun NavGraphBuilder.mitraExamScreens(navController: NavController) {
     composable<MitraExamsDestination> { entry ->
@@ -50,6 +50,7 @@ fun NavGraphBuilder.mitraExamScreens(navController: NavController) {
     composable<MitraExamDestination> { entry ->
         val uriHandler = LocalUriHandler.current
         val route = entry.toRoute<MitraExamDestination>()
+        val (notice, onNoticeClear) = paperNotice(entry)
         ExamPaperRoute(
             navigation =
                 ExamPaperNavigation(
@@ -66,7 +67,12 @@ fun NavGraphBuilder.mitraExamScreens(navController: NavController) {
                     },
                     onOpenWeb = { path -> uriHandler.openUri(webAddress(portalWebPath(route.code, path))) },
                     onOpenSettings = { navController.navigate(MitraSettingsDestination(route.code, route.family)) },
+                    onOpenEditor = { target ->
+                        navController.openPaperEditor(PaperPlace(route.code, route.paperId, route.family), target)
+                    },
                 ),
+            notice = notice,
+            onNoticeClear = onNoticeClear,
         )
     }
     composable<MitraExamPreviewDestination> {

@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Penyunting soal, naratif, dan kunci Ujian dan kuis Rencana Belajar (web Mitra/Exams/Edit, T-058 A4-4b). -->
+<resources>
+    <string name="editor_add_question">Tambah Soal</string>
+    <string name="editor_edit_question">Ubah Soal</string>
+    <string name="editor_add_group">Tambah Naratif</string>
+    <string name="editor_edit_group">Ubah Naratif</string>
+    <string name="editor_fix_key_title">Perbaiki Kunci Soal %1$d</string>
+    <string name="editor_save_question">Simpan Soal</string>
+    <string name="editor_save_group">Simpan Naratif</string>
+    <string name="editor_saving">Menyimpan...</string>
+    <string name="editor_edit">Ubah</string>
+    <string name="editor_delete">Hapus</string>
+    <string name="editor_formula_web">Ubah rumus di gotest.id</string>
+    <string name="editor_other_web">Ubah di gotest.id</string>
+    <string name="editor_unsupported">Isi ini memuat rumus, tabel, atau format yang hanya bisa diubah di gotest.id. Isinya tetap utuh.</string>
+    <string name="editor_open_web">Buka di gotest.id</string>
+
+    <!-- Kotak teks berformat -->
+    <string name="editor_bold">Tebal</string>
+    <string name="editor_italic">Miring</string>
+    <string name="editor_underline">Garis bawah</string>
+    <string name="editor_bullets">Daftar berpoin</string>
+    <string name="editor_numbers">Daftar bernomor</string>
+    <string name="editor_picture">Gambar</string>
+    <string name="editor_picture_insert">Sisipkan gambar</string>
+    <string name="editor_picture_n">Gambar %1$d</string>
+    <string name="editor_picture_remove">Hapus gambar</string>
+    <string name="editor_picture_upload">Unggah gambar</string>
+    <string name="editor_picture_change">Ganti gambar</string>
+    <string name="editor_picture_uploading">Mengunggah...</string>
+    <string name="editor_picture_hint">JPG, PNG, atau WebP, paling besar 2 MB.</string>
+    <string name="editor_picture_format">Format gambar harus berupa JPG, JPEG, PNG, atau WebP.</string>
+    <string name="editor_picture_size">Ukuran gambar maksimal adalah 2 MB.</string>
+    <string name="editor_picture_failed">Gambar belum berhasil diunggah. Coba lagi.</string>
+    <string name="editor_formula_hint">Rumus ditambahkan di gotest.id.</string>
+
+    <!-- Soal -->
+    <string name="editor_type">Tipe soal</string>
+    <string name="editor_group_field">Naratif</string>
+    <string name="editor_group_none">Tanpa naratif</string>
+    <string name="editor_group_n">Naratif %1$d</string>
+    <string name="editor_group_hint">Soal dalam satu naratif selalu tampil bersama naratifnya.</string>
+    <string name="editor_prompt">Pertanyaan</string>
+    <string name="editor_prompt_hint">Boleh berupa teks, gambar, atau gabungannya. Soal boleh hanya berisi gambar.</string>
+    <string name="editor_prompt_placeholder">Tuliskan pertanyaan di sini...</string>
+    <string name="editor_prompt_picture">Unggah gambar soal</string>
+    <string name="editor_options">Pilihan jawaban</string>
+    <string name="editor_options_single">2 sampai 6 pilihan. Tandai satu jawaban yang benar.</string>
+    <string name="editor_options_multiple">2 sampai 6 pilihan. Tandai minimal 2 jawaban yang benar.</string>
+    <string name="editor_option_correct">Benar</string>
+    <string name="editor_option_placeholder">Isi pilihan %1$s</string>
+    <string name="editor_option_add">+ Tambah pilihan</string>
+    <string name="editor_fixed_order">Urutan pilihan tetap</string>
+    <string name="editor_fixed_order_hint">Pilihan biasanya diacak untuk setiap %1$s. Centang bila pilihan saling merujuk, misalnya \"A dan B benar\".</string>
+    <string name="editor_statements">Pernyataan</string>
+    <string name="editor_statements_hint">1 sampai 10 pernyataan. %1$s menjawab setiap pernyataan dengan salah satu dari dua label.</string>
+    <string name="editor_label_n">Label jawaban %1$d</string>
+    <string name="editor_label_fallback">Label %1$d</string>
+    <string name="editor_labels_hint">Label bisa diganti, misalnya Ya/Tidak atau Fakta/Opini.</string>
+    <string name="editor_statement_placeholder">Tuliskan pernyataan %1$d</string>
+    <string name="editor_statement_add">+ Tambah pernyataan</string>
+    <string name="editor_left">Kolom kiri</string>
+    <string name="editor_left_hint">2 sampai 8 pernyataan. Pilih pasangannya dari kolom kanan.</string>
+    <string name="editor_pair">Pasangannya</string>
+    <string name="editor_right">Kolom kanan</string>
+    <string name="editor_right_hint">Pasangan yang bisa dipilih, sama banyak dengan kolom kiri atau lebih. Pasangan tambahan menjadi pengecoh. Urutannya diacak untuk setiap %1$s.</string>
+    <string name="editor_right_placeholder">Tuliskan pasangan %1$s</string>
+    <string name="editor_right_add">+ Tambah pasangan</string>
+    <string name="editor_accepted">Jawaban yang diterima</string>
+    <string name="editor_accepted_hint">Tulis semua jawaban yang dianggap benar, paling banyak 5.</string>
+    <string name="editor_answer_text">Teks</string>
+    <string name="editor_answer_number">Angka</string>
+    <string name="editor_answer_text_hint">Jawaban teks paling banyak 50 karakter.</string>
+    <string name="editor_answer_number_hint">Jawaban angka paling banyak 20 karakter, boleh dengan koma.</string>
+    <string name="editor_accepted_n">Jawaban yang diterima %1$d</string>
+    <string name="editor_accepted_add">+ Tambah jawaban lain</string>
+    <string name="editor_scoring">Penilaian</string>
+    <string name="editor_points">Poin soal</string>
+    <string name="editor_points_hint">Kosongkan bila soal ini bernilai 1 poin.</string>
+    <string name="editor_scoring_mode">Cara menilai</string>
+    <string name="editor_scoring_all">Semua harus benar</string>
+    <string name="editor_scoring_all_hint">Poin penuh hanya bila semua bagian benar. Selain itu poinnya 0.</string>
+    <string name="editor_scoring_partial">Dihitung per bagian</string>
+    <string name="editor_scoring_partial_multiple">Poin sebanding dengan pilihan benar yang dipilih dikurangi pilihan salah yang dipilih, paling kecil 0.</string>
+    <string name="editor_scoring_partial_tf">Poin sebanding dengan jumlah pernyataan yang dijawab benar.</string>
+    <string name="editor_scoring_partial_matching">Poin sebanding dengan jumlah pasangan yang benar.</string>
+    <string name="editor_explanation">Pembahasan (boleh dikosongkan)</string>
+    <string name="editor_explanation_hint">Tampil setelah kuis dikumpulkan, bersama kunci jawaban.</string>
+    <string name="editor_explanation_placeholder">Tuliskan pembahasan singkat...</string>
+
+    <!-- Naratif -->
+    <string name="editor_group_title">Judul naratif (boleh dikosongkan)</string>
+    <string name="editor_group_title_placeholder">Contoh: Teks 1</string>
+    <string name="editor_passage">Isi naratif</string>
+    <string name="editor_passage_placeholder">Tulis atau tempel teks bacaan di sini...</string>
+    <string name="editor_passage_picture">Unggah gambar naratif</string>
+
+    <!-- Perbaiki kunci -->
+    <string name="editor_key_short">Ubah jawaban yang diterima. Isi soal dan pilihannya tetap.</string>
+    <string name="editor_key_multiple">Tandai semua jawaban yang benar. Isi soal dan pilihannya tetap.</string>
+    <string name="editor_key_other">Tandai jawaban yang benar. Isi soal dan pilihannya tetap.</string>
+    <string name="editor_key_accepted_hint">Paling banyak 5. %1$s</string>
+    <string name="editor_key_note">Catatan perbaikan (boleh dikosongkan)</string>
+    <string name="editor_key_note_placeholder">Contoh: kunci salah ketik</string>
+    <string name="editor_key_save">Simpan Kunci</string>
+    <string name="editor_key_confirm_title">Simpan kunci baru soal %1$d?</string>
+    <string name="editor_key_confirm_exam">Nilai semua %1$s yang sudah mengumpulkan naskah ini, di semua jadwal, dihitung ulang dengan kunci baru. Poin yang sudah dikoreksi manual tidak berubah.</string>
+    <string name="editor_key_confirm_quiz">Nilai semua %1$s yang sudah mengumpulkan kuis ini dihitung ulang dengan kunci baru.</string>
+    <string name="editor_key_saved">Kunci soal %1$d diperbarui dan nilai %2$s sudah dihitung ulang.</string>
+
+    <!-- Daftar soal -->
+    <string name="editor_delete_question_title">Hapus soal ini?</string>
+    <string name="editor_delete_question_exam">Soal ini dihapus dari naskah dan tidak bisa dikembalikan.</string>
+    <string name="editor_delete_question_quiz">Soal ini dihapus dari kuis dan tidak bisa dikembalikan.</string>
+    <string name="editor_delete_question_confirm">Hapus Soal</string>
+    <string name="editor_delete_group_title">Hapus naratif ini?</string>
+    <string name="editor_delete_group_text">Naratif ini dihapus. Soal di dalamnya tetap ada sebagai soal tanpa naratif.</string>
+    <string name="editor_delete_group_confirm">Hapus Naratif</string>
+    <string name="editor_group_add_question">+ Tambah soal untuk naratif ini</string>
+    <string name="editor_group_empty">Belum ada soal untuk naratif ini.</string>
+    <string name="editor_quiz_empty_text">Tambah soal pilihan ganda, Benar-Salah, mencocokkan, atau isian singkat. Soal yang memakai teks bacaan yang sama bisa dikelompokkan lewat Tambah Naratif. %1$s bisa mengerjakan kuis ini setelah ada soalnya.</string>
+</resources>

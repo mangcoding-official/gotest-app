@@ -8,6 +8,7 @@ import com.gotest.app.feature.mitra.domain.ExamInstructions
 import com.gotest.app.feature.mitra.domain.ExamPaperBody
 import com.gotest.app.feature.mitra.domain.ExamScheduleDraft
 import com.gotest.app.feature.mitra.domain.ExamScheduling
+import com.gotest.app.feature.mitra.domain.MitraExamEditorRepository
 import com.gotest.app.feature.mitra.domain.MitraExamSchedulesRepository
 import com.gotest.app.feature.mitra.domain.MitraExamsRepository
 import com.gotest.app.feature.mitra.domain.QuizPreviewPage
@@ -31,6 +32,11 @@ sealed interface ExamPaperDialog {
         val scheduling: ExamScheduling,
     ) : ExamPaperDialog
 
+    /** Hapus of a question or a passage, asked first. */
+    data class Remove(
+        val removal: PaperRemoval,
+    ) : ExamPaperDialog
+
     /** "Jadwal dibuat: … sampai …" with Lihat di daftar Ujian; the times as typed (`Y-m-d H:i`, WIB). */
     data class Scheduled(
         val opensAt: String,
@@ -39,9 +45,9 @@ sealed interface ExamPaperDialog {
 }
 
 /**
- * One Ujian paper without its question editor (web Mitra/Exams/Edit, T-058 A4-4a): its title and instructions, the
- * questions and passages to read with their key, their order, Salin Naskah, and Jadwalkan. Writing questions and
- * passages, images, and Perbaiki kunci open the web editor until A4-4b.
+ * One Ujian paper (web Mitra/Exams/Edit, T-058 A4-4a and A4-4b): its title and instructions, the questions and
+ * passages with their key, their order, Hapus, Salin Naskah, and Jadwalkan. Writing a question or passage and
+ * Perbaiki kunci open their own editors; one with a formula or other formatting opens the web editor.
  */
 @HiltViewModel
 class ExamPaperViewModel
@@ -50,6 +56,7 @@ class ExamPaperViewModel
         savedStateHandle: SavedStateHandle,
         private val exams: MitraExamsRepository,
         private val schedules: MitraExamSchedulesRepository,
+        private val parts: MitraExamEditorRepository,
     ) : PortalPageViewModel<ExamEditorPage, ExamPaperDialog>() {
         val code: String = checkNotNull(savedStateHandle[ARG_CODE])
         val family: Boolean = savedStateHandle[ARG_FAMILY] ?: false
@@ -161,8 +168,16 @@ class ExamPaperViewModel
             write(call = { exams.reorder(code, paperId, body) })
         }
 
-        /** A part written on gotest.id: Tambah Soal, Ubah, Tambah Naratif, Perbaiki kunci. */
+        /** A question or passage with a formula or other formatting, changed on gotest.id. */
         fun openWeb() = emit(PortalEffect.OpenWeb(webPath))
+
+        /** Hapus: "Hapus soal ini?" or "Hapus naratif ini?". */
+        fun ask(removal: PaperRemoval) = open(ExamPaperDialog.Remove(removal))
+
+        fun remove() {
+            val removal = (state.value.dialog as? ExamPaperDialog.Remove)?.removal ?: return
+            write(call = { removeFrom(parts, code, paperId, removal) })
+        }
 
         companion object {
             const val ARG_CODE = "code"

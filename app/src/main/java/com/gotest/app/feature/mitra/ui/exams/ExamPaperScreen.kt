@@ -42,7 +42,10 @@ import com.gotest.app.feature.ruang.domain.MitraRef
 import com.gotest.app.feature.ruang.ui.components.NoticeBox
 import com.gotest.app.feature.ruang.ui.components.NoticeTone
 
-/** Where a paper leads: its Pratinjau, a copy, the Ujian list, the web editor, and Pengaturan for Ajukan paket. */
+/**
+ * Where a paper leads: its Pratinjau, a copy, the Ujian list, an editor of its questions, the web editor, and
+ * Pengaturan for Ajukan paket.
+ */
 data class ExamPaperNavigation(
     val onBack: () -> Unit,
     val onOpenPreview: () -> Unit,
@@ -50,6 +53,7 @@ data class ExamPaperNavigation(
     val onOpenList: () -> Unit,
     val onOpenWeb: (path: String) -> Unit,
     val onOpenSettings: () -> Unit,
+    val onOpenEditor: (PaperEditorTarget) -> Unit = {},
 )
 
 /** Everything a paper's page does. */
@@ -63,10 +67,10 @@ data class ExamPaperActions(
     val onInfo: () -> Unit = {},
     val onEditInfo: (PaperDraft) -> Unit = {},
     val onSaveInfo: () -> Unit = {},
-    val onMove: (entry: Int, delta: Int) -> Unit = { _, _ -> },
-    val onMoveInGroup: (entry: Int, question: Int, delta: Int) -> Unit = { _, _, _ -> },
-    /** The web editor of this paper. */
-    val onWrite: () -> Unit = {},
+    /** The questions and passages: the editors, Naik and Turun, Hapus, Perbaiki kunci. */
+    val list: PaperListActions = PaperListActions(),
+    /** Hapus confirmed. */
+    val onRemove: () -> Unit = {},
     val onOpenList: () -> Unit = {},
     val onOpenSettings: () -> Unit = {},
     val onDismiss: () -> Unit = {},
@@ -77,16 +81,19 @@ fun ExamPaperRoute(
     navigation: ExamPaperNavigation,
     modifier: Modifier = Modifier,
     viewModel: ExamPaperViewModel = hiltViewModel(),
+    notice: String? = null,
+    onNoticeClear: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
+    NoticeEffect(notice, snackbar, onNoticeClear)
     PortalEffectsHandler(
         viewModel.effects,
         snackbar,
         onOpenWeb = navigation.onOpenWeb,
         onOpenItem = navigation.onOpenPaper,
     )
-    // Back from the web editor: the questions written there.
+    // Back from an editor or the web editor: the questions written there.
     LifecycleResumeEffect(viewModel) {
         viewModel.refresh()
         onPauseOrDispose { }
@@ -106,9 +113,15 @@ fun ExamPaperRoute(
                 onInfo = viewModel::openInfo,
                 onEditInfo = viewModel::editInfo,
                 onSaveInfo = viewModel::saveInfo,
-                onMove = viewModel::move,
-                onMoveInGroup = viewModel::moveInGroup,
-                onWrite = viewModel::openWeb,
+                list =
+                    PaperListWiring(
+                        onOpenEditor = navigation.onOpenEditor,
+                        onAsk = viewModel::ask,
+                        onOpenWeb = viewModel::openWeb,
+                        onMove = viewModel::move,
+                        onMoveInGroup = viewModel::moveInGroup,
+                    ).actions(),
+                onRemove = viewModel::remove,
                 onOpenList = {
                     viewModel.open(null)
                     navigation.onOpenList()
@@ -148,7 +161,11 @@ fun ExamPaperScreen(
             NoticeBox(text = stringResource(R.string.exam_paper_locked, words.student), tone = NoticeTone.Warning)
         }
         PaperInfo(paper.assessment, actions)
-        PaperQuestions(paper, actions)
+        PaperQuestions(
+            content = PaperContent(paper.groups, paper.questions, paper.locked, true, MAX_QUESTIONS, quiz = false),
+            words = words,
+            actions = actions.list,
+        )
     }
     if (page != null) PaperDialogs(state, words, manager, actions)
 }
@@ -251,6 +268,10 @@ private fun PaperDialogs(
                 onChange = actions.onEditSchedule,
                 form = form.copy(onSubmit = actions.onSubmitSchedule),
             )
+        }
+
+        is ExamPaperDialog.Remove -> {
+            RemoveConfirm(dialog.removal, quiz = false, onConfirm = actions.onRemove, onDismiss = actions.onDismiss)
         }
 
         is ExamPaperDialog.Scheduled -> {

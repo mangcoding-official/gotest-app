@@ -427,6 +427,42 @@ import kotlinx.serialization.Serializable
     val manager: Boolean = true,
 )
 
+/**
+ * Tambah Soal ([questionId] 0, in the passage [groupId] when not 0) or Ubah Soal of the paper [paperId] (web
+ * ExamQuestionForm, T-058 A4-4b). A quiz's paper names its plan and task ([planId], [taskId]) so the editor reads it
+ * from the quiz page; an Ujian paper leaves them 0.
+ */
+@Serializable data class MitraPaperQuestionDestination(
+    val code: String,
+    val paperId: Long,
+    val family: Boolean = false,
+    val questionId: Long = 0,
+    val groupId: Long = 0,
+    val planId: Long = 0,
+    val taskId: Long = 0,
+)
+
+/** Tambah Naratif ([groupId] 0) or Ubah Naratif of a paper or quiz (web ExamGroupForm). */
+@Serializable data class MitraPaperGroupDestination(
+    val code: String,
+    val paperId: Long,
+    val family: Boolean = false,
+    val groupId: Long = 0,
+    val planId: Long = 0,
+    val taskId: Long = 0,
+)
+
+/** Perbaiki kunci of soal [number] of a worked paper or quiz (web ExamKeyForm). */
+@Serializable data class MitraPaperKeyDestination(
+    val code: String,
+    val paperId: Long,
+    val questionId: Long,
+    val number: Int,
+    val family: Boolean = false,
+    val planId: Long = 0,
+    val taskId: Long = 0,
+)
+
 /** Pratinjau of an Ujian paper (web Mitra/Exams/Preview). */
 @Serializable data class MitraExamPreviewDestination(
     val code: String,
