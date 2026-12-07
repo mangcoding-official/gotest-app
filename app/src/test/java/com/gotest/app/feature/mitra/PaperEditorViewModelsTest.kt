@@ -21,6 +21,7 @@ import com.gotest.app.feature.mitra.domain.withField
 import com.gotest.app.feature.mitra.ui.exams.EditorConfirm
 import com.gotest.app.feature.mitra.ui.exams.ExamPaperDialog
 import com.gotest.app.feature.mitra.ui.exams.ExamPaperViewModel
+import com.gotest.app.feature.mitra.ui.exams.GroupEditorViewModel
 import com.gotest.app.feature.mitra.ui.exams.ImageError
 import com.gotest.app.feature.mitra.ui.exams.ImageTarget
 import com.gotest.app.feature.mitra.ui.exams.KeyEditorViewModel
@@ -44,6 +45,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -168,6 +170,80 @@ class PaperEditorViewModelsTest {
             assertEquals(ImageError.Format, gif.editor.value.imageError)
             assertEquals(1, editor.uploads.size)
         }
+
+    @Test
+    fun nothingIsSavedWhileAPictureIsStillUploading() =
+        runTest(dispatcher) {
+            val editor = EditorDouble()
+            val vm =
+                questionEditor(
+                    PaperExamsDouble(Result.success(PAGE)),
+                    editor,
+                    PaperPartViewModel.ARG_QUESTION to 1L,
+                )
+            idle()
+            vm.upload("content://foto", ImageTarget.Inline("prompt", 0))
+            vm.submit()
+            idle()
+            assertEquals(emptyList<Pair<String, JsonObject?>>(), editor.sent)
+            assertNull(vm.editor.value.uploading)
+            // Once it is in, the save carries it.
+            vm.submit()
+            idle()
+            val prompt =
+                editor.sent
+                    .single()
+                    .second
+                    ?.get("prompt")
+                    ?.jsonPrimitive
+                    ?.content
+            assertEquals("<p><img src=\"/storage/ujian/1/x.png\">Peluang?</p>", prompt)
+        }
+
+    @Test
+    fun aQuestionOrPassageNoLongerOnThePaperSaysItIsGone() =
+        runTest(dispatcher) {
+            val exams = PaperExamsDouble(Result.success(PAGE))
+            val question = questionEditor(exams, EditorDouble(), PaperPartViewModel.ARG_QUESTION to 99L)
+            val group =
+                GroupEditorViewModel(
+                    handle(PaperPartViewModel.ARG_GROUP to 77L),
+                    exams,
+                    QuizTasks(),
+                    EditorDouble(),
+                    Pictures("x.png"),
+                )
+            val key =
+                KeyEditorViewModel(
+                    handle(PaperPartViewModel.ARG_QUESTION to 99L),
+                    exams,
+                    QuizTasks(),
+                    EditorDouble(),
+                    Pictures("x.png"),
+                )
+            idle()
+            listOf(question.editor.value, group.editor.value, key.editor.value).forEach { state ->
+                assertTrue(state.missing)
+                assertFalse(state.unsupported)
+                assertNull(state.draft)
+            }
+            val formula = questionEditor(exams, EditorDouble(), PaperPartViewModel.ARG_QUESTION to 2L)
+            idle()
+            assertTrue(formula.editor.value.unsupported)
+            assertFalse(formula.editor.value.missing)
+        }
+
+    @Test
+    fun wherePictureGoesIsKeptAsTextWhileThePickerIsOpen() {
+        listOf(
+            ImageTarget.Inline("options.a", 12),
+            ImageTarget.Inline("prompt", 0),
+            ImageTarget.Question,
+            ImageTarget.Option("c"),
+            ImageTarget.Passage,
+        ).forEach { target -> assertEquals(target, ImageTarget.restore(ImageTarget.save(target))) }
+        assertNull(ImageTarget.restore("lain"))
+    }
 
     @Test
     fun aQuizIsWrittenThroughItsOwnPaperWithItsPembahasan() =

@@ -14,8 +14,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
@@ -116,7 +117,10 @@ fun Map<String, String>.under(vararg prefixes: String): List<String> =
 fun Map<String, String>.elsewhere(fields: List<String>): List<String> =
     filterKeys { key -> fields.none { key == it || key.startsWith("$it.") } }.values.distinct()
 
-/** Batal and the save button at the end of an editor, with what belongs to no field above them. */
+/**
+ * Batal and the save button at the end of an editor, with what belongs to no field above them. The save button waits
+ * while a picture is [uploading], so the question is never saved without it.
+ */
 @Composable
 fun EditorButtons(
     submitText: String,
@@ -125,6 +129,7 @@ fun EditorButtons(
     actions: EditorButtonActions,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    uploading: Boolean = false,
 ) {
     Column(
         modifier = modifier,
@@ -145,7 +150,7 @@ fun EditorButtons(
                 onClick = actions.onSubmit,
                 modifier = Modifier.weight(1f),
                 size = GotestButtonSize.Medium,
-                enabled = !state.busy && enabled,
+                enabled = !state.busy && !uploading && enabled,
             )
         }
     }
@@ -156,12 +161,21 @@ data class EditorButtonActions(
     val onSubmit: () -> Unit,
 )
 
-/** Something the phone does not write: the notice and Buka di gotest.id, nothing else (API-K11 = B). */
+/**
+ * Why there is no form: something the phone does not write, with Buka di gotest.id and nothing else (API-K11 = B), or
+ * a question or passage no longer on the paper. Nothing while the form shows or loads.
+ */
 @Composable
-fun UnsupportedNotice(
+fun EditorNotice(
+    editor: EditorState<*>,
     onOpenWeb: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    if (editor.missing) {
+        NoticeBox(text = stringResource(R.string.editor_missing), tone = NoticeTone.Info, modifier = modifier)
+        return
+    }
+    if (!editor.unsupported) return
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(GotestTheme.spacing.sm),
@@ -199,10 +213,13 @@ fun ImageErrorEffect(
     }
 }
 
-/** The photo picker for one picture; [onPick] gets where it was asked for and the picked file. */
+/**
+ * The photo picker for one picture; [onPick] gets where it was asked for and the picked file. Where it was asked for is
+ * kept with the screen's saved state, so a picture picked after the screen was made again still goes in its place.
+ */
 @Composable
 fun rememberImagePicker(onPick: (ImageTarget, String) -> Unit): (ImageTarget) -> Unit {
-    var target by remember { mutableStateOf<ImageTarget?>(null) }
+    var target by rememberSaveable(stateSaver = TARGET_SAVER) { mutableStateOf<ImageTarget?>(null) }
     val launcher =
         rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
             val asked = target
@@ -216,3 +233,9 @@ fun rememberImagePicker(onPick: (ImageTarget, String) -> Unit): (ImageTarget) ->
 }
 
 private const val IMAGE_HEIGHT = 200
+
+private val TARGET_SAVER =
+    Saver<ImageTarget?, String>(
+        save = { target -> target?.let { ImageTarget.save(it) } },
+        restore = { saved -> ImageTarget.restore(saved) },
+    )

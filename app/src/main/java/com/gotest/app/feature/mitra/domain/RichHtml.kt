@@ -21,6 +21,14 @@ enum class RichSupport {
  */
 object RichHtml {
     private val FORMULA = Regex("""data-type\s*=\s*["'](inline|block)-math["']|data-latex""", RegexOption.IGNORE_CASE)
+
+    /**
+     * A formula still written as text, which the web's editor turns into a formula when it opens the field
+     * (`migrateMathStrings`: `$...$` not around a number alone, so `$$...$$` too), or `\(...\)` and `\[...\]`. Read
+     * within one run of text between tags, as the web reads one text node.
+     */
+    private val TEXT_FORMULA =
+        Regex("""\$(?!\d+\$)[^<>]+?\$(?!\d)|\\\([^<>]+?\\\)|\\\[[^<>]+?\\]""")
     private val SOURCE = Regex("""\ssrc\s*=\s*("([^"]*)"|'([^']*)')""", RegexOption.IGNORE_CASE)
     private val MARK_TAGS =
         mapOf(
@@ -35,7 +43,7 @@ object RichHtml {
     fun support(html: String?): RichSupport =
         when {
             html.isNullOrBlank() -> RichSupport.Editable
-            FORMULA.containsMatchIn(html) -> RichSupport.Formula
+            hasFormula(html) -> RichSupport.Formula
             parse(html) == null -> RichSupport.Other
             else -> RichSupport.Editable
         }
@@ -43,13 +51,19 @@ object RichHtml {
     /** [html] as a [RichDoc], or null when it holds anything a [RichDoc] cannot keep. */
     fun parse(html: String?): RichDoc? {
         val source = html.orEmpty()
-        val nodes = if (IMAGE_CHAR in source) null else HtmlTree.parse(source)
+        val nodes = if (IMAGE_CHAR in source || hasFormula(source)) null else HtmlTree.parse(source)
         return when {
             source.isBlank() -> RichDoc()
             nodes == null -> null
             else -> DocBuilder().takeIf { it.blocks(nodes) }?.build()
         }
     }
+
+    /** A formula, as a node or as text; text is also read with its references decoded (`&#36;` is `$`). */
+    private fun hasFormula(html: String): Boolean =
+        FORMULA.containsMatchIn(html) ||
+            TEXT_FORMULA.containsMatchIn(html) ||
+            HtmlEntities.decode(html)?.let { TEXT_FORMULA.containsMatchIn(it) } == true
 
     /** The address in a picture's tag. */
     fun source(tag: String): String? =
@@ -181,6 +195,8 @@ private class DocBuilder {
     /** The top of the field: paragraphs, lists, and loose inline content, which counts as a paragraph. */
     fun blocks(nodes: List<HtmlNode>): Boolean {
         var loose = false
+        // The list just before, with only spaces between: a second list of its kind would be written into it.
+        var lastList: String? = null
         return nodes.all { node ->
             val block = node as? HtmlNode.Element
             when {
@@ -190,18 +206,22 @@ private class DocBuilder {
 
                 block != null && block.name == "p" -> {
                     loose = false
+                    lastList = null
                     startLine(LineKind.Paragraph)
                     block.attributes.isEmpty() && block.children.all { inline(it, 0) }
                 }
 
                 block != null && (block.name == "ul" || block.name == "ol") -> {
                     loose = false
-                    list(block)
+                    val follows = block.name == lastList
+                    lastList = block.name
+                    !follows && list(block)
                 }
 
                 else -> {
                     if (!loose) startLine(LineKind.Paragraph)
                     loose = true
+                    lastList = null
                     inline(node, 0)
                 }
             }
@@ -209,7 +229,7 @@ private class DocBuilder {
     }
 
     private fun list(node: HtmlNode.Element): Boolean {
-        if (node.attributes.isNotEmpty()) return false
+        if (node.attributes.isNotEmpty() || node.children.none { it is HtmlNode.Element }) return false
         val kind = if (node.name == "ul") LineKind.Bullet else LineKind.Numbered
         return node.children.all { child ->
             when {
@@ -220,20 +240,28 @@ private class DocBuilder {
         }
     }
 
-    /** A list item: inline content, or paragraphs, the second and later as line breaks of the item. */
+    /**
+     * A list item: one paragraph, or inline content with no paragraph. Two paragraphs, or a paragraph with anything
+     * beside it, would be written back as one paragraph, so such an item is not read.
+     */
     private fun item(
         node: HtmlNode.Element,
         kind: LineKind,
     ): Boolean {
+        val content = node.children.filterNot { it is HtmlNode.Text && it.value.isBlank() }
+        val paragraph = content.singleOrNull() as? HtmlNode.Element
         startLine(kind)
-        var paragraphs = 0
-        return node.children.all { child ->
-            if (child is HtmlNode.Element && child.name == "p") {
-                if (paragraphs > 0) startLine(LineKind.Break)
-                paragraphs++
-                child.attributes.isEmpty() && child.children.all { inline(it, 0) }
-            } else {
-                inline(child, 0)
+        return when {
+            paragraph != null && paragraph.name == "p" -> {
+                paragraph.attributes.isEmpty() && paragraph.children.all { inline(it, 0) }
+            }
+
+            content.any { it is HtmlNode.Element && it.name == "p" } -> {
+                false
+            }
+
+            else -> {
+                node.children.all { inline(it, 0) }
             }
         }
     }

@@ -119,7 +119,7 @@ fun QuestionEditorScreen(
         subtitle = state.page?.title,
     ) { source ->
         val draft = editor.draft
-        if (editor.unsupported) UnsupportedNotice(actions.onOpenWeb)
+        EditorNotice(editor, actions.onOpenWeb)
         if (draft != null) {
             val form = QuestionForm(draft, state.errors, editor.uploading, words, actions.onChange, actions.onPick)
             TypeSection(form, source, isNew)
@@ -138,6 +138,7 @@ fun QuestionEditorScreen(
                 submitText = stringResource(if (isNew) R.string.editor_add_question else R.string.editor_save_question),
                 state = state,
                 errors = state.errors.elsewhere(FORM_FIELDS),
+                uploading = editor.uploading != null,
                 actions = EditorButtonActions(actions.frame.onBack, actions.onSubmit),
             )
         }

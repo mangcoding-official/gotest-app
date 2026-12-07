@@ -48,6 +48,8 @@ class QuestionEditorViewModel
                 source.questions.firstOrNull { it.id == questionId }?.let { QuestionDraft.of(it, source.quiz) }
             }
 
+        override fun exists(source: PaperSource): Boolean = isNew || source.questions.any { it.id == questionId }
+
         /** Tambah Soal or Simpan Soal. */
         fun submit() {
             val draft = draft ?: return
@@ -113,6 +115,8 @@ class GroupEditorViewModel
         override fun draftOf(source: PaperSource): GroupDraft? =
             if (isNew) GroupDraft() else source.groups.firstOrNull { it.id == groupId }?.let { GroupDraft.of(it) }
 
+        override fun exists(source: PaperSource): Boolean = isNew || source.groups.any { it.id == groupId }
+
         /** Tambah Naratif or Simpan Naratif. */
         fun submit() {
             val draft = draft ?: return
@@ -156,6 +160,8 @@ class KeyEditorViewModel
 
         override fun draftOf(source: PaperSource): KeyDraft? =
             source.questions.firstOrNull { it.id == questionId }?.let { KeyDraft.of(it, number) }
+
+        override fun exists(source: PaperSource): Boolean = source.questions.any { it.id == questionId }
 
         /** Simpan Kunci: the confirmation, once the key changed. */
         fun ask() {

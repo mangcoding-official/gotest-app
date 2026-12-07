@@ -14,6 +14,7 @@
     <string name="editor_formula_web">Ubah rumus di gotest.id</string>
     <string name="editor_other_web">Ubah di gotest.id</string>
     <string name="editor_unsupported">Isi ini memuat rumus, tabel, atau format yang hanya bisa diubah di gotest.id. Isinya tetap utuh.</string>
+    <string name="editor_missing">Data tidak ditemukan.</string>
     <string name="editor_open_web">Buka di gotest.id</string>
 
     <!-- Kotak teks berformat -->

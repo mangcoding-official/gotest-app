@@ -89,7 +89,7 @@ fun GroupEditorScreen(
         subtitle = state.page?.title,
     ) {
         val draft = editor.draft
-        if (editor.unsupported) UnsupportedNotice(actions.onOpenWeb)
+        EditorNotice(editor, actions.onOpenWeb)
         if (draft != null) {
             EditorSection(title = stringResource(R.string.editor_passage)) {
                 GotestTextField(
@@ -128,6 +128,7 @@ fun GroupEditorScreen(
                 submitText = stringResource(if (isNew) R.string.editor_add_group else R.string.editor_save_group),
                 state = state,
                 errors = state.errors.elsewhere(listOf("title", "passage", "mediaPath")),
+                uploading = editor.uploading != null,
                 actions = EditorButtonActions(actions.frame.onBack, actions.onSubmit),
             )
         }
@@ -190,7 +191,7 @@ fun KeyEditorScreen(
         subtitle = state.page?.title,
     ) {
         val draft = editor.draft
-        if (editor.unsupported) UnsupportedNotice(actions.onOpenWeb)
+        EditorNotice(editor, actions.onOpenWeb)
         if (draft != null) KeyForm(draft, state, actions)
     }
     val draft = editor.draft

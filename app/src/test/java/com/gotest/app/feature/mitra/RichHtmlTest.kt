@@ -60,6 +60,46 @@ class RichHtmlTest {
     }
 
     @Test
+    fun aFormulaStillWrittenAsTextIsLeftToTheWebEditor() {
+        listOf(
+            "<p>Nilai \$x^2\$ adalah</p>",
+            "<p>\$\$\\frac{1}{2}\$\$</p>",
+            "<p>Jika \\(a+b\\) maka</p>",
+            "<p>\\[a^2+b^2=c^2\\]</p>",
+            "<ul><li><p><strong>\$a &lt; b\$</strong></p></li></ul>",
+            "<p>&#36;x&#36;</p>",
+        ).forEach { html ->
+            assertEquals(html, RichSupport.Formula, RichHtml.support(html))
+            assertNull(html, RichHtml.parse(html))
+            assertNull(html, RichField.of(html))
+        }
+        // Dollars around a number alone or split by tags are money, as the web reads them.
+        val money = listOf("<p>Harga \$100\$ saja</p>", "<p>\$5</p><p>dan \$6</p>", "<p>\$<strong>x</strong>\$</p>")
+        money.forEach { html -> assertEquals(html, RichSupport.Editable, RichHtml.support(html)) }
+    }
+
+    @Test
+    fun aListTheWriterWouldReshapeIsNeverRead() {
+        listOf(
+            "<ul><li><p>Langkah 1</p><p>Keterangan</p></li></ul>",
+            "<ol><li><p>a</p></li></ol><ol><li><p>b</p></li></ol>",
+            "<ol><li><p>a</p></li></ol>\n<ol><li><p>b</p></li></ol>",
+            "<ul><li><p>a</p>lanjut</li></ul>",
+            "<ul><li>awal<p>a</p></li></ul>",
+            "<ol></ol>",
+        ).forEach { html ->
+            assertEquals(html, RichSupport.Other, RichHtml.support(html))
+            assertNull(html, RichHtml.parse(html))
+        }
+        // Lists apart or of two kinds are written back exactly as they came.
+        listOf(
+            "<ol><li><p>a</p></li></ol><p></p><ol><li><p>b</p></li></ol>",
+            "<ol><li><p>a</p></li></ol><ul><li><p>b</p></li></ul>",
+            "<ul><li><p>Langkah 1<br>Keterangan</p></li></ul>",
+        ).forEach { html -> assertEquals(html, RichHtml.write(parsed(html))) }
+    }
+
+    @Test
     fun aFieldNotChangedIsSentBackAsTheServerSentIt() {
         val original = "<b>x</b>"
         val field = checkNotNull(RichField.of(original))

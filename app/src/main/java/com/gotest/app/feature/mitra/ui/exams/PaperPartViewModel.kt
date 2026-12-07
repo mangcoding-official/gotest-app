@@ -52,6 +52,29 @@ sealed interface ImageTarget {
 
     /** The passage's own picture. */
     data object Passage : ImageTarget
+
+    companion object {
+        /** [target] as text kept across a recreated screen while the photo picker is open. */
+        fun save(target: ImageTarget): String =
+            when (target) {
+                is Inline -> "inline:${target.at}:${target.field}"
+                Question -> "question"
+                is Option -> "option:${target.id}"
+                Passage -> "passage"
+            }
+
+        /** The target [save] wrote, or null for anything else. */
+        fun restore(saved: String): ImageTarget? {
+            val rest = saved.substringAfter(':', "")
+            return when (saved.substringBefore(':')) {
+                "inline" -> rest.substringBefore(':').toIntOrNull()?.let { Inline(rest.substringAfter(':', ""), it) }
+                "question" -> Question
+                "option" -> Option(rest)
+                "passage" -> Passage
+                else -> null
+            }
+        }
+    }
 }
 
 /** Why a picture was not added (web ExamImageField). */
@@ -68,11 +91,15 @@ sealed interface ImageError {
     ) : ImageError
 }
 
-/** The form as typed: [draft] null while loading or when [unsupported] (changed on gotest.id only). */
+/**
+ * The form as typed: [draft] null while loading, when [unsupported] (changed on gotest.id only), or when [missing]
+ * (the question or passage is no longer on the paper).
+ */
 @Immutable
 data class EditorState<D : Any>(
     val draft: D? = null,
     val unsupported: Boolean = false,
+    val missing: Boolean = false,
     val uploading: ImageTarget? = null,
     val imageError: ImageError? = null,
 )
@@ -112,6 +139,9 @@ abstract class PaperPartViewModel<D : Any>(
     /** The form for [source], or null when what it changes cannot be written on a phone (or is gone). */
     protected abstract fun draftOf(source: PaperSource): D?
 
+    /** Whether what the editor changes is still in [source]; a new question or passage always is. */
+    protected open fun exists(source: PaperSource): Boolean = true
+
     /** [draft] with an uploaded picture in [target]. */
     protected open fun place(
         draft: D,
@@ -122,9 +152,10 @@ abstract class PaperPartViewModel<D : Any>(
     override suspend fun fetch(): Result<PaperSource> =
         (if (taskId > 0) quizSource() else paperSource()).onSuccess { source ->
             val now = editing.value
-            if (now.draft == null && !now.unsupported) {
+            if (now.draft == null && !now.unsupported && !now.missing) {
                 val start = draftOf(source)
-                editing.update { it.copy(draft = start, unsupported = start == null) }
+                val gone = start == null && !exists(source)
+                editing.update { it.copy(draft = start, unsupported = start == null && !gone, missing = gone) }
             }
         }
 
@@ -201,9 +232,10 @@ abstract class PaperPartViewModel<D : Any>(
     /**
      * Sends a save. Saved: the editor closes. 422: every message under its field (`content.options.0.text`), or above
      * the buttons when it names none. Any other refusal is the server's sentence; offline keeps the form as typed.
+     * Nothing is sent while a picture is still uploading, so it is never saved without it.
      */
     protected fun save(call: suspend () -> Result<PortalReply>) {
-        if (state.value.busy) return
+        if (state.value.busy || editing.value.uploading != null) return
         updateState { it.copy(busy = true, errors = emptyMap()) }
         viewModelScope.launch {
             call()
