@@ -2,12 +2,18 @@ package com.gotest.app.feature.mitra.data.di
 
 import com.gotest.app.BuildConfig
 import com.gotest.app.feature.mitra.data.ApiMitraDiscoverRepository
+import com.gotest.app.feature.mitra.data.ApiMitraExamSchedulesRepository
+import com.gotest.app.feature.mitra.data.ApiMitraExamsRepository
 import com.gotest.app.feature.mitra.data.ApiMitraPracticeRepository
 import com.gotest.app.feature.mitra.data.ApiMitraSessionsRepository
 import com.gotest.app.feature.mitra.data.FakeMitraDiscoverRepository
+import com.gotest.app.feature.mitra.data.FakeMitraExamSchedulesRepository
+import com.gotest.app.feature.mitra.data.FakeMitraExamsRepository
 import com.gotest.app.feature.mitra.data.FakeMitraPracticeRepository
 import com.gotest.app.feature.mitra.data.FakeMitraSessionsRepository
 import com.gotest.app.feature.mitra.domain.MitraDiscoverRepository
+import com.gotest.app.feature.mitra.domain.MitraExamSchedulesRepository
+import com.gotest.app.feature.mitra.domain.MitraExamsRepository
 import com.gotest.app.feature.mitra.domain.MitraPracticeRepository
 import com.gotest.app.feature.mitra.domain.MitraSessionsRepository
 import dagger.Module
@@ -17,7 +23,7 @@ import dagger.hilt.components.SingletonComponent
 import javax.inject.Provider
 
 /**
- * Try Out sekolah, Latihan sekolah, and Temukan Soal in debug builds: the fakes in src/debug, or the API with
+ * Try Out sekolah, Latihan sekolah, Temukan Soal, and Ujian in debug builds: the fakes in src/debug, or the API with
  * `gotest.useApi=true`. Release builds bind the API in src/release.
  */
 @Module
@@ -40,4 +46,16 @@ object MitraContentDataModule {
         fake: Provider<FakeMitraDiscoverRepository>,
         api: Provider<ApiMitraDiscoverRepository>,
     ): MitraDiscoverRepository = if (BuildConfig.USE_API) api.get() else fake.get()
+
+    @Provides
+    fun provideMitraExamsRepository(
+        fake: Provider<FakeMitraExamsRepository>,
+        api: Provider<ApiMitraExamsRepository>,
+    ): MitraExamsRepository = if (BuildConfig.USE_API) api.get() else fake.get()
+
+    @Provides
+    fun provideMitraExamSchedulesRepository(
+        fake: Provider<FakeMitraExamSchedulesRepository>,
+        api: Provider<ApiMitraExamSchedulesRepository>,
+    ): MitraExamSchedulesRepository = if (BuildConfig.USE_API) api.get() else fake.get()
 }
