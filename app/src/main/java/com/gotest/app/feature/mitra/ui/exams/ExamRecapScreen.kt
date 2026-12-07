@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -115,6 +116,7 @@ private fun OpeningReload(
 ) {
     if (schedule?.state != ExamScheduleState.SCHEDULED) return
     val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val reload by rememberUpdatedState(onReload)
     LaunchedEffect(lifecycle, schedule.opensAt) {
         val opens = runCatching { parseServerTime(schedule.opensAt) }.getOrNull() ?: return@LaunchedEffect
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
@@ -122,7 +124,7 @@ private fun OpeningReload(
                 val wait = opens.toEpochMilli() - System.currentTimeMillis()
                 if (wait > DAY_MS) break
                 delay(maxOf(wait + OPENING_GRACE_MS, OPENING_MIN_MS))
-                onReload()
+                reload()
             }
         }
     }
