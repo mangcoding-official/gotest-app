@@ -13,6 +13,7 @@ import com.gotest.app.feature.mitra.domain.PortalSeats
 import com.gotest.app.feature.mitra.domain.PortalStartPreferences
 import com.gotest.app.feature.mitra.domain.StartChecklist
 import com.gotest.app.feature.ruang.domain.MitraMembership
+import com.gotest.app.feature.ruang.domain.PortalPages
 import com.gotest.app.feature.ruang.domain.RuangRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -37,6 +38,9 @@ data class PortalBeranda(
     val studentSpaces: List<MitraMembership> = emptyList(),
 ) {
     val family: Boolean get() = member.type == MitraMembership.TYPE_FAMILY
+
+    /** The portal pages this Mitra has (`pages` in `GET /akun`). */
+    val pages: PortalPages get() = member.openPages
     val manager: Boolean get() = page.isManager
 
     /** "Mulai dari sini" shows while the plan runs and a step is left. */
@@ -47,10 +51,10 @@ data class PortalBeranda(
         get() = page.seats?.takeIf { !manager && it.state == PortalSeats.STATE_FULL }?.message
 
     /**
-     * M5: a pengajar without a class learns it before writing a Latihan or an Ujian that cannot be published; a
-     * keluarga has no Kelas (Ardy, 8 December).
+     * M5: a pengajar without a class learns it before writing a Latihan or an Ujian that cannot be published; not in
+     * a Mitra without Kelas (`pages.classes`, a keluarga), like the web.
      */
-    val noClass: Boolean get() = page.planActive && !manager && !family && page.classesCount == 0
+    val noClass: Boolean get() = page.planActive && !manager && pages.classes && page.classesCount == 0
 
     /** "Belum ada {siswa}" shows when "Mulai dari sini" does not, so the page does not ask twice. */
     fun showsNoStudents(startHidden: Boolean): Boolean {
@@ -173,7 +177,7 @@ class PortalViewModel
                 page = page,
                 member = member,
                 menu = PortalMenu.sections(member),
-                checklist = StartChecklist.of(page, family),
+                checklist = StartChecklist.of(page, family, member.openPages),
                 otherPortals = others.filter { it.opensPortal },
                 studentSpaces = others.filter { it.role == MitraMembership.ROLE_STUDENT },
             )

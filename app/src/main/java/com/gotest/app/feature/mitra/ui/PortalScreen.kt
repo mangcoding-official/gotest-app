@@ -36,16 +36,23 @@ import com.gotest.app.feature.mitra.domain.portalAppPage
 import com.gotest.app.feature.mitra.domain.portalWebPath
 import com.gotest.app.feature.ruang.domain.MitraMembership
 import com.gotest.app.feature.ruang.domain.MitraRef
+import com.gotest.app.feature.ruang.domain.PortalPages
 import com.gotest.app.feature.ruang.ui.components.NoticeBox
 import com.gotest.app.feature.ruang.ui.components.NoticeTone
 import com.gotest.app.feature.ruang.ui.components.RuangScaffold
 
-/** What a portal page of the app is opened with, from Beranda: its Mitra, the Mitra's words, and the member's role. */
+/**
+ * What a portal page of the app is opened with, from Beranda: its Mitra, the Mitra's words, the member's role, and the
+ * portal pages the Mitra has ([closed] in the route).
+ */
 data class PortalPageArgs(
     val code: String,
     val family: Boolean,
     val manager: Boolean,
-)
+    val pages: PortalPages = PortalPages(),
+) {
+    val closed: Int get() = pages.closedFlags()
+}
 
 /** Where the portal leads. Pages the app does not have yet open on gotest.id. */
 data class PortalNavigation(
@@ -76,7 +83,7 @@ fun PortalRoute(
         val appPage = portalAppPage(path)
         val beranda = uiState.beranda
         if (appPage != null && beranda != null) {
-            val args = PortalPageArgs(code, beranda.family, beranda.manager)
+            val args = PortalPageArgs(code, beranda.family, beranda.manager, beranda.pages)
             navigation.onOpenAppPage(args, appPage)
         } else {
             navigation.onOpenWeb(portalWebPath(code, path))
@@ -126,7 +133,7 @@ fun PortalScreen(
     modifier: Modifier = Modifier,
 ) {
     val beranda = uiState.beranda
-    val words = portalWords(beranda?.family == true)
+    val words = portalWords(beranda?.family == true, beranda?.pages ?: PortalPages())
     RuangScaffold(
         title = beranda?.page?.organization?.name ?: stringResource(R.string.portal_role_manager),
         subtitle = beranda?.let { portalRoleLabel(it.manager, words) },
@@ -238,31 +245,34 @@ private fun PortalContent(
         if (beranda.showsNoStudents(startHidden)) {
             NoStudentsCard(words = words, onInvite = { actions.onOpenPage(PATH_STUDENTS) })
         }
-        // A keluarga has no Try Out sekolah (Ardy, 8 December): no Try Out terdekat, and only Latihan news.
-        if (page.upcomingSessions.isNotEmpty() && !beranda.family) {
+        // Without Try Out sekolah (`pages.sessions`, a keluarga) there is no Try Out terdekat (web Mitra/Dashboard).
+        if (page.upcomingSessions.isNotEmpty() && beranda.pages.sessions) {
             UpcomingSessions(sessions = page.upcomingSessions, onOpen = { actions.onOpenPage("simulasi/${it.id}") })
         }
-        val news = communityNews(page.communityNews, beranda.family)
-        if (news.isNotEmpty()) {
-            CommunityNewsList(news = news, onOpen = { actions.onOpenPage(newsPath(it)) })
+        if (page.communityNews.isNotEmpty()) {
+            CommunityNewsList(
+                news = page.communityNews,
+                onOpen = { item -> newsPath(item, beranda.pages)?.let(actions.onOpenPage) },
+            )
         }
     }
 }
 
-/** A Latihan shared to the Komunitas opens its page; anything else the Try Out list (web Mitra/Dashboard). */
-private fun newsPath(news: CommunityNews): String = practicePackage(news)?.let { "latihan/$it" } ?: "simulasi"
-
-private fun practicePackage(news: CommunityNews): Long? =
-    news.packageId.takeIf {
-        news.mode ==
-            CommunityNews.MODE_PRACTICE
+/**
+ * A Latihan shared to the Komunitas opens its page; anything else the Try Out list, or nothing (Beranda stays) when the
+ * Mitra has no Try Out sekolah (web Mitra/Dashboard).
+ */
+internal fun newsPath(
+    news: CommunityNews,
+    pages: PortalPages,
+): String? {
+    val packageId = news.packageId
+    return when {
+        news.mode == CommunityNews.MODE_PRACTICE && packageId != null -> "latihan/$packageId"
+        pages.sessions -> "simulasi"
+        else -> null
     }
-
-/** The Komunitas news Beranda lists; a keluarga's only those that open a Latihan, never the Try Out list. */
-internal fun communityNews(
-    news: List<CommunityNews>,
-    family: Boolean,
-): List<CommunityNews> = if (family) news.filter { practicePackage(it) != null } else news
+}
 
 private const val PATH_STUDENTS = "siswa"
 

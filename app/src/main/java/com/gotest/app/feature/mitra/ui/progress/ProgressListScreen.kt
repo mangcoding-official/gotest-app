@@ -65,7 +65,7 @@ fun ProgressListRoute(
     }
     ProgressListScreen(
         state = state,
-        words = portalWords(viewModel.family),
+        words = portalWords(viewModel.family, viewModel.pages),
         teacherOfClasses = !viewModel.manager && !viewModel.family,
         actions = PortalFrameActions(onBack, viewModel::retry, viewModel::pullRefresh),
         onOpenStudent = onOpenStudent,
@@ -96,8 +96,8 @@ fun ProgressListScreen(
         modifier = modifier,
         subtitle = stringResource(R.string.insight_list_subtitle, words.student),
     ) { page ->
-        // A keluarga has no Kelas (Ardy, 8 December), so no average per class.
-        if (page.classSummaries.isNotEmpty() && !words.family) ClassSummaries(page.classSummaries, words)
+        // No average per class in a Mitra without Kelas (`pages.classes`, a keluarga).
+        if (page.classSummaries.isNotEmpty() && words.pages.classes) ClassSummaries(page.classSummaries, words)
         val open: (ProgressStudentRow) -> Unit = { row -> onOpenStudent(row.userId, row.primaryPlan?.id) }
         if (page.students.isEmpty()) {
             PortalItemCard(

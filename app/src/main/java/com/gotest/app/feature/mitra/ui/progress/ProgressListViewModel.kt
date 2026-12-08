@@ -4,6 +4,8 @@ import androidx.lifecycle.SavedStateHandle
 import com.gotest.app.feature.mitra.domain.MitraProgressRepository
 import com.gotest.app.feature.mitra.domain.ProgressListPage
 import com.gotest.app.feature.mitra.ui.people.PortalPageViewModel
+import com.gotest.app.feature.mitra.ui.portalPages
+import com.gotest.app.feature.ruang.domain.PortalPages
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 
@@ -20,6 +22,9 @@ class ProgressListViewModel
     ) : PortalPageViewModel<ProgressListPage, ProgressListDialog>() {
         val code: String = checkNotNull(savedStateHandle[ARG_CODE])
         val family: Boolean = savedStateHandle[ARG_FAMILY] ?: false
+
+        /** The portal pages the Mitra has (`pages` in `GET /akun`), from the route. */
+        val pages: PortalPages = savedStateHandle.portalPages()
 
         /** A pengajar of a sekolah, guru, or bimbel follows the children of their classes only (empty text). */
         val manager: Boolean = savedStateHandle[ARG_MANAGER] ?: true

@@ -77,7 +77,6 @@
     <string name="exams_no_classes">Belum ada kelas. Buat kelas di menu Kelas untuk memilih per kelas.</string>
     <string name="exams_for_students">%1$s tertentu (untuk jadwal susulan)</string>
     <string name="exams_for_hint_teacher">Pilih minimal satu kelas atau satu %1$s.</string>
-    <string name="exams_for_hint_family_teacher">Pilih minimal satu %1$s.</string>
     <string name="exams_for_hint_family">Hanya %1$s yang dipilih yang bisa mengerjakan.</string>
     <string name="exams_for_hint">Hanya kelas dan %1$s yang dipilih yang bisa mengerjakan.</string>
     <string name="exams_show_key">Tampilkan kunci jawaban ke %1$s setelah nilai ditampilkan</string>

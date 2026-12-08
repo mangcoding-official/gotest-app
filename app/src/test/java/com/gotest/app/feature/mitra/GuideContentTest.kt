@@ -10,6 +10,7 @@ import com.gotest.app.feature.mitra.domain.GuidePlan
 import com.gotest.app.feature.mitra.domain.GuideWords
 import com.gotest.app.feature.mitra.domain.StudentSeats
 import com.gotest.app.feature.ruang.domain.MitraRef
+import com.gotest.app.feature.ruang.domain.PortalPages
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -19,6 +20,9 @@ import org.junit.Test
 class GuideContentTest {
     private companion object {
         val SEATS = StudentSeats(used = 5, pending = 2, limit = 1000)
+
+        /** A keluarga's `pages` (Ardy, 8 December). */
+        val CLOSED = PortalPages(classes = false, eventCodes = false, sessions = false, activity = false)
     }
 
     private val school = GuideWords("siswa", "Siswa", "pengajar", "Pengajar")
@@ -32,12 +36,14 @@ class GuideContentTest {
         neverHadPlan: Boolean = false,
         words: GuideWords = school,
         aiAvailable: Boolean = false,
+        pages: PortalPages = if (words == family) CLOSED else PortalPages(),
     ) = GuideContext(
         page = GuidePage(MitraRef("SMA Nusantara", "SMANUS"), role, plan, SEATS, neverHadPlan, aiAvailable),
         words = words,
         family = words == family,
         features = features,
         bankOpen = bankOpen,
+        pages = pages,
         date = { "1 April 2027" },
     )
 
@@ -123,49 +129,43 @@ class GuideContentTest {
     }
 
     @Test
-    fun aFamilyReadsNothingAboutClassesTryOutEventCodesOrActivity() {
-        // Ardy, 8 December: a Mitra Keluarga has no Kelas, Try Out sekolah, Kode event, or Catatan Aktivitas.
-        listOf("pengelola", "pengajar").forEach { role ->
-            val sections = GuideContent.sections(context(role = role, words = family))
-            val ids = sections.map { it.id }
-            val texts =
-                sections.flatMap { section ->
-                    listOf(section.title) +
-                        section.blocks.flatMap { block ->
-                            when (block) {
-                                is GuideBlock.Text -> {
-                                    listOf(block.text)
-                                }
+    fun aMitraWithoutThePagesReadsNoSectionOrStepAboutThem() {
+        // A keluarga's `pages`: no Kelas, Kode event, Try Out sekolah, or Catatan Aktivitas (web Guide, a19d89f1).
+        val manager = GuideContent.sections(context(words = family))
+        val ids = manager.map { it.id }
+        val links = manager.flatMap { it.blocks }.filterIsInstance<GuideBlock.WebLink>().map { it.path }
+        val students = manager.first { it.id == "siswa" }
+        val teachers = manager.first { it.id == "pengajar" }
 
-                                is GuideBlock.Steps -> {
-                                    block.items.map {
-                                        listOfNotNull(
-                                            it.lead,
-                                            it.text,
-                                        ).joinToString()
-                                    }
-                                }
+        assertFalse("kelas" in ids || "menyusun-tryout" in ids || "simulasi" in ids)
+        assertFalse("simulasi" in links)
+        assertEquals("Ada dua cara dari menu Anak:", (students.blocks[0] as GuideBlock.Text).text)
+        val ways = (students.blocks[1] as GuideBlock.Steps).items.map { it.lead }
+        assertEquals(listOf("Undang satu per satu.", "Unggah daftar."), ways)
+        assertEquals(1, teachers.blocks.size)
+        assertEquals("Pengaturan", manager.first { it.id == "pengaturan" }.title)
+        assertEquals(
+            "Sebagai pengelola, Anda mengatur anak, orang tua dan tutor, dan latihan Mitra.",
+            (manager.first().blocks[2] as GuideBlock.Text).text,
+        )
+        val tutor = ids(context(role = "pengajar", words = family))
+        assertFalse("kelas" in tutor || "menyusun-tryout" in tutor || "simulasi" in tutor)
+    }
 
-                                is GuideBlock.WebLink -> {
-                                    listOf(block.label)
-                                }
+    @Test
+    fun aSchoolWithOneClosedPageLosesOnlyThatPage() {
+        val sections = GuideContent.sections(context(pages = PortalPages(sessions = false)))
+        val ids = sections.map { it.id }
 
-                                is GuideBlock.HelpLink -> {
-                                    listOf(block.label)
-                                }
-                            }
-                        }
-                }
-            val links = sections.flatMap { it.blocks }.filterIsInstance<GuideBlock.WebLink>().map { it.path }
-
-            assertFalse(role, "kelas" in ids || "menyusun-tryout" in ids || "simulasi" in ids)
-            assertFalse(role, "simulasi" in links)
-            assertFalse(role, texts.any { it.contains("kelas", ignoreCase = true) })
-            assertFalse(role, texts.any { it.contains("Kode event") || it.contains("Catatan Aktivitas") })
-            assertFalse(role, texts.any { it.contains("Jadwalkan Try Out") })
-        }
-        val settings = GuideContent.sections(context(words = family)).first { it.id == "pengaturan" }
-        assertEquals("Pengaturan", settings.title)
+        assertFalse("menyusun-tryout" in ids || "simulasi" in ids)
+        assertTrue("kelas" in ids)
+        val ways = sections.first { it.id == "siswa" }.blocks[1] as GuideBlock.Steps
+        assertEquals("Kode event.", ways.items.last().lead)
+        assertEquals("Catatan Aktivitas dan Pengaturan", sections.first { it.id == "pengaturan" }.title)
+        assertEquals(
+            "Sebagai pengelola, Anda mengatur siswa, pengajar, kelas, dan latihan Mitra.",
+            (sections.first().blocks[2] as GuideBlock.Text).text,
+        )
     }
 
     @Test
@@ -174,7 +174,22 @@ class GuideContentTest {
         val students = sections.first { it.id == "siswa" }.blocks[1] as GuideBlock.Steps
 
         assertEquals("Kode event.", students.items.last().lead)
+        assertEquals(2, sections.first { it.id == "pengajar" }.blocks.size)
         assertEquals("Catatan Aktivitas dan Pengaturan", sections.first { it.id == "pengaturan" }.title)
+    }
+
+    @Test
+    fun aFamilyReadsTheWebsSentencesForLatihan() {
+        val practice = GuideContent.sections(context(words = family)).first { it.id == "menyusun-latihan" }
+        val steps = practice.blocks.filterIsInstance<GuideBlock.Steps>().filter { it.ordered }
+
+        assertEquals("Periksa susunannya, lalu tekan Terbitkan.", steps[0].items.last().text)
+        assertEquals("Atur waktu mengerjakan, lalu tekan Terbitkan.", steps[1].items.last().text)
+        assertTrue(
+            practice.blocks
+                .filterIsInstance<GuideBlock.Text>()
+                .any { it.text.startsWith("Tanpa kelas yang dipilih, latihan diberikan ke semua anak.") },
+        )
     }
 
     @Test

@@ -46,6 +46,7 @@ import com.gotest.app.feature.mitra.ui.exams.RecapConfirm
 import com.gotest.app.feature.mitra.ui.people.PortalEffect
 import com.gotest.app.feature.ruang.domain.ExamItemType
 import com.gotest.app.feature.ruang.domain.MitraRef
+import com.gotest.app.feature.ruang.domain.PortalPages
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -162,6 +163,25 @@ class ExamViewModelsTest {
             vm.submitSchedule()
             idle()
             assertEquals(ScheduleRef(801, 8101), schedules.updated.single())
+        }
+
+    @Test
+    fun aTutorOfAMitraWithoutKelasStartsWithEveryoneAndSendsNoTargets() =
+        runTest(dispatcher) {
+            // `pages.classes` false (a keluarga): the tutor sees every child, like the pengelola (server `seesAll`).
+            val closed = PortalPages(classes = false).closedFlags()
+            val schedules = SchedulesDouble()
+            val handle = handle(ExamsViewModel.ARG_MANAGER to false, "closed" to closed)
+            val vm = ExamsViewModel(handle, ExamsDouble(), schedules)
+            idle()
+            vm.openSchedule(LIST.assessments.first(), now = Instant.parse("2026-12-10T00:31:00Z"))
+            assertTrue((vm.state.value.dialog as ExamsDialog.Schedule).draft.everyone)
+
+            schedules.create = Result.success(CreatedReply(null, 8103))
+            vm.submitSchedule()
+            idle()
+            assertEquals(emptyList<Long>(), schedules.createdBodies.last().classIds)
+            assertEquals(emptyList<Long>(), schedules.createdBodies.last().studentIds)
         }
 
     @Test

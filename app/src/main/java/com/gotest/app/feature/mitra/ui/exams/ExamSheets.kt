@@ -99,7 +99,10 @@ fun PaperFormSheet(
 data class ScheduleChoices(
     val classes: List<NamedOption>,
     val students: List<PickStudent>,
-    /** A pengajar picks; only the pengelola may schedule for everyone. */
+    /**
+     * A pengajar of classes picks; the pengelola, and the orang tua dan tutor of a Mitra without Kelas, may schedule
+     * for everyone.
+     */
     val teacher: Boolean,
 )
 
@@ -211,8 +214,8 @@ private fun ScheduleTargets(
             )
         }
         if (draft.everyone && !choices.teacher) return@Column
-        // A keluarga has no Kelas (Ardy, 8 December): its Ujian is for the children picked.
-        if (!words.family) ScheduleClasses(draft = draft, choices = choices, onChange = onChange)
+        // In a Mitra without Kelas (`pages.classes`, a keluarga) an Ujian is for everyone or the children picked.
+        if (words.pages.classes) ScheduleClasses(draft = draft, choices = choices, onChange = onChange)
         if (choices.students.isNotEmpty()) {
             Body(stringResource(R.string.exams_for_students, words.studentCap))
             StudentPicker(
@@ -226,8 +229,7 @@ private fun ScheduleTargets(
         }
         Body(
             when {
-                words.family && choices.teacher -> stringResource(R.string.exams_for_hint_family_teacher, words.student)
-                words.family -> stringResource(R.string.exams_for_hint_family, words.student)
+                !words.pages.classes -> stringResource(R.string.exams_for_hint_family, words.student)
                 choices.teacher -> stringResource(R.string.exams_for_hint_teacher, words.student)
                 else -> stringResource(R.string.exams_for_hint, words.student)
             },

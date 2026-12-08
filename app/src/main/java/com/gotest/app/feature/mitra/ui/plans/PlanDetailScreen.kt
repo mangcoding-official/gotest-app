@@ -86,7 +86,7 @@ fun PlanDetailRoute(
     }
     PlanDetailScreen(
         state = state,
-        spec = PlanSpec(portalWords(viewModel.family), viewModel.family, !viewModel.manager),
+        spec = PlanSpec(portalWords(viewModel.family, viewModel.pages), viewModel.family, !viewModel.manager),
         actions =
             PlanDetailActions(
                 frame = PortalFrameActions(navigation.onBack, viewModel::retry, viewModel::pullRefresh),

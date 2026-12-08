@@ -341,8 +341,8 @@ private fun TargetFields(
     change: (PracticeDraft) -> Unit,
 ) {
     GroupLabel(stringResource(R.string.practice_form_for), error = error)
-    // A keluarga has no Kelas (Ardy, 8 December): its Latihan is for every child.
-    if (words.family) {
+    // In a Mitra without Kelas (`pages.classes`, a keluarga) every Latihan is for every child.
+    if (!words.pages.classes) {
         Body(stringResource(R.string.content_all_students, words.student))
         return
     }

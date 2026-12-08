@@ -34,6 +34,7 @@ import com.gotest.app.feature.mitra.ui.settings.SettingsRoute
 import com.gotest.app.feature.mitra.ui.students.StudentsNavigation
 import com.gotest.app.feature.mitra.ui.students.StudentsRoute
 import com.gotest.app.feature.mitra.ui.teachers.TeachersRoute
+import com.gotest.app.feature.ruang.domain.PortalPages
 import com.gotest.app.navigation.HelpDestination
 import com.gotest.app.navigation.MitraActivityDestination
 import com.gotest.app.navigation.MitraClassDestination
@@ -84,7 +85,9 @@ fun NavGraphBuilder.mitraPortalScreens(navController: NavController) {
                 StudentsNavigation(
                     onBack = navController::navigateUp,
                     onOpenProgress = { userId ->
-                        navController.navigate(MitraStudentProgressDestination(route.code, userId, route.family))
+                        navController.navigate(
+                            MitraStudentProgressDestination(route.code, userId, route.family, closed = route.closed),
+                        )
                     },
                 ),
         )
@@ -98,7 +101,9 @@ fun NavGraphBuilder.mitraPortalScreens(navController: NavController) {
         ProgressListRoute(
             onBack = navController::navigateUp,
             onOpenStudent = { userId, planId ->
-                navController.navigate(MitraStudentProgressDestination(route.code, userId, route.family, planId))
+                navController.navigate(
+                    MitraStudentProgressDestination(route.code, userId, route.family, planId, route.closed),
+                )
             },
         )
     }
@@ -111,7 +116,9 @@ fun NavGraphBuilder.mitraPortalScreens(navController: NavController) {
         val route = entry.toRoute<MitraStudentProgressDestination>()
         StudentProgressRoute(
             onBack = navController::navigateUp,
-            onOpenPlan = { effect -> navController.openPlan(route.code, route.family, manager = true, effect) },
+            onOpenPlan = { effect ->
+                navController.openPlan(PortalPlace(route.code, route.family, manager = true, route.closed), effect)
+            },
         )
     }
 }
@@ -122,57 +129,108 @@ private fun NavController.openPortalPage(
 ) {
     if (openContentPage(args, page) || openExamPage(args, page)) return
     val code = args.code
+    val closed = args.closed
     when (page) {
-        PortalAppPage.Students -> navigate(MitraStudentsDestination(code, args.family))
-        PortalAppPage.Teachers -> navigate(MitraTeachersDestination(code, args.family))
-        PortalAppPage.Classes -> navigate(MitraClassesDestination(code, args.family))
-        PortalAppPage.Progress -> navigate(MitraProgressDestination(code, args.family, args.manager))
-        is PortalAppPage.StudentProgress -> navigate(MitraStudentProgressDestination(code, page.userId, args.family))
-        PortalAppPage.Activity -> navigate(MitraActivityDestination(code, args.family))
-        PortalAppPage.Settings -> navigate(MitraSettingsDestination(code, args.family))
-        is PortalAppPage.Guide -> navigate(MitraGuideDestination(code, args.family, page.anchor, args.manager))
-        PortalAppPage.Plans -> navigate(MitraPlansDestination(code, args.family, args.manager))
-        is PortalAppPage.Plan -> navigate(MitraPlanDestination(code, page.id, args.family, args.manager))
-        else -> Unit
+        PortalAppPage.Students -> {
+            navigate(MitraStudentsDestination(code, args.family, closed))
+        }
+
+        PortalAppPage.Teachers -> {
+            navigate(MitraTeachersDestination(code, args.family, closed))
+        }
+
+        PortalAppPage.Classes -> {
+            navigate(MitraClassesDestination(code, args.family, closed))
+        }
+
+        PortalAppPage.Progress -> {
+            navigate(MitraProgressDestination(code, args.family, args.manager, closed))
+        }
+
+        is PortalAppPage.StudentProgress -> {
+            navigate(MitraStudentProgressDestination(code, page.userId, args.family, closed = closed))
+        }
+
+        PortalAppPage.Activity -> {
+            navigate(MitraActivityDestination(code, args.family, closed))
+        }
+
+        PortalAppPage.Settings -> {
+            navigate(MitraSettingsDestination(code, args.family, closed))
+        }
+
+        is PortalAppPage.Guide -> {
+            navigate(MitraGuideDestination(code, args.family, page.anchor, args.manager, closed))
+        }
+
+        PortalAppPage.Plans -> {
+            navigate(MitraPlansDestination(code, args.family, args.manager, closed))
+        }
+
+        is PortalAppPage.Plan -> {
+            navigate(MitraPlanDestination(code, page.id, args.family, args.manager, closed = closed))
+        }
+
+        else -> {
+            Unit
+        }
     }
 }
 
-/** Kelas and one class; a Mitra Keluarga has no Kelas (Ardy, 8 December). */
+/** Kelas and one class; a link to them in a Mitra without Kelas (`pages.classes`, a keluarga) says so. */
 private fun NavGraphBuilder.mitraClassScreens(navController: NavController) {
     composable<MitraClassesDestination> { entry ->
         val route = entry.toRoute<MitraClassesDestination>()
-        if (route.family) {
+        if (!PortalPages.fromClosedFlags(route.closed).classes) {
             PortalPageClosed(title = stringResource(R.string.portal_nav_classes), onBack = navController::navigateUp)
         } else {
             ClassesRoute(
                 onBack = navController::navigateUp,
-                onOpenClass = { id -> navController.navigate(MitraClassDestination(route.code, id, route.family)) },
+                onOpenClass = { id ->
+                    navController.navigate(MitraClassDestination(route.code, id, route.family, route.closed))
+                },
             )
         }
     }
     composable<MitraClassDestination> { entry ->
         val route = entry.toRoute<MitraClassDestination>()
-        if (route.family) {
+        if (!PortalPages.fromClosedFlags(route.closed).classes) {
             PortalPageClosed(title = stringResource(R.string.portal_nav_classes), onBack = navController::navigateUp)
         } else {
             ClassDetailRoute(
                 onBack = navController::navigateUp,
                 onOpenProgress = { userId ->
-                    navController.navigate(MitraStudentProgressDestination(route.code, userId, route.family))
+                    navController.navigate(
+                        MitraStudentProgressDestination(route.code, userId, route.family, closed = route.closed),
+                    )
                 },
             )
         }
     }
 }
 
+/** The Mitra a page of the portal belongs to, the member's role, and the pages the Mitra does not have. */
+private data class PortalPlace(
+    val code: String,
+    val family: Boolean,
+    val manager: Boolean,
+    val closed: Int,
+)
+
 /** A Rencana Belajar of the app, with the sentence and the filled-in task form it opens with. */
 private fun NavController.openPlan(
-    code: String,
-    family: Boolean,
-    manager: Boolean,
+    place: PortalPlace,
     effect: PortalEffect.OpenPlan,
 ) = navigate(
-    MitraPlanDestination(code, effect.id, family, manager, effect.notice, effect.taskForm?.toArgument()),
+    MitraPlanDestination(
+        place.code,
+        effect.id,
+        place.family,
+        place.manager,
+        effect.notice,
+        effect.taskForm?.toArgument(),
+        place.closed,
+    ),
 )
 
 /** Rencana Belajar, one plan, and the quiz of a task with its Pratinjau (T-058 A4-5). */
@@ -181,7 +239,9 @@ private fun NavGraphBuilder.mitraPlanScreens(navController: NavController) {
         val route = entry.toRoute<MitraPlansDestination>()
         PlansRoute(
             onBack = navController::navigateUp,
-            onOpenPlan = { effect -> navController.openPlan(route.code, route.family, route.manager, effect) },
+            onOpenPlan = { effect ->
+                navController.openPlan(PortalPlace(route.code, route.family, route.manager, route.closed), effect)
+            },
         )
     }
     composable<MitraPlanDestination> { entry ->
@@ -190,7 +250,10 @@ private fun NavGraphBuilder.mitraPlanScreens(navController: NavController) {
             navigation =
                 PlanDetailNavigation(
                     onBack = navController::navigateUp,
-                    onOpenPlan = { effect -> navController.openPlan(route.code, route.family, route.manager, effect) },
+                    onOpenPlan = { effect ->
+                        val place = PortalPlace(route.code, route.family, route.manager, route.closed)
+                        navController.openPlan(place, effect)
+                    },
                     onOpenQuiz = { taskId ->
                         navController.navigate(MitraPlanQuizDestination(route.code, route.planId, taskId, route.family))
                     },
@@ -228,7 +291,7 @@ private fun NavGraphBuilder.mitraPlanScreens(navController: NavController) {
 /** Catatan Aktivitas, Pengaturan, and Panduan (T-058 A4-2b). */
 private fun NavGraphBuilder.mitraSettingsScreens(navController: NavController) {
     composable<MitraActivityDestination> { entry ->
-        if (entry.toRoute<MitraActivityDestination>().family) {
+        if (!PortalPages.fromClosedFlags(entry.toRoute<MitraActivityDestination>().closed).activity) {
             PortalPageClosed(title = stringResource(R.string.portal_nav_activity), onBack = navController::navigateUp)
         } else {
             ActivityRoute(onBack = navController::navigateUp)
@@ -240,7 +303,9 @@ private fun NavGraphBuilder.mitraSettingsScreens(navController: NavController) {
             navigation =
                 SettingsNavigation(
                     onBack = navController::navigateUp,
-                    onOpenStudents = { navController.navigate(MitraStudentsDestination(route.code, route.family)) },
+                    onOpenStudents = {
+                        navController.navigate(MitraStudentsDestination(route.code, route.family, route.closed))
+                    },
                     onOpenHelp = { navController.navigate(HelpDestination) },
                 ),
         )
@@ -248,7 +313,7 @@ private fun NavGraphBuilder.mitraSettingsScreens(navController: NavController) {
     composable<MitraGuideDestination> { entry ->
         val uriHandler = LocalUriHandler.current
         val route = entry.toRoute<MitraGuideDestination>()
-        val args = PortalPageArgs(route.code, route.family, route.manager)
+        val args = PortalPageArgs(route.code, route.family, route.manager, PortalPages.fromClosedFlags(route.closed))
         GuideRoute(
             navigation =
                 GuideNavigation(

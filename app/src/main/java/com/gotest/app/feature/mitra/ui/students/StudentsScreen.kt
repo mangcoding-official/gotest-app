@@ -81,7 +81,7 @@ fun StudentsRoute(
     StudentsScreen(
         state = state,
         filter = filter,
-        words = portalWords(viewModel.family),
+        words = portalWords(viewModel.family, viewModel.pages),
         actions =
             StudentsActions(
                 frame = PortalFrameActions(navigation.onBack, viewModel::retry, viewModel::pullRefresh),
@@ -127,8 +127,10 @@ fun StudentsScreen(
         if (loaded.full) PortalNote(stringResource(R.string.students_full, words.student))
         StudentsList(page = loaded, filter = filter, words = words, actions = actions)
         RemovedChildren(rows = loaded.removedChildren, actions = actions)
-        // A keluarga has no Kode event (Ardy, 8 December).
-        if (loaded.canManageStudents && !words.family) JoinCodes(codes = loaded.joinCodes, onOpen = actions.onOpen)
+        // No Kode event in a Mitra without them (`pages.event_codes`, a keluarga), like the web.
+        if (loaded.canManageStudents && words.pages.eventCodes) {
+            JoinCodes(codes = loaded.joinCodes, onOpen = actions.onOpen)
+        }
     }
     if (page != null) {
         StudentsDialogs(state = state, page = page, words = words, actions = actions)

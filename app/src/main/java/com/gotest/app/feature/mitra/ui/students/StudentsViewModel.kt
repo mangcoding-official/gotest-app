@@ -22,6 +22,8 @@ import com.gotest.app.feature.mitra.domain.RosterResult
 import com.gotest.app.feature.mitra.domain.StudentsPage
 import com.gotest.app.feature.mitra.ui.people.PortalEffect
 import com.gotest.app.feature.mitra.ui.people.PortalPageViewModel
+import com.gotest.app.feature.mitra.ui.portalPages
+import com.gotest.app.feature.ruang.domain.PortalPages
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -214,6 +216,9 @@ class StudentsViewModel
 
         /** A Mitra Keluarga says Anak and Orang tua dan tutor (K6). */
         val family: Boolean = savedStateHandle[ARG_FAMILY] ?: false
+
+        /** The portal pages the Mitra has (`pages` in `GET /akun`), from the route. */
+        val pages: PortalPages = savedStateHandle.portalPages()
 
         private val mutableFilter = MutableStateFlow(PremiumFilter.All)
 

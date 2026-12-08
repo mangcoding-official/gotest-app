@@ -7,6 +7,8 @@ import com.gotest.app.feature.mitra.domain.PlansPage
 import com.gotest.app.feature.mitra.domain.StudyPlanRow
 import com.gotest.app.feature.mitra.ui.people.PortalEffect
 import com.gotest.app.feature.mitra.ui.people.PortalPageViewModel
+import com.gotest.app.feature.mitra.ui.portalPages
+import com.gotest.app.feature.ruang.domain.PortalPages
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
 import java.time.ZoneId
@@ -38,6 +40,9 @@ class PlansViewModel
     ) : PortalPageViewModel<PlansPage, PlansDialog>() {
         val code: String = checkNotNull(savedStateHandle[ARG_CODE])
         val family: Boolean = savedStateHandle[ARG_FAMILY] ?: false
+
+        /** The portal pages the Mitra has (`pages` in `GET /akun`), from the route. */
+        val pages: PortalPages = savedStateHandle.portalPages()
         val manager: Boolean = savedStateHandle[ARG_MANAGER] ?: true
 
         init {

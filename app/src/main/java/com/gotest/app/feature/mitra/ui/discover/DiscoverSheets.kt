@@ -97,18 +97,20 @@ private fun FilterSheet(
             selected = draft.topik?.toString() ?: "",
             onSelect = { edit(draft.copy(topik = it.toLongOrNull())) },
         )
-        PlanSelectField(
-            label = stringResource(R.string.discover_kind),
-            options =
-                listOfNotNull(
-                    SelectOption("", stringResource(R.string.discover_kind_all)),
-                    SelectOption(DiscoverFilters.KIND_PRACTICE, stringResource(R.string.content_mode_practice)),
-                    SelectOption(DiscoverFilters.KIND_TRYOUT, stringResource(R.string.content_mode_tryout))
-                        .takeIf { actions.onSchedule != null },
-                ),
-            selected = draft.jenis,
-            onSelect = { edit(draft.copy(jenis = it)) },
-        )
+        // Without Try Out sekolah (a keluarga) the list holds Latihan only and has no Jenis (web Discover).
+        if (actions.onSchedule != null) {
+            PlanSelectField(
+                label = stringResource(R.string.discover_kind),
+                options =
+                    listOf(
+                        SelectOption("", stringResource(R.string.discover_kind_all)),
+                        SelectOption(DiscoverFilters.KIND_PRACTICE, stringResource(R.string.content_mode_practice)),
+                        SelectOption(DiscoverFilters.KIND_TRYOUT, stringResource(R.string.content_mode_tryout)),
+                    ),
+                selected = draft.jenis,
+                onSelect = { edit(draft.copy(jenis = it)) },
+            )
+        }
         PlanSelectField(
             label = stringResource(R.string.discover_source),
             options =

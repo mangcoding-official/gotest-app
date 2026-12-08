@@ -22,22 +22,30 @@ import com.gotest.app.feature.mitra.domain.PortalMenuItem.Students
 import com.gotest.app.feature.mitra.domain.PortalMenuItem.Teachers
 import com.gotest.app.feature.mitra.domain.portalAppPage
 import com.gotest.app.feature.mitra.domain.portalWebPath
-import com.gotest.app.feature.mitra.domain.schoolOnly
 import com.gotest.app.feature.ruang.domain.MitraMembership
+import com.gotest.app.feature.ruang.domain.PortalPages
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The portal menu as MitraShell `NAV` filters it: role × type of Mitra × Isi paket (6a.5, DEC-089, K-F5c). */
+/**
+ * The portal menu as MitraShell `NAV` filters it: role × type of Mitra × Isi paket × `pages` (6a.5, DEC-089, K-F5c,
+ * a19d89f1).
+ */
 class PortalMenuTest {
+    private companion object {
+        /** A keluarga's `pages` from the server (Ardy, 8 December). */
+        val FAMILY_PAGES = PortalPages(classes = false, eventCodes = false, sessions = false, activity = false)
+    }
+
     private fun member(
         role: String,
         type: String = "sekolah",
         exams: Boolean = true,
         features: Map<String, Boolean> = emptyMap(),
         bankReadOnly: Boolean = false,
+        pages: PortalPages? = if (type == "keluarga") FAMILY_PAGES else PortalPages(),
     ) = MitraMembership(
         code = "M1",
         name = "Mitra",
@@ -46,6 +54,7 @@ class PortalMenuTest {
         exams = exams,
         features = features,
         bankReadOnly = bankReadOnly,
+        pages = pages,
     )
 
     @Test
@@ -95,7 +104,7 @@ class PortalMenuTest {
 
     @Test
     fun managerOfAFamilyHasNoClassesTryOutOrActivity() {
-        // Ardy, 8 December: Kelas, Try Out sekolah, and Catatan Aktivitas are not part of a Mitra Keluarga.
+        // The server's `pages` of a keluarga close Kelas, Try Out sekolah, and Catatan Aktivitas (a19d89f1).
         val items = PortalMenu.items(member("pengelola", type = "keluarga"))
 
         assertEquals(
@@ -143,13 +152,58 @@ class PortalMenuTest {
     }
 
     @Test
-    fun classesTryOutAndActivityAreTheSchoolOnlyPages() {
-        assertTrue(checkNotNull(portalAppPage("kelas")).schoolOnly())
-        assertTrue(checkNotNull(portalAppPage("simulasi")).schoolOnly())
-        assertTrue(checkNotNull(portalAppPage("simulasi/501")).schoolOnly())
-        assertTrue(checkNotNull(portalAppPage("aktivitas")).schoolOnly())
-        listOf("siswa", "latihan", "latihan/812", "rencana", "ujian", "temukan-soal", "panduan").forEach { path ->
-            assertFalse(path, checkNotNull(portalAppPage(path)).schoolOnly())
+    fun aClosedPageHidesOnlyItsOwnItemWhateverTheType() {
+        val noTryout = PortalMenu.items(member("pengelola", pages = PortalPages(sessions = false)))
+        val noActivity = PortalMenu.items(member("pengelola", pages = PortalPages(activity = false)))
+        val noClasses = PortalMenu.items(member("pengajar", type = "guru", pages = PortalPages(classes = false)))
+
+        assertEquals(PortalMenu.items(member("pengelola")) - Sessions, noTryout)
+        assertEquals(PortalMenu.items(member("pengelola")) - Activity, noActivity)
+        assertEquals(PortalMenu.items(member("pengajar", type = "guru")) - Classes, noClasses)
+        // Kode event has no menu item: it is a part of Siswa.
+        assertEquals(
+            PortalMenu.items(member("pengelola")),
+            PortalMenu.items(member("pengelola", pages = PortalPages(eventCodes = false))),
+        )
+    }
+
+    @Test
+    fun withoutPagesFromTheServerEveryPageIsOpenEvenForAFamily() {
+        // An older server sends no `pages`: like the web's `!== false`, nothing is hidden by guessing from the type.
+        val family = PortalMenu.items(member("pengelola", type = "keluarga", pages = null))
+
+        assertTrue(family.containsAll(listOf(Classes, Sessions, Activity)))
+        assertEquals(PortalPages(), member("pengelola", type = "keluarga", pages = null).openPages)
+    }
+
+    @Test
+    fun pagesAreReadFromTheAccountsMitraAndAMissingKeyStaysOpen() {
+        val json = NetworkModule.provideJson()
+        val family =
+            json.decodeFromString<MitraMembership>(
+                """{"code":"K1","name":"Keluarga","type":"keluarga","role":"pengelola","pages":""" +
+                    """{"classes":false,"event_codes":false,"sessions":false,"activity":false}}""",
+            )
+        val partial =
+            json.decodeFromString<MitraMembership>(
+                """{"code":"S1","name":"Sekolah","role":"pengelola","pages":{"sessions":false}}""",
+            )
+        val none = json.decodeFromString<MitraMembership>("""{"code":"S1","name":"Sekolah","role":"pengelola"}""")
+        val nulled =
+            json.decodeFromString<MitraMembership>("""{"code":"S1","name":"Sekolah","role":"pengelola","pages":null}""")
+
+        assertEquals(FAMILY_PAGES, family.openPages)
+        assertEquals(PortalPages(sessions = false), partial.openPages)
+        assertEquals(PortalPages(), none.openPages)
+        assertEquals(PortalPages(), nulled.openPages)
+    }
+
+    @Test
+    fun pagesTravelThroughARouteAsClosedFlags() {
+        assertEquals(0, PortalPages().closedFlags())
+        assertEquals(PortalPages(), PortalPages.fromClosedFlags(0))
+        listOf(FAMILY_PAGES, PortalPages(sessions = false), PortalPages(classes = false, activity = false)).forEach {
+            assertEquals(it, PortalPages.fromClosedFlags(it.closedFlags()))
         }
     }
 

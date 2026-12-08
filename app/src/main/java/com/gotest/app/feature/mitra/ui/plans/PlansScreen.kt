@@ -63,7 +63,7 @@ fun PlansRoute(
     }
     PlansScreen(
         state = state,
-        words = portalWords(viewModel.family),
+        words = portalWords(viewModel.family, viewModel.pages),
         teacher = !viewModel.manager,
         actions =
             PlansActions(

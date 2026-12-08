@@ -35,7 +35,9 @@ fun NavGraphBuilder.mitraExamScreens(navController: NavController) {
                 ExamsNavigation(
                     onBack = navController::navigateUp,
                     onOpenPaper = { id ->
-                        navController.navigate(MitraExamDestination(route.code, id, route.family, route.manager))
+                        navController.navigate(
+                            MitraExamDestination(route.code, id, route.family, route.manager, route.closed),
+                        )
                     },
                     onOpenPreview = { id -> navController.navigate(MitraExamPreviewDestination(route.code, id)) },
                     onOpenRecap = { target ->
@@ -43,7 +45,9 @@ fun NavGraphBuilder.mitraExamScreens(navController: NavController) {
                             MitraExamRecapDestination(route.code, target.paperId, target.scheduleId, route.family),
                         )
                     },
-                    onOpenSettings = { navController.navigate(MitraSettingsDestination(route.code, route.family)) },
+                    onOpenSettings = {
+                        navController.navigate(MitraSettingsDestination(route.code, route.family, route.closed))
+                    },
                 ),
         )
     }
@@ -57,16 +61,22 @@ fun NavGraphBuilder.mitraExamScreens(navController: NavController) {
                     onBack = navController::navigateUp,
                     onOpenPreview = { navController.navigate(MitraExamPreviewDestination(route.code, route.paperId)) },
                     onOpenPaper = { id ->
-                        navController.navigate(MitraExamDestination(route.code, id, route.family, route.manager))
+                        navController.navigate(
+                            MitraExamDestination(route.code, id, route.family, route.manager, route.closed),
+                        )
                     },
                     onOpenList = {
                         // Back to the list when the paper was opened from it, else the list opens.
                         if (!navController.popBackStack<MitraExamsDestination>(inclusive = false)) {
-                            navController.navigate(MitraExamsDestination(route.code, route.family, route.manager))
+                            navController.navigate(
+                                MitraExamsDestination(route.code, route.family, route.manager, route.closed),
+                            )
                         }
                     },
                     onOpenWeb = { path -> uriHandler.openUri(webAddress(portalWebPath(route.code, path))) },
-                    onOpenSettings = { navController.navigate(MitraSettingsDestination(route.code, route.family)) },
+                    onOpenSettings = {
+                        navController.navigate(MitraSettingsDestination(route.code, route.family, route.closed))
+                    },
                     onOpenEditor = { target ->
                         navController.openPaperEditor(PaperPlace(route.code, route.paperId, route.family), target)
                     },
@@ -100,9 +110,17 @@ internal fun NavController.openExamPage(
     page: PortalAppPage,
 ): Boolean {
     when (page) {
-        PortalAppPage.Exams -> navigate(MitraExamsDestination(args.code, args.family, args.manager))
-        is PortalAppPage.Exam -> navigate(MitraExamDestination(args.code, page.id, args.family, args.manager))
-        else -> return false
+        PortalAppPage.Exams -> {
+            navigate(MitraExamsDestination(args.code, args.family, args.manager, args.closed))
+        }
+
+        is PortalAppPage.Exam -> {
+            navigate(MitraExamDestination(args.code, page.id, args.family, args.manager, args.closed))
+        }
+
+        else -> {
+            return false
+        }
     }
     return true
 }

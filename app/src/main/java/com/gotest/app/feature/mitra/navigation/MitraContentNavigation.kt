@@ -20,6 +20,7 @@ import com.gotest.app.feature.mitra.ui.practice.PracticeRoute
 import com.gotest.app.feature.mitra.ui.sessions.SessionDetailRoute
 import com.gotest.app.feature.mitra.ui.sessions.SessionsNavigation
 import com.gotest.app.feature.mitra.ui.sessions.SessionsRoute
+import com.gotest.app.feature.ruang.domain.PortalPages
 import com.gotest.app.navigation.MitraDiscoverDestination
 import com.gotest.app.navigation.MitraPlanDestination
 import com.gotest.app.navigation.MitraPlansDestination
@@ -39,36 +40,53 @@ fun NavGraphBuilder.mitraContentScreens(navController: NavController) {
     mitraPracticeScreens(navController)
     composable<MitraDiscoverDestination> { entry ->
         val route = entry.toRoute<MitraDiscoverDestination>()
-        val args = PortalPageArgs(route.code, route.family, route.manager)
+        val args = PortalPageArgs(route.code, route.family, route.manager, PortalPages.fromClosedFlags(route.closed))
         DiscoverRoute(
             navigation =
                 DiscoverNavigation(
                     onBack = navController::navigateUp,
                     onOpenPlan = { effect ->
                         navController.navigate(
-                            MitraPlanDestination(route.code, effect.id, route.family, route.manager, effect.notice),
+                            MitraPlanDestination(
+                                route.code,
+                                effect.id,
+                                route.family,
+                                route.manager,
+                                effect.notice,
+                                closed = route.closed,
+                            ),
                         )
                     },
                     onOpenPlans = {
-                        navController.navigate(MitraPlansDestination(args.code, args.family, args.manager))
+                        navController.navigate(
+                            MitraPlansDestination(args.code, args.family, args.manager, closed = args.closed),
+                        )
                     },
                     onSchedule = { id ->
                         navController.navigate(
-                            MitraSessionsDestination(args.code, args.family, args.manager, schedule = id),
+                            MitraSessionsDestination(
+                                args.code,
+                                args.family,
+                                args.manager,
+                                schedule = id,
+                                closed = args.closed,
+                            ),
                         )
                     },
-                    onOpenSettings = { navController.navigate(MitraSettingsDestination(route.code, route.family)) },
+                    onOpenSettings = {
+                        navController.navigate(MitraSettingsDestination(route.code, route.family, route.closed))
+                    },
                 ),
         )
     }
 }
 
-/** Try Out sekolah and one Try Out; a Mitra Keluarga has no Try Out sekolah (Ardy, 8 December). */
+/** Try Out sekolah and one Try Out; a link to them in a Mitra without Try Out sekolah (`pages.sessions`) says so. */
 private fun NavGraphBuilder.mitraSessionScreens(navController: NavController) {
     composable<MitraSessionsDestination> { entry ->
         val uriHandler = LocalUriHandler.current
         val route = entry.toRoute<MitraSessionsDestination>()
-        if (route.family) {
+        if (!PortalPages.fromClosedFlags(route.closed).sessions) {
             PortalPageClosed(title = stringResource(R.string.portal_nav_sessions), onBack = navController::navigateUp)
         } else {
             SessionsRoute(
@@ -76,11 +94,11 @@ private fun NavGraphBuilder.mitraSessionScreens(navController: NavController) {
                     SessionsNavigation(
                         onBack = navController::navigateUp,
                         onOpenSession = { id ->
-                            navController.navigate(MitraSessionDestination(route.code, id, route.family))
+                            navController.navigate(MitraSessionDestination(route.code, id, route.family, route.closed))
                         },
                         onOpenWeb = { path -> uriHandler.openUri(webAddress(portalWebPath(route.code, path))) },
                         onOpenSettings = {
-                            navController.navigate(MitraSettingsDestination(route.code, route.family))
+                            navController.navigate(MitraSettingsDestination(route.code, route.family, route.closed))
                         },
                     ),
             )
@@ -88,13 +106,15 @@ private fun NavGraphBuilder.mitraSessionScreens(navController: NavController) {
     }
     composable<MitraSessionDestination> { entry ->
         val route = entry.toRoute<MitraSessionDestination>()
-        if (route.family) {
+        if (!PortalPages.fromClosedFlags(route.closed).sessions) {
             PortalPageClosed(title = stringResource(R.string.portal_nav_sessions), onBack = navController::navigateUp)
         } else {
             SessionDetailRoute(
                 onBack = navController::navigateUp,
                 onOpenProgress = { userId ->
-                    navController.navigate(MitraStudentProgressDestination(route.code, userId, route.family))
+                    navController.navigate(
+                        MitraStudentProgressDestination(route.code, userId, route.family, closed = route.closed),
+                    )
                 },
             )
         }
@@ -112,11 +132,13 @@ private fun NavGraphBuilder.mitraPracticeScreens(navController: NavController) {
                     onBack = navController::navigateUp,
                     onOpenPackage = { id ->
                         navController.navigate(
-                            MitraPracticePackageDestination(route.code, id, route.family, route.manager),
+                            MitraPracticePackageDestination(route.code, id, route.family, route.manager, route.closed),
                         )
                     },
                     onOpenWeb = { path -> uriHandler.openUri(webAddress(portalWebPath(route.code, path))) },
-                    onOpenSettings = { navController.navigate(MitraSettingsDestination(route.code, route.family)) },
+                    onOpenSettings = {
+                        navController.navigate(MitraSettingsDestination(route.code, route.family, route.closed))
+                    },
                 ),
         )
     }
@@ -126,11 +148,14 @@ private fun NavGraphBuilder.mitraPracticeScreens(navController: NavController) {
         PracticeDetailRoute(
             onBack = navController::navigateUp,
             onCopy = { id ->
-                navController.navigate(MitraPracticeDestination(route.code, route.family, route.manager, copyFrom = id))
+                val copy = MitraPracticeDestination(route.code, route.family, route.manager, id, route.closed)
+                navController.navigate(copy)
             },
             onOpenWeb = { path -> uriHandler.openUri(webAddress(portalWebPath(route.code, path))) },
             onOpenProgress = { userId ->
-                navController.navigate(MitraStudentProgressDestination(route.code, userId, route.family))
+                navController.navigate(
+                    MitraStudentProgressDestination(route.code, userId, route.family, closed = route.closed),
+                )
             },
         )
     }
@@ -144,23 +169,23 @@ internal fun NavController.openContentPage(
     val code = args.code
     when (page) {
         PortalAppPage.Sessions -> {
-            navigate(MitraSessionsDestination(code, args.family, args.manager))
+            navigate(MitraSessionsDestination(code, args.family, args.manager, closed = args.closed))
         }
 
         is PortalAppPage.Session -> {
-            navigate(MitraSessionDestination(code, page.id, args.family))
+            navigate(MitraSessionDestination(code, page.id, args.family, args.closed))
         }
 
         PortalAppPage.Practice -> {
-            navigate(MitraPracticeDestination(code, args.family, args.manager))
+            navigate(MitraPracticeDestination(code, args.family, args.manager, closed = args.closed))
         }
 
         is PortalAppPage.PracticePackage -> {
-            navigate(MitraPracticePackageDestination(code, page.id, args.family, args.manager))
+            navigate(MitraPracticePackageDestination(code, page.id, args.family, args.manager, args.closed))
         }
 
         PortalAppPage.Discover -> {
-            navigate(MitraDiscoverDestination(code, args.family, args.manager))
+            navigate(MitraDiscoverDestination(code, args.family, args.manager, args.closed))
         }
 
         else -> {

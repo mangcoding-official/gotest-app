@@ -13,8 +13,8 @@ import com.gotest.app.core.designsystem.theme.GotestTheme
 import com.gotest.app.feature.ruang.ui.components.RuangScaffold
 
 /**
- * Kelas, Try Out sekolah, or Catatan Aktivitas opened for a Mitra Keluarga, which has none of them (Ardy, 8 December):
- * a link that still leads here says so, with Kembali, instead of an empty page.
+ * Kelas, Try Out sekolah, or Catatan Aktivitas opened for a Mitra that does not have that page (`pages`, a keluarga;
+ * the server answers 404): a link that still leads here says so, with Kembali, instead of an empty page.
  */
 @Composable
 fun PortalPageClosed(

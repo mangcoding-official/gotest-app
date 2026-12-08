@@ -144,12 +144,7 @@ internal object GuidePlans {
             } else {
                 "Latihan Mitra berisi soal acak dari soal Gotest yang sudah terbit."
             }
-        val targets =
-            when {
-                context.family -> "Latihan diberikan ke semua ${w.student}."
-                context.manager -> "Berikan ke semua ${w.student} atau ke kelas tertentu."
-                else -> "Berikan ke semua ${w.student} atau ke kelas tertentu di kelas Anda."
-            }
+        val inYours = if (context.manager) "" else " di kelas Anda"
         return GuideSection(
             id = "latihan",
             title = "Latihan Mitra",
@@ -157,7 +152,8 @@ internal object GuidePlans {
                 listOf(
                     GuideBlock.Text(
                         "$source Untuk soal Gotest, form menampilkan stok soal per tingkat, dan tingkat yang dipilih " +
-                            "dipakai persis tanpa diganti soal yang lebih mudah. $targets",
+                            "dipakai persis tanpa diganti soal yang lebih mudah. Berikan ke semua ${w.student} atau " +
+                            "ke kelas tertentu$inYours.",
                     ),
                     GuideBlock.Text(
                         "${w.studentCap} mengerjakannya di ruang Mitra dengan aturan Latihan biasa: pembahasan " +
@@ -196,9 +192,7 @@ internal object GuidePlans {
 
     fun progress(context: GuideContext): GuideSection {
         val w = context.words
-        val inYours = if (context.manager || context.family) "" else " di kelas Anda"
-        val work = if (context.family) "latihan" else "Try Out dan latihan"
-        val again = if (context.family) "latihan" else "Try Out atau latihan"
+        val inYours = if (context.manager) "" else " di kelas Anda"
         return GuideSection(
             id = "perkembangan",
             title = "Hasil dan perkembangan ${w.student}",
@@ -206,31 +200,31 @@ internal object GuidePlans {
                 listOf(
                     GuideBlock.Text(
                         "Dari daftar ${w.student}$inYours, buka halaman perkembangan untuk melihat grafik nilai dari " +
-                            "$work Mitra serta rata-rata per subtes. Jawaban ${w.student} per soal " +
+                            "Try Out dan latihan Mitra serta rata-rata per subtes. Jawaban ${w.student} per soal " +
                             "tidak " +
                             "ditampilkan. ${w.studentCap} melihat perkembangannya sendiri di ruang Mitra. " +
                             "${w.studentCap} yang sudah keluar dari Mitra tetap bisa membuka hasil lamanya, tetapi " +
-                            "tidak bisa mengerjakan $again Mitra lagi.",
+                            "tidak bisa mengerjakan Try Out atau latihan Mitra lagi.",
                     ),
                 ),
         )
     }
 
-    /** A keluarga has no Catatan Aktivitas (Ardy, 8 December), so its section is Pengaturan alone. */
+    /** Without Catatan Aktivitas (`pages.activity`, a keluarga) the section is Pengaturan alone. */
     fun settings(context: GuideContext): GuideSection {
         val settings =
             "Pengaturan menampilkan profil Mitra, daftar pengelola, dan paket beserta riwayatnya. Nama Mitra, paket, " +
                 "dan perpanjangannya hanya diubah oleh tim Gotest."
         return GuideSection(
             id = "pengaturan",
-            title = if (context.family) "Pengaturan" else "Catatan Aktivitas dan Pengaturan",
+            title = if (context.pages.activity) "Catatan Aktivitas dan Pengaturan" else "Pengaturan",
             blocks =
                 listOf(
                     GuideBlock.Text(
-                        if (context.family) {
-                            settings
-                        } else {
+                        if (context.pages.activity) {
                             "Catatan Aktivitas mencatat siapa melakukan apa di portal ini. $settings"
+                        } else {
+                            settings
                         },
                     ),
                 ),

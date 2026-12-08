@@ -9,6 +9,8 @@ import com.gotest.app.feature.mitra.domain.PortalTeacher
 import com.gotest.app.feature.mitra.domain.TeacherAccountForm
 import com.gotest.app.feature.mitra.domain.TeachersPage
 import com.gotest.app.feature.mitra.ui.people.PortalPageViewModel
+import com.gotest.app.feature.mitra.ui.portalPages
+import com.gotest.app.feature.ruang.domain.PortalPages
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 
@@ -46,6 +48,9 @@ class TeachersViewModel
 
         /** A Mitra Keluarga says Orang tua dan tutor (K6). */
         val family: Boolean = savedStateHandle[ARG_FAMILY] ?: false
+
+        /** The portal pages the Mitra has (`pages` in `GET /akun`), from the route. */
+        val pages: PortalPages = savedStateHandle.portalPages()
 
         init {
             start()

@@ -91,7 +91,7 @@ fun ExamsRoute(
     }
     ExamsScreen(
         state = state,
-        words = portalWords(viewModel.family),
+        words = portalWords(viewModel.family, viewModel.pages),
         manager = viewModel.manager,
         actions =
             ExamsActions(
@@ -333,7 +333,7 @@ private fun ExamsDialogs(
         is ExamsDialog.Schedule -> {
             ScheduleFormSheet(
                 draft = dialog.draft,
-                choices = ScheduleChoices(page.classes, page.students, teacher = !manager),
+                choices = ScheduleChoices(page.classes, page.students, teacher = !manager && words.pages.classes),
                 words = words,
                 onChange = actions.onEditSchedule,
                 form = form.copy(onSubmit = actions.onSubmitSchedule),

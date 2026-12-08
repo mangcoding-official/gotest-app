@@ -3,14 +3,16 @@ package com.gotest.app.feature.mitra.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.SavedStateHandle
 import com.gotest.app.R
 import com.gotest.app.feature.mitra.domain.PortalMenuGroup
 import com.gotest.app.feature.mitra.domain.PortalMenuItem
+import com.gotest.app.feature.ruang.domain.PortalPages
 
 /**
  * How the portal names the members of a Mitra (web lib/mitra.ts `portalWords`, K6): a Mitra Keluarga says
- * "Anak" and "Orang tua dan tutor", every other kind "Siswa" and "Pengajar". [family] is a Mitra Keluarga, which has
- * no Kelas, Try Out sekolah, Kode event, or Catatan Aktivitas (Ardy, 8 December).
+ * "Anak" and "Orang tua dan tutor", every other kind "Siswa" and "Pengajar". [pages] are the portal pages the Mitra
+ * has (`pages` in `GET /akun`), so a screen does not name or link a page the Mitra does not have.
  */
 @Immutable
 data class PortalWords(
@@ -18,18 +20,21 @@ data class PortalWords(
     val studentCap: String,
     val teacher: String,
     val teacherCap: String,
-    val family: Boolean = false,
+    val pages: PortalPages = PortalPages(),
 )
 
 @Composable
-fun portalWords(family: Boolean): PortalWords =
+fun portalWords(
+    family: Boolean,
+    pages: PortalPages = PortalPages(),
+): PortalWords =
     if (family) {
         PortalWords(
             student = stringResource(R.string.portal_word_student_family),
             studentCap = stringResource(R.string.portal_word_student_family_cap),
             teacher = stringResource(R.string.portal_word_teacher_family),
             teacherCap = stringResource(R.string.portal_word_teacher_family_cap),
-            family = true,
+            pages = pages,
         )
     } else {
         PortalWords(
@@ -37,6 +42,7 @@ fun portalWords(family: Boolean): PortalWords =
             studentCap = stringResource(R.string.portal_word_student_cap),
             teacher = stringResource(R.string.portal_word_teacher),
             teacherCap = stringResource(R.string.portal_word_teacher_cap),
+            pages = pages,
         )
     }
 
@@ -88,9 +94,13 @@ fun menuGroupTitle(
     words: PortalWords,
 ): String =
     when (group) {
-        // A keluarga has no Kelas, so its group is just "Anak".
+        // Without Kelas (`pages.classes`, a keluarga) the group is just "{Siswa}" (MitraShell `groupTitles`).
         PortalMenuGroup.People -> {
-            if (words.family) words.studentCap else stringResource(R.string.portal_group_people, words.studentCap)
+            if (words.pages.classes) {
+                stringResource(R.string.portal_group_people, words.studentCap)
+            } else {
+                words.studentCap
+            }
         }
 
         PortalMenuGroup.Content -> {
@@ -101,3 +111,9 @@ fun menuGroupTitle(
             stringResource(R.string.portal_group_other)
         }
     }
+
+/** The route argument with the portal pages the Mitra does not have (`PortalPages.closedFlags`). */
+private const val ARG_CLOSED = "closed"
+
+/** The portal pages a screen's route carries; every page open when it carries none. */
+fun SavedStateHandle.portalPages(): PortalPages = PortalPages.fromClosedFlags(get<Int>(ARG_CLOSED) ?: 0)

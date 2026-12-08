@@ -11,6 +11,7 @@ import com.gotest.app.feature.ruang.domain.JoinedMitra
 import com.gotest.app.feature.ruang.domain.MitraMembership
 import com.gotest.app.feature.ruang.domain.MitraProgress
 import com.gotest.app.feature.ruang.domain.MitraRef
+import com.gotest.app.feature.ruang.domain.PortalPages
 import com.gotest.app.feature.ruang.domain.ProgressAttempt
 import com.gotest.app.feature.ruang.domain.ProgressSubject
 import com.gotest.app.feature.ruang.domain.RuangPage
@@ -48,9 +49,23 @@ class FakeRuangRepository
                     "pengelola",
                     exams = true,
                     features = mapOf("practice" to true, "tryout" to true, "study_plans" to false, "progress" to true),
+                    pages = PortalPages(),
                 ),
-                MitraMembership(FakeMitraPortalRepository.TEACHER_CODE, "Bimbel Prestasi", "bimbel", "pengajar"),
-                MitraMembership(FakeMitraPortalRepository.FAMILY_CODE, "Keluarga Pratama", "keluarga", "pengelola"),
+                MitraMembership(
+                    FakeMitraPortalRepository.TEACHER_CODE,
+                    "Bimbel Prestasi",
+                    "bimbel",
+                    "pengajar",
+                    pages = PortalPages(),
+                ),
+                // A keluarga has no Kelas, Kode event, Try Out sekolah, or Catatan Aktivitas (`pages`).
+                MitraMembership(
+                    FakeMitraPortalRepository.FAMILY_CODE,
+                    "Keluarga Pratama",
+                    "keluarga",
+                    "pengelola",
+                    pages = PortalPages(classes = false, eventCodes = false, sessions = false, activity = false),
+                ),
             )
         private var invitationCodeSent = false
         private var wrongCodes = 0

@@ -10,6 +10,8 @@ import com.gotest.app.feature.mitra.domain.DiscoverPreview
 import com.gotest.app.feature.mitra.domain.MitraDiscoverRepository
 import com.gotest.app.feature.mitra.ui.people.PortalEffect
 import com.gotest.app.feature.mitra.ui.people.PortalPageViewModel
+import com.gotest.app.feature.mitra.ui.portalPages
+import com.gotest.app.feature.ruang.domain.PortalPages
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -58,6 +60,9 @@ class DiscoverViewModel
     ) : PortalPageViewModel<DiscoverPage, DiscoverDialog>() {
         val code: String = checkNotNull(savedStateHandle[ARG_CODE])
         val family: Boolean = savedStateHandle[ARG_FAMILY] ?: false
+
+        /** The portal pages the Mitra has (`pages` in `GET /akun`), from the route. */
+        val pages: PortalPages = savedStateHandle.portalPages()
         val manager: Boolean = savedStateHandle[ARG_MANAGER] ?: true
 
         private val mutableFilters = MutableStateFlow(DiscoverFilters())
@@ -69,11 +74,11 @@ class DiscoverViewModel
             start()
         }
 
-        /** A Mitra Keluarga has no Try Out sekolah (Ardy, 8 December): its list holds Latihan only. */
+        /** Without Try Out sekolah (`pages.sessions`, a keluarga) the list holds Latihan only, like the server's. */
         override suspend fun fetch(): Result<DiscoverPage> =
             discover.discover(
                 code,
-                mutableFilters.value.let { if (family) it.copy(jenis = DiscoverFilters.KIND_PRACTICE) else it },
+                mutableFilters.value.let { if (pages.sessions) it else it.copy(jenis = DiscoverFilters.KIND_PRACTICE) },
             )
 
         /** Cari, Saring, Urutkan, or a removed chip: the first page again. */

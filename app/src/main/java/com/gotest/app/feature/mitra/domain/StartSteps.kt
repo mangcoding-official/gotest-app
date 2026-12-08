@@ -1,5 +1,7 @@
 package com.gotest.app.feature.mitra.domain
 
+import com.gotest.app.feature.ruang.domain.PortalPages
+
 /** The steps of "Mulai dari sini" (web Mitra/Dashboard `startSteps`, spesifikasi 4.1). */
 enum class StartStepKey { Classes, Questions, Practice, Children, Students }
 
@@ -56,19 +58,21 @@ data class StartChecklist(
         /**
          * Each step only when the role and the plan open its page; the server sends a null count for a closed Bank
          * Soal or Latihan. A pengelola: kelas, soal, latihan, siswa (a Keluarga: soal, latihan, anak). A pengajar:
-         * soal and latihan; without a class the latihan step waits for the pengelola (M5).
+         * soal and latihan; without a class the latihan step waits for the pengelola (M5). A Mitra without Kelas
+         * (`pages.classes`, a keluarga) has no Kelas step and no waiting for one.
          */
         fun of(
             page: MitraPortalPage,
             family: Boolean,
+            pages: PortalPages = PortalPages(),
         ): StartChecklist {
             val manager = page.isManager
             val bank = page.bankQuestionsCount
             val practice = page.publishedPracticeCount
             val steps = mutableListOf<StartStep>()
-            if (manager && !family) steps += StartStep(StartStepKey.Classes, page.classesCount, PATH_CLASSES)
+            if (manager && pages.classes) steps += StartStep(StartStepKey.Classes, page.classesCount, PATH_CLASSES)
             if (bank != null) steps += StartStep(StartStepKey.Questions, bank, PATH_WRITE_QUESTION)
-            if (practice != null) steps += practiceStep(page, family, practice, fromBank = bank != null)
+            if (practice != null) steps += practiceStep(page, family, pages, practice, fromBank = bank != null)
             if (manager) {
                 steps +=
                     if (family) {
@@ -89,12 +93,13 @@ data class StartChecklist(
         private fun practiceStep(
             page: MitraPortalPage,
             family: Boolean,
+            pages: PortalPages,
             count: Int,
             fromBank: Boolean,
         ): StartStep {
             val manager = page.isManager
-            // A pengajar without a class waits; a keluarga has no Kelas (Ardy, 8 December), so its tutor never does.
-            val waiting = !manager && !family && page.classesCount == 0
+            // A pengajar without a class waits; in a Mitra without Kelas (a keluarga) the tutor never does.
+            val waiting = !manager && pages.classes && page.classesCount == 0
             return StartStep(
                 key = StartStepKey.Practice,
                 count = count,

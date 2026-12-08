@@ -147,6 +147,7 @@ private fun guideContext(
         family = spec.family,
         features = data.member.features,
         bankOpen = data.member.exams,
+        pages = data.member.openPages,
         date = ::wibDate,
     )
 

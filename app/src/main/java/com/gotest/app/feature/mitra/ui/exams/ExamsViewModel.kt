@@ -14,6 +14,8 @@ import com.gotest.app.feature.mitra.domain.ScheduleRef
 import com.gotest.app.feature.mitra.domain.fromServerInput
 import com.gotest.app.feature.mitra.ui.people.PortalEffect
 import com.gotest.app.feature.mitra.ui.people.PortalPageViewModel
+import com.gotest.app.feature.mitra.ui.portalPages
+import com.gotest.app.feature.ruang.domain.PortalPages
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Instant
 import javax.inject.Inject
@@ -81,6 +83,15 @@ class ExamsViewModel
     ) : PortalPageViewModel<ExamsPage, ExamsDialog>() {
         val code: String = checkNotNull(savedStateHandle[ARG_CODE])
         val family: Boolean = savedStateHandle[ARG_FAMILY] ?: false
+
+        /** The portal pages the Mitra has (`pages` in `GET /akun`), from the route. */
+        val pages: PortalPages = savedStateHandle.portalPages()
+
+        /**
+         * A pengajar of classes picks who takes a schedule; the pengelola, and the orang tua dan tutor of a Mitra
+         * without Kelas (a keluarga, which sees every child), start with everyone.
+         */
+        private val picksTargets: Boolean get() = !manager && pages.classes
         val manager: Boolean = savedStateHandle[ARG_MANAGER] ?: true
 
         init {
@@ -119,7 +130,7 @@ class ExamsViewModel
         ) {
             val draft =
                 if (row == null) {
-                    ExamScheduleDraft.new(paper.id, paper.title, now, teacher = !manager)
+                    ExamScheduleDraft.new(paper.id, paper.title, now, teacher = picksTargets)
                 } else {
                     ExamScheduleDraft.edit(paper.id, paper.title, row)
                 }

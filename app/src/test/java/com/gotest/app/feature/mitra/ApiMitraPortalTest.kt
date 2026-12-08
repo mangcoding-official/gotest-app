@@ -5,6 +5,7 @@ import com.gotest.app.core.network.NetworkModule
 import com.gotest.app.feature.mitra.data.ApiMitraPortalRepository
 import com.gotest.app.feature.mitra.domain.PortalSeats
 import com.gotest.app.feature.ruang.data.ApiRuangRepository
+import com.gotest.app.feature.ruang.domain.PortalPages
 import kotlinx.coroutines.test.runTest
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
@@ -142,6 +143,12 @@ class ApiMitraPortalTest {
             assertFalse(family.exams)
             // PHP sends an empty map as `[]`.
             assertTrue(family.features.isEmpty())
+            // `pages` (Organization::portalPages, a19d89f1): a sekolah has every page, a keluarga none.
+            assertEquals(PortalPages(), school.openPages)
+            assertEquals(
+                PortalPages(classes = false, eventCodes = false, sessions = false, activity = false),
+                family.openPages,
+            )
         }
 
     private companion object {
@@ -213,9 +220,11 @@ class ApiMitraPortalTest {
               "organizations": [
                 {"code": "SMANUS", "name": "SMA Nusantara", "type": "sekolah", "role": "pengelola", "former": false,
                  "endsAt": "2027-06-30T00:00:00+07:00", "exams": true, "has_exams": true,
-                 "features": {"practice": true, "tryout": true, "study_plans": false, "progress": true, "exam": true}},
+                 "features": {"practice": true, "tryout": true, "study_plans": false, "progress": true, "exam": true},
+                 "pages": {"classes": true, "event_codes": true, "sessions": true, "activity": true}},
                 {"code": "KELRHM", "name": "Keluarga Rahman", "type": "keluarga", "role": "pengajar", "former": false,
-                 "endsAt": null, "exams": false, "has_exams": false, "features": []}
+                 "endsAt": null, "exams": false, "has_exams": false, "features": [],
+                 "pages": {"classes": false, "event_codes": false, "sessions": false, "activity": false}}
               ]
             }
             """.trimIndent()

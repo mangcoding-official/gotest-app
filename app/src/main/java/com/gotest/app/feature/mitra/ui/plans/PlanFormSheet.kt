@@ -116,9 +116,9 @@ private fun TargetsField(
     val students =
         choices.students.map { NamedOption(it.userId, it.name) } +
             kept?.students.orEmpty().filter { held -> choices.students.none { it.userId == held.id } }
-    // A keluarga has no Kelas (Ardy, 8 December): its plans are for children only.
+    // In a Mitra without Kelas (`pages.classes`, a keluarga) plans are for children only.
     val classes =
-        if (words.family) {
+        if (!words.pages.classes) {
             emptyList()
         } else {
             choices.classes + kept?.classes.orEmpty().filter { held -> choices.classes.none { it.id == held.id } }

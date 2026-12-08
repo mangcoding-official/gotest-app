@@ -35,15 +35,60 @@ data class MitraMembership(
      * for a pengelola or pengajar only.
      */
     @SerialName("bankReadOnly") val bankReadOnly: Boolean = false,
+    /** The portal pages this kind of Mitra has (a Keluarga: none of them); null from an older server: all open. */
+    @SerialName("pages") val pages: PortalPages? = null,
 ) {
     /** Pengelola and pengajar open the Mitra portal (A4); students open the Ruang. */
     val opensPortal: Boolean get() = role == ROLE_MANAGER || role == ROLE_TEACHER
+
+    /** [pages], or every page open when the server did not send it (the web's `pages?.[page] !== false`). */
+    val openPages: PortalPages get() = pages ?: PortalPages()
 
     companion object {
         const val ROLE_MANAGER = "pengelola"
         const val ROLE_TEACHER = "pengajar"
         const val ROLE_STUDENT = "siswa"
         const val TYPE_FAMILY = "keluarga"
+    }
+}
+
+/** A portal page that a kind of Mitra may not have (`pages` in `GET /akun`, `Organization::portalPages`). */
+enum class PortalPage { Classes, EventCodes, Sessions, Activity }
+
+/**
+ * Which portal pages this Mitra has, `true` = open (a Keluarga: all false, Ardy 8 December). The server closes a
+ * closed page too (404), so the app leaves it out of the menu and of every page that mentions or links to it. A key
+ * the server leaves out stays open, like the web's `!== false`.
+ */
+@Serializable
+data class PortalPages(
+    @SerialName("classes") val classes: Boolean = true,
+    @SerialName("event_codes") val eventCodes: Boolean = true,
+    @SerialName("sessions") val sessions: Boolean = true,
+    @SerialName("activity") val activity: Boolean = true,
+) {
+    fun isOpen(page: PortalPage): Boolean =
+        when (page) {
+            PortalPage.Classes -> classes
+            PortalPage.EventCodes -> eventCodes
+            PortalPage.Sessions -> sessions
+            PortalPage.Activity -> activity
+        }
+
+    /** The closed pages as bits (one per [PortalPage]) for a navigation route; 0 when every page is open. */
+    fun closedFlags(): Int = PortalPage.entries.filterNot(::isOpen).sumOf { 1 shl it.ordinal }
+
+    companion object {
+        /** The pages a route carries as [closedFlags]. */
+        fun fromClosedFlags(flags: Int): PortalPages {
+            val open = { page: PortalPage -> flags and (1 shl page.ordinal) == 0 }
+            return PortalPages(
+                classes = open(PortalPage.Classes),
+                eventCodes = open(PortalPage.EventCodes),
+                sessions = open(PortalPage.Sessions),
+                activity = open(PortalPage.Activity),
+            )
+        }
     }
 }
 

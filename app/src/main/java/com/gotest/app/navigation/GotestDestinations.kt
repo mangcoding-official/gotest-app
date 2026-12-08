@@ -267,6 +267,11 @@ import kotlinx.serialization.Serializable
     val token: String,
 )
 
+/*
+ * The portal pages below carry `closed`: the pages of `pages` in `GET /akun` the Mitra does not have, as
+ * `PortalPages.closedFlags` (0 = all open), so each screen leaves them out like the web.
+ */
+
 /** Beranda of the Mitra portal for a pengelola or pengajar (web Mitra/Dashboard, T-058). */
 @Serializable data class MitraPortalDestination(
     val code: String,
@@ -276,18 +281,21 @@ import kotlinx.serialization.Serializable
 @Serializable data class MitraStudentsDestination(
     val code: String,
     val family: Boolean = false,
+    val closed: Int = 0,
 )
 
 /** Pengajar of the portal (web Mitra/Teachers). */
 @Serializable data class MitraTeachersDestination(
     val code: String,
     val family: Boolean = false,
+    val closed: Int = 0,
 )
 
 /** Kelas of the portal (web Mitra/Classes/Index). */
 @Serializable data class MitraClassesDestination(
     val code: String,
     val family: Boolean = false,
+    val closed: Int = 0,
 )
 
 /** One class of the portal (web Mitra/Classes/Show). */
@@ -295,6 +303,7 @@ import kotlinx.serialization.Serializable
     val code: String,
     val classId: Long,
     val family: Boolean = false,
+    val closed: Int = 0,
 )
 
 /** Progres Siswa or Anak (web Mitra/Progress/Index); [manager] words the empty page for a pengajar. */
@@ -302,18 +311,21 @@ import kotlinx.serialization.Serializable
     val code: String,
     val family: Boolean = false,
     val manager: Boolean = true,
+    val closed: Int = 0,
 )
 
 /** Catatan Aktivitas of the portal, the pengelola's (web Mitra/Activity). */
 @Serializable data class MitraActivityDestination(
     val code: String,
     val family: Boolean = false,
+    val closed: Int = 0,
 )
 
 /** Pengaturan of the portal, the pengelola's (web Mitra/Settings). */
 @Serializable data class MitraSettingsDestination(
     val code: String,
     val family: Boolean = false,
+    val closed: Int = 0,
 )
 
 /**
@@ -325,6 +337,7 @@ import kotlinx.serialization.Serializable
     val family: Boolean = false,
     val anchor: String? = null,
     val manager: Boolean = true,
+    val closed: Int = 0,
 )
 
 /** Rencana Belajar of the portal (web Mitra/Plans/Index, T-058 A4-5); [manager] words the plan form for a pengajar. */
@@ -332,6 +345,7 @@ import kotlinx.serialization.Serializable
     val code: String,
     val family: Boolean = false,
     val manager: Boolean = true,
+    val closed: Int = 0,
 )
 
 /**
@@ -345,6 +359,7 @@ import kotlinx.serialization.Serializable
     val manager: Boolean = true,
     val notice: String? = null,
     val taskForm: String? = null,
+    val closed: Int = 0,
 )
 
 /** The quiz of a plan task (web Mitra/Exams/Edit in quiz mode, read here; written on gotest.id). */
@@ -369,6 +384,7 @@ import kotlinx.serialization.Serializable
     val studentId: Long,
     val family: Boolean = false,
     val planId: Long? = null,
+    val closed: Int = 0,
 )
 
 /**
@@ -380,6 +396,7 @@ import kotlinx.serialization.Serializable
     val family: Boolean = false,
     val manager: Boolean = true,
     val schedule: Long? = null,
+    val closed: Int = 0,
 )
 
 /** One Try Out sekolah (web Mitra/Sessions/Show). */
@@ -387,6 +404,7 @@ import kotlinx.serialization.Serializable
     val code: String,
     val sessionId: Long,
     val family: Boolean = false,
+    val closed: Int = 0,
 )
 
 /** Latihan sekolah (web Mitra/Practice/Index); [copyFrom] opens Buat Salinan of that Latihan (web `?salin=`). */
@@ -395,6 +413,7 @@ import kotlinx.serialization.Serializable
     val family: Boolean = false,
     val manager: Boolean = true,
     val copyFrom: Long? = null,
+    val closed: Int = 0,
 )
 
 /** One Latihan sekolah (web Mitra/Practice/Show). */
@@ -403,6 +422,7 @@ import kotlinx.serialization.Serializable
     val packageId: Long,
     val family: Boolean = false,
     val manager: Boolean = true,
+    val closed: Int = 0,
 )
 
 /** Temukan Soal of the portal (web Mitra/Discover/Index). */
@@ -410,6 +430,7 @@ import kotlinx.serialization.Serializable
     val code: String,
     val family: Boolean = false,
     val manager: Boolean = true,
+    val closed: Int = 0,
 )
 
 /** Ujian of the portal (web Mitra/Exams/Index, T-058 A4-4a); [manager] words the schedule form for a pengajar. */
@@ -417,6 +438,7 @@ import kotlinx.serialization.Serializable
     val code: String,
     val family: Boolean = false,
     val manager: Boolean = true,
+    val closed: Int = 0,
 )
 
 /** One Ujian paper (web Mitra/Exams/Edit, without its question editor). */
@@ -425,6 +447,7 @@ import kotlinx.serialization.Serializable
     val paperId: Long,
     val family: Boolean = false,
     val manager: Boolean = true,
+    val closed: Int = 0,
 )
 
 /**

@@ -38,6 +38,18 @@ import com.gotest.app.feature.mitra.ui.people.levelLabel
 import com.gotest.app.feature.mitra.ui.people.rememberPortalSharing
 import com.gotest.app.feature.mitra.ui.people.wibDate
 
+/** No student yet; "... tampil di Kelas" only where the Mitra has Kelas (web Students, `pages.classes`). */
+@Composable
+private fun emptyText(
+    page: StudentsPage,
+    words: PortalWords,
+): String =
+    if (page.canManageStudents || !words.pages.classes) {
+        stringResource(R.string.students_empty, words.student)
+    } else {
+        stringResource(R.string.students_empty_teacher, words.student, words.studentCap)
+    }
+
 /** Premium siswa, the family code, then the open invitations and the students (the web's table, as cards). */
 @Composable
 internal fun StudentsList(
@@ -54,13 +66,7 @@ internal fun StudentsList(
         PortalNote(if (page.replacements.used >= limit) stringResource(R.string.replacements_full, note) else note)
     }
     if (page.students.isEmpty() && page.invitations.isEmpty()) {
-        val empty =
-            if (page.canManageStudents) {
-                stringResource(R.string.students_empty, words.student)
-            } else {
-                stringResource(R.string.students_empty_teacher, words.student, words.studentCap)
-            }
-        Body(empty)
+        Body(emptyText(page, words))
         return
     }
     page.invitations.forEach { invitation -> InvitationCard(invitation, actions.onOpen) }

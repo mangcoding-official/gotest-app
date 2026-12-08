@@ -69,7 +69,7 @@ fun TeachersRoute(
     PortalEffectsHandler(viewModel.effects, snackbar)
     TeachersScreen(
         state = state,
-        words = portalWords(viewModel.family),
+        words = portalWords(viewModel.family, viewModel.pages),
         actions =
             TeachersActions(
                 frame = PortalFrameActions(onBack, viewModel::retry, viewModel::pullRefresh),
@@ -166,8 +166,8 @@ private fun TeachersList(
             }
         PortalItemCard(
             title = teacher.name.orEmpty(),
-            // A keluarga has no Kelas (Ardy, 8 December), so no class count.
-            lines = listOfNotNull(teacher.email, classes.takeUnless { words.family }),
+            // No class count in a Mitra without Kelas (`pages.classes`, a keluarga).
+            lines = listOfNotNull(teacher.email, classes.takeIf { words.pages.classes }),
             chips =
                 listOf(
                     CardChip(stringResource(R.string.people_joined, wibDate(teacher.joinedAt)), GotestChipTone.Green),
@@ -212,10 +212,11 @@ private fun TeachersDialogs(
             PortalConfirm(
                 title = stringResource(R.string.people_remove_title, dialog.teacher.name.orEmpty()),
                 message =
-                    stringResource(
-                        if (words.family) R.string.teachers_remove_message_family else R.string.teachers_remove_message,
-                        words.teacherCap,
-                    ),
+                    if (words.pages.classes) {
+                        stringResource(R.string.teachers_remove_message, words.teacherCap)
+                    } else {
+                        stringResource(R.string.teachers_remove_message_family, words.teacherCap)
+                    },
                 confirmText = stringResource(R.string.people_remove),
                 onConfirm = { actions.onRemove(dialog.teacher.id) },
                 onDismiss = close,

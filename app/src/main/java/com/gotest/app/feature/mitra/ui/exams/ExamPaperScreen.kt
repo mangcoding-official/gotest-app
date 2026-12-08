@@ -100,7 +100,7 @@ fun ExamPaperRoute(
     }
     ExamPaperScreen(
         state = state,
-        words = portalWords(viewModel.family),
+        words = portalWords(viewModel.family, viewModel.pages),
         manager = viewModel.manager,
         actions =
             ExamPaperActions(
@@ -263,7 +263,12 @@ private fun PaperDialogs(
         is ExamPaperDialog.Schedule -> {
             ScheduleFormSheet(
                 draft = dialog.draft,
-                choices = ScheduleChoices(dialog.scheduling.classes, dialog.scheduling.students, teacher = !manager),
+                choices =
+                    ScheduleChoices(
+                        dialog.scheduling.classes,
+                        dialog.scheduling.students,
+                        teacher = !manager && words.pages.classes,
+                    ),
                 words = words,
                 onChange = actions.onEditSchedule,
                 form = form.copy(onSubmit = actions.onSubmitSchedule),

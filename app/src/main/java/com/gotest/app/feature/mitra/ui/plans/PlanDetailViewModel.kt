@@ -17,6 +17,8 @@ import com.gotest.app.feature.mitra.domain.TaskDraft
 import com.gotest.app.feature.mitra.domain.TaskFormRules
 import com.gotest.app.feature.mitra.ui.people.PortalEffect
 import com.gotest.app.feature.mitra.ui.people.PortalPageViewModel
+import com.gotest.app.feature.mitra.ui.portalPages
+import com.gotest.app.feature.ruang.domain.PortalPages
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 
@@ -79,6 +81,9 @@ class PlanDetailViewModel
         val code: String = checkNotNull(savedStateHandle[ARG_CODE])
         val planId: Long = checkNotNull(savedStateHandle[ARG_PLAN])
         val family: Boolean = savedStateHandle[ARG_FAMILY] ?: false
+
+        /** The portal pages the Mitra has (`pages` in `GET /akun`), from the route. */
+        val pages: PortalPages = savedStateHandle.portalPages()
         val manager: Boolean = savedStateHandle[ARG_MANAGER] ?: true
 
         /** The suggestion's form, opened once the plan is loaded (web `flash.studyTaskForm`). */

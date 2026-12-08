@@ -81,7 +81,7 @@ fun PracticeDetailRoute(
     PracticeDetailScreen(
         state = state,
         targets = targets,
-        words = portalWords(viewModel.family),
+        words = portalWords(viewModel.family, viewModel.pages),
         teacher = !viewModel.manager,
         actions =
             PracticeDetailActions(
@@ -128,8 +128,12 @@ fun PracticeDetailScreen(
             NoticeBox(text = stringResource(R.string.practice_stock_text, words.student, next))
         }
         QuestionsCard(detail, words, teacher)
-        // A keluarga has no Kelas (Ardy, 8 December): its Latihan is for every child.
-        if (words.family) FamilyTargetsCard(words) else TargetsCard(page, targets, words, teacher, state, actions)
+        // In a Mitra without Kelas (`pages.classes`, a keluarga) every Latihan is for every child.
+        if (words.pages.classes) {
+            TargetsCard(page, targets, words, teacher, state, actions)
+        } else {
+            FamilyTargetsCard(words)
+        }
         Results(page, words, actions.onOpenProgress)
     }
     if (practice != null && state.dialog == PracticeDetailDialog.Archive) {

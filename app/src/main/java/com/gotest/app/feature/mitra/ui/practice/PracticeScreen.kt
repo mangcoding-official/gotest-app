@@ -91,7 +91,7 @@ fun PracticeRoute(
     }
     PracticeScreen(
         state = state,
-        words = portalWords(viewModel.family),
+        words = portalWords(viewModel.family, viewModel.pages),
         manager = viewModel.manager,
         actions =
             PracticeActions(
@@ -171,9 +171,18 @@ fun PracticeScreen(
     }
     if (page == null) return
     when (val dialog = state.dialog) {
-        PracticeDialog.Choose -> ChooseSheet(page, words, actions)
-        is PracticeDialog.Form -> PracticeFormSheet(page, dialog.draft, state, words, teacher = !manager, actions)
-        null -> Unit
+        PracticeDialog.Choose -> {
+            ChooseSheet(page, words, actions)
+        }
+
+        // A pengajar of classes picks at least one; without Kelas (a keluarga) a Latihan is for every child.
+        is PracticeDialog.Form -> {
+            PracticeFormSheet(page, dialog.draft, state, words, teacher = !manager && words.pages.classes, actions)
+        }
+
+        null -> {
+            Unit
+        }
     }
 }
 

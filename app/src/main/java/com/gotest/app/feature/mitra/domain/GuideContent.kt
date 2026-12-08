@@ -1,5 +1,6 @@
 package com.gotest.app.feature.mitra.domain
 
+import com.gotest.app.feature.ruang.domain.PortalPages
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -12,8 +13,8 @@ data class GuideWords(
 )
 
 /**
- * What the guide is written for: the page, the member's Mitra in `GET /akun` ([features], [bankOpen] from `exams`),
- * and [date] that writes an ISO time as "6 Desember 2026".
+ * What the guide is written for: the page, the member's Mitra in `GET /akun` ([features], [bankOpen] from `exams`,
+ * the [pages] it has), and [date] that writes an ISO time as "6 Desember 2026".
  */
 data class GuideContext(
     val page: GuidePage,
@@ -21,6 +22,7 @@ data class GuideContext(
     val family: Boolean,
     val features: Map<String, Boolean>,
     val bankOpen: Boolean,
+    val pages: PortalPages = PortalPages(),
     val date: (String) -> String,
 ) {
     val manager: Boolean get() = page.isManager
@@ -28,8 +30,8 @@ data class GuideContext(
 
     fun has(feature: String): Boolean = features[feature] != false
 
-    /** Try Out sekolah: in the plan, and never for a keluarga. */
-    val schoolTryout: Boolean get() = !family && has("tryout")
+    /** Try Out sekolah: in the plan, and a page the Mitra has (`pages.sessions`). */
+    val schoolTryout: Boolean get() = has("tryout") && pages.sessions
 }
 
 /** One part of a guide section. */
@@ -70,8 +72,8 @@ data class GuideSection(
 
 /**
  * Panduan portal (web Mitra/Guide, DEC-101): the sections in the web's order, left out like the web when outside the
- * plan (6a.5) or the pengelola's only. "Buat soal dengan AI" shows when the server says AI is open to this member. A
- * Mitra Keluarga reads nothing about Kelas, Try Out sekolah, Kode event, or Catatan Aktivitas (Ardy, 8 December).
+ * plan (6a.5) or the pengelola's only. "Buat soal dengan AI" shows when the server says AI is open to this member.
+ * Kelas, Try Out sekolah, Kode event, and Catatan Aktivitas follow the pages the Mitra has (`pages`), like the web.
  */
 object GuideContent {
     fun sections(context: GuideContext): List<GuideSection> =
@@ -79,13 +81,13 @@ object GuideContent {
             start(context),
             GuideTools.students(context).takeIf { context.manager },
             GuideTools.teachers(context).takeIf { context.manager },
-            classes(context).takeIf { !context.family },
+            classes(context).takeIf { context.pages.classes },
             GuideTools.bank(context).takeIf { context.bankOpen },
             GuideTools.ai(context).takeIf { context.bankOpen && context.page.aiAvailable },
             GuideTools.practiceSteps(context).takeIf { context.has("practice") },
             GuideTools.tryoutSteps(context).takeIf { context.schoolTryout },
             GuideTools.exams(context).takeIf { context.bankOpen },
-            GuideTools.discover(context).takeIf { context.has("study_plans") },
+            GuideTools.discover().takeIf { context.has("study_plans") },
             GuidePlans.plans(context).takeIf { context.has("study_plans") },
             GuidePlans.tryout(context).takeIf { context.schoolTryout },
             GuidePlans.practice(context).takeIf { context.has("practice") },
@@ -121,8 +123,7 @@ object GuideContent {
             } else if (context.page.neverHadPlan) {
                 "Paket ${context.name} belum ada. Pilih paket di Pengaturan untuk mulai menambah ${w.student}."
             } else {
-                val work = if (context.family) "latihan" else "Try Out dan latihan"
-                "Paket ${context.name} sudah berakhir. ${w.studentCap} tidak bisa mengerjakan $work " +
+                "Paket ${context.name} sudah berakhir. ${w.studentCap} tidak bisa mengerjakan Try Out dan latihan " +
                     "Mitra sampai paket diperpanjang. Perpanjang paket di Pengaturan."
             }
         return GuideSection(
@@ -141,25 +142,16 @@ object GuideContent {
         )
     }
 
+    /** The pengelola's list names Kelas and Try Out only where the Mitra has them (web Guide). */
     private fun roleText(context: GuideContext): String {
         val w = context.words
-        return when {
-            context.family && context.manager -> {
-                "Sebagai pengelola, Anda mengatur ${w.student}, ${w.teacher}, dan latihan Mitra."
-            }
-
-            context.family -> {
-                "Sebagai ${w.teacher}, Anda menyusun latihan untuk ${w.student} dan membaca hasil mereka."
-            }
-
-            context.manager -> {
-                "Sebagai pengelola, Anda mengatur ${w.student}, ${w.teacher}, kelas, Try Out, dan latihan Mitra."
-            }
-
-            else -> {
-                "Sebagai ${w.teacher}, Anda membuat Try Out dan latihan untuk kelas Anda dan membaca hasil " +
-                    "${w.student} di kelas itu. Menambah atau mengeluarkan ${w.student} dilakukan pengelola."
-            }
+        return if (context.manager) {
+            val classes = if (context.pages.classes) ", kelas" else ""
+            val tryout = if (context.pages.sessions) ", Try Out" else ""
+            "Sebagai pengelola, Anda mengatur ${w.student}, ${w.teacher}$classes$tryout, dan latihan Mitra."
+        } else {
+            "Sebagai ${w.teacher}, Anda membuat Try Out dan latihan untuk kelas Anda dan membaca hasil " +
+                "${w.student} di kelas itu. Menambah atau mengeluarkan ${w.student} dilakukan pengelola."
         }
     }
 

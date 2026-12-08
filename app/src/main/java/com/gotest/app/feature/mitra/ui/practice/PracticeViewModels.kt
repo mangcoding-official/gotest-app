@@ -8,6 +8,8 @@ import com.gotest.app.feature.mitra.domain.PracticePage
 import com.gotest.app.feature.mitra.ui.content.toggled
 import com.gotest.app.feature.mitra.ui.people.PortalEffect
 import com.gotest.app.feature.mitra.ui.people.PortalPageViewModel
+import com.gotest.app.feature.mitra.ui.portalPages
+import com.gotest.app.feature.ruang.domain.PortalPages
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -37,6 +39,9 @@ class PracticeViewModel
     ) : PortalPageViewModel<PracticePage, PracticeDialog>() {
         val code: String = checkNotNull(savedStateHandle[ARG_CODE])
         val family: Boolean = savedStateHandle[ARG_FAMILY] ?: false
+
+        /** The portal pages the Mitra has (`pages` in `GET /akun`), from the route. */
+        val pages: PortalPages = savedStateHandle.portalPages()
         val manager: Boolean = savedStateHandle[ARG_MANAGER] ?: true
 
         /** Buat Salinan opens once (S2): the list loads again without it afterwards. */
@@ -56,8 +61,8 @@ class PracticeViewModel
                 }
             }
 
-        /** The classes a Latihan may be given to; none for a keluarga, which has no Kelas (Ardy, 8 December). */
-        private fun classes(page: PracticePage) = if (family) emptyList() else page.classes
+        /** The classes a Latihan may be given to; none in a Mitra without Kelas (`pages.classes`, a keluarga). */
+        private fun classes(page: PracticePage) = if (pages.classes) page.classes else emptyList()
 
         fun openCreate() {
             if (state.value.page?.canCreate == true) open(PracticeDialog.Choose)
@@ -143,6 +148,9 @@ class PracticeDetailViewModel
     ) : PortalPageViewModel<PracticeDetailPage, PracticeDetailDialog>() {
         val code: String = checkNotNull(savedStateHandle[ARG_CODE])
         val family: Boolean = savedStateHandle[ARG_FAMILY] ?: false
+
+        /** The portal pages the Mitra has (`pages` in `GET /akun`), from the route. */
+        val pages: PortalPages = savedStateHandle.portalPages()
         val manager: Boolean = savedStateHandle[ARG_MANAGER] ?: true
         val packageId: Long = checkNotNull(savedStateHandle[ARG_PACKAGE])
 

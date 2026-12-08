@@ -6,6 +6,7 @@ import com.gotest.app.feature.mitra.domain.StartChecklist
 import com.gotest.app.feature.mitra.domain.StartGuide
 import com.gotest.app.feature.mitra.domain.StartStepKey
 import com.gotest.app.feature.ruang.domain.MitraRef
+import com.gotest.app.feature.ruang.domain.PortalPages
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -14,6 +15,11 @@ import org.junit.Test
 
 /** "Mulai dari sini" as the web's `startSteps` builds it (Mitra/Dashboard, spesifikasi 4.1, M5). */
 class StartChecklistTest {
+    private companion object {
+        /** A Mitra without Kelas (`pages.classes` false, a keluarga). */
+        val NO_CLASSES = PortalPages(classes = false, eventCodes = false, sessions = false, activity = false)
+    }
+
     private fun page(
         role: String = "pengelola",
         classes: Int = 0,
@@ -53,7 +59,7 @@ class StartChecklistTest {
 
     @Test
     fun managerOfAFamilyHasNoClassStepAndAddsChildren() {
-        val checklist = StartChecklist.of(page(bank = null, practice = 0, students = 2), family = true)
+        val checklist = StartChecklist.of(page(bank = null, practice = 0, students = 2), family = true, NO_CLASSES)
 
         assertEquals(listOf(StartStepKey.Practice, StartStepKey.Children), checklist.steps.map { it.key })
         assertEquals(PracticeStepText.Family, checklist.steps[0].practiceText)
@@ -86,9 +92,19 @@ class StartChecklistTest {
     }
 
     @Test
+    fun theClassStepAndTheWaitFollowPagesNotTheType() {
+        // A Mitra whose `pages` close Kelas has no Kelas step; one whose pages are open keeps it (web `classesOpen`).
+        val school = StartChecklist.of(page(classes = 0, bank = null, practice = 0), family = false, NO_CLASSES)
+        val teacher = StartChecklist.of(page(role = "pengajar", classes = 0, bank = null), family = false, NO_CLASSES)
+
+        assertFalse(school.steps.any { it.key == StartStepKey.Classes })
+        assertEquals("latihan", teacher.steps.single().webPath)
+    }
+
+    @Test
     fun teacherOfAFamilyNeverWaitsForAClass() {
-        // A keluarga has no Kelas (Ardy, 8 December): its tutor gives Latihan to the children, never "Menunggu kelas".
-        val checklist = StartChecklist.of(page(role = "pengajar", classes = 0, bank = null), family = true)
+        // Without Kelas (`pages.classes`, a keluarga) the tutor gives Latihan to the children, never "Menunggu kelas".
+        val checklist = StartChecklist.of(page(role = "pengajar", classes = 0, bank = null), family = true, NO_CLASSES)
 
         val practice = checklist.steps.single()
         assertEquals(PracticeStepText.Family, practice.practiceText)
