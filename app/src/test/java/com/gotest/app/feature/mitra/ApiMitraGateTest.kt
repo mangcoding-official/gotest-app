@@ -65,6 +65,8 @@ class ApiMitraGateTest {
             assertTrue(options.kinds[2].viaTeam)
             assertEquals("Sekolah", options.kinds[2].label)
             assertEquals("6281234567890", options.teamWhatsapp)
+            assertEquals(GateRegistry("npsn", "NPSN", 8, true), options.kinds[2].registry)
+            assertNull(options.kinds[0].registry)
         }
 
     @Test
@@ -232,7 +234,8 @@ class ApiMitraGateTest {
             """
             {"jenis":[{"value":"keluarga","label":"Keluarga","mode":"sendiri"},
             {"value":"guru","label":"Guru les / Tutor","mode":"tim"},
-            {"value":"sekolah","label":"Sekolah","mode":"tim"},
+            {"value":"sekolah","label":"Sekolah","mode":"tim",
+            "registry":{"field":"npsn","label":"NPSN","digits":8,"required":true}},
             {"value":"bimbel","label":"Bimbel","mode":"tim"}],
             "tim_whatsapp":"6281234567890"}
             """.trimIndent()

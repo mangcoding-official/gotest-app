@@ -15,6 +15,7 @@ import com.gotest.app.feature.mitra.domain.GateOrganization
 import com.gotest.app.feature.mitra.domain.GatePlan
 import com.gotest.app.feature.mitra.domain.GateRefusal
 import com.gotest.app.feature.mitra.domain.GateRegistration
+import com.gotest.app.feature.mitra.domain.GateRegistry
 import com.gotest.app.feature.mitra.domain.GateSteps
 import com.gotest.app.feature.mitra.domain.MitraGateRepository
 import com.gotest.app.feature.mitra.domain.TeamContactForm
@@ -274,6 +275,18 @@ class GateViewModelsTest {
             assertNull(vm.uiState.value.sent)
         }
 
+    @Test
+    fun hubungiTimReadsTheKindsNpsnOrNibFromTheServer() =
+        runTest(dispatcher) {
+            val vm = contact(GateDouble())
+            dispatcher.scheduler.advanceUntilIdle()
+            assertEquals(GateRegistry("npsn", "NPSN", 8, true), vm.uiState.value.registry)
+
+            val failed = contact(GateDouble(options = Result.failure(ApiError(500, "x", "server_error"))))
+            dispatcher.scheduler.advanceUntilIdle()
+            assertNull(failed.uiState.value.registry)
+        }
+
     private fun contact(repo: GateDouble) =
         GateContactViewModel(
             SavedStateHandle(
@@ -339,7 +352,7 @@ class GateViewModelsTest {
                     listOf(
                         GateKind(GateKind.FAMILY, "Keluarga", GateKind.MODE_SELF),
                         GateKind("guru", "Guru les / Tutor", GateKind.MODE_TEAM),
-                        GateKind("sekolah", "Sekolah", GateKind.MODE_TEAM),
+                        GateKind("sekolah", "Sekolah", GateKind.MODE_TEAM, GateRegistry("npsn", "NPSN", 8, true)),
                         GateKind("bimbel", "Bimbel", GateKind.MODE_TEAM),
                     ),
                 teamWhatsapp = "6281234567890",

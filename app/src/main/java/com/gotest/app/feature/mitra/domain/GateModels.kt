@@ -14,6 +14,8 @@ data class GateKind(
     @SerialName("value") val value: String,
     @SerialName("label") val label: String,
     @SerialName("mode") val mode: String = MODE_TEAM,
+    /** NPSN of a sekolah, NIB of a bimbel or guru (may be optional), null for a keluarga (server PartnerRegistry). */
+    @SerialName("registry") val registry: GateRegistry? = null,
 ) {
     val viaTeam: Boolean get() = mode != MODE_SELF
 
@@ -160,22 +162,6 @@ data class GateSteps(
         private const val DETAILS = 2
         private const val GUEST_DETAILS = 3
     }
-}
-
-/**
- * NPSN or NIB of each kind on Hubungi tim (web PartnerRegistry::FIELDS): `GET /daftar-mitra/pilihan` does not
- * carry them, so the web's numbers are kept here.
- */
-object TeamRegistry {
-    fun of(type: String): GateRegistry? =
-        when (type) {
-            "sekolah" -> GateRegistry(field = "npsn", label = "NPSN", digits = NPSN_DIGITS)
-            "bimbel", "guru" -> GateRegistry(field = "nib", label = "NIB", digits = NIB_DIGITS)
-            else -> null
-        }
-
-    private const val NPSN_DIGITS = 8
-    private const val NIB_DIGITS = 13
 }
 
 interface MitraGateRepository {

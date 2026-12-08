@@ -10,6 +10,7 @@ import com.gotest.app.feature.mitra.domain.GateOptions
 import com.gotest.app.feature.mitra.domain.GateOrganization
 import com.gotest.app.feature.mitra.domain.GatePlan
 import com.gotest.app.feature.mitra.domain.GateRegistration
+import com.gotest.app.feature.mitra.domain.GateRegistry
 import com.gotest.app.feature.mitra.domain.MitraGateRepository
 import com.gotest.app.feature.mitra.domain.TeamContactForm
 import javax.inject.Inject
@@ -30,9 +31,9 @@ class FakeMitraGateRepository
                     kinds =
                         listOf(
                             GateKind(GateKind.FAMILY, "Keluarga", GateKind.MODE_SELF),
-                            GateKind("guru", "Guru les / Tutor", GateKind.MODE_TEAM),
-                            GateKind("sekolah", "Sekolah", GateKind.MODE_TEAM),
-                            GateKind("bimbel", "Bimbel", GateKind.MODE_TEAM),
+                            GateKind("guru", "Guru les / Tutor", GateKind.MODE_TEAM, GateRegistry("nib", "NIB", 13)),
+                            GateKind("sekolah", "Sekolah", GateKind.MODE_TEAM, GateRegistry("npsn", "NPSN", 8, true)),
+                            GateKind("bimbel", "Bimbel", GateKind.MODE_TEAM, GateRegistry("nib", "NIB", 13, true)),
                         ),
                     teamWhatsapp = "6281234567890",
                 ),

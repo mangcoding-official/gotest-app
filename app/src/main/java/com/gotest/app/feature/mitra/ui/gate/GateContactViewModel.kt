@@ -7,7 +7,6 @@ import androidx.lifecycle.viewModelScope
 import com.gotest.app.feature.mitra.domain.GateRegistry
 import com.gotest.app.feature.mitra.domain.MitraGateRepository
 import com.gotest.app.feature.mitra.domain.TeamContactForm
-import com.gotest.app.feature.mitra.domain.TeamRegistry
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -38,9 +37,9 @@ data class GateContactUiState(
     val isSubmitting: Boolean = false,
     /** The server's thanks once sent. */
     val sent: String? = null,
+    /** NPSN or NIB of this kind from `GET /daftar-mitra/pilihan`; null until read, or for a kind without one. */
+    val registry: GateRegistry? = null,
 ) {
-    val registry: GateRegistry? get() = TeamRegistry.of(type)
-
     fun value(field: ContactField): String = values[field].orEmpty()
 
     /** The server reads the number under `npsn` or `nib`, as the web shows it under its one field. */
@@ -70,6 +69,18 @@ class GateContactViewModel
                 ),
             )
         val uiState: StateFlow<GateContactUiState> = _uiState.asStateFlow()
+
+        init {
+            // The kind's NPSN or NIB and the team's WhatsApp come from the server's list of kinds.
+            viewModelScope.launch {
+                repository.options().onSuccess { options ->
+                    val kind = options.kinds.firstOrNull { it.value == _uiState.value.type }
+                    _uiState.update {
+                        it.copy(registry = kind?.registry, teamWhatsapp = it.teamWhatsapp ?: options.teamWhatsapp)
+                    }
+                }
+            }
+        }
 
         fun onChange(
             field: ContactField,
