@@ -28,6 +28,7 @@ import com.gotest.app.feature.auth.ui.components.EducationLevelPicker
 import com.gotest.app.feature.auth.ui.components.GuardianFields
 import com.gotest.app.feature.auth.ui.components.GuardianFormState
 import com.gotest.app.feature.auth.ui.components.InfoProblemView
+import com.gotest.app.feature.auth.ui.components.MitraGateRibbonBar
 
 @Composable
 fun PhoneRegisterRoute(
@@ -35,6 +36,7 @@ fun PhoneRegisterRoute(
     onChangeNumber: () -> Unit,
     onAwaitConsent: () -> Unit,
     modifier: Modifier = Modifier,
+    onCancelGate: () -> Unit = {},
     viewModel: PhoneRegisterViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -49,6 +51,7 @@ fun PhoneRegisterRoute(
         onEvent = viewModel::onEvent,
         onChangeNumber = onChangeNumber,
         modifier = modifier,
+        onCancelGate = onCancelGate,
     )
 }
 
@@ -58,6 +61,7 @@ fun PhoneRegisterScreen(
     onEvent: (PhoneRegisterUiEvent) -> Unit,
     onChangeNumber: () -> Unit,
     modifier: Modifier = Modifier,
+    onCancelGate: () -> Unit = {},
 ) {
     AuthFormCard(
         title = stringResource(R.string.phone_register_title),
@@ -69,6 +73,7 @@ fun PhoneRegisterScreen(
         onBack = onChangeNumber,
         modifier = modifier,
     ) {
+        uiState.ribbon?.let { MitraGateRibbonBar(ribbon = it, onCancel = onCancelGate) }
         val problem = uiState.infoProblem
         if (problem != null) {
             InfoProblemView(problem = problem, onRetry = { onEvent(PhoneRegisterUiEvent.RetryInfo) })
@@ -121,11 +126,14 @@ private fun PhoneRegisterFields(
                 imeAction = ImeAction.Done,
             ),
     )
-    EducationLevelPicker(
-        selected = uiState.level,
-        onSelect = { onEvent(PhoneRegisterUiEvent.LevelPicked(it)) },
-        error = uiState.levelErrorRes?.let { stringResource(it) },
-    )
+    // A parent in the Mitra gate signs up as "Sudah lulus / bekerja" without the question (web, 8 Desember 2026).
+    if (uiState.ribbon == null) {
+        EducationLevelPicker(
+            selected = uiState.level,
+            onSelect = { onEvent(PhoneRegisterUiEvent.LevelPicked(it)) },
+            error = uiState.levelErrorRes?.let { stringResource(it) },
+        )
+    }
     val question = uiState.guardianQuestion
     if (question != null && uiState.asksGuardian) {
         GuardianFields(question = question, state = uiState.guardian, onChange = {

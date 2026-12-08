@@ -26,7 +26,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -49,6 +48,9 @@ import com.gotest.app.feature.auth.ui.components.AuthHeading
 import com.gotest.app.feature.auth.ui.components.AuthLogo
 import com.gotest.app.feature.auth.ui.components.AuthMethodTabs
 import com.gotest.app.feature.auth.ui.components.AuthSwitchPrompt
+import com.gotest.app.feature.auth.ui.components.MitraGateActions
+import com.gotest.app.feature.auth.ui.components.MitraGateRibbon
+import com.gotest.app.feature.auth.ui.components.MitraGateRibbonBar
 import com.gotest.app.feature.auth.ui.components.MitraSignUpSection
 import com.gotest.app.feature.auth.ui.components.rememberGoogleIdToken
 import com.gotest.app.feature.auth.ui.emailcode.EmailCodeSignInEffect
@@ -61,7 +63,6 @@ import com.gotest.app.feature.auth.ui.phone.PhoneSignInEffect
 import com.gotest.app.feature.auth.ui.phone.PhoneSignInUiEvent
 import com.gotest.app.feature.auth.ui.phone.PhoneSignInUiState
 import com.gotest.app.feature.auth.ui.phone.PhoneSignInViewModel
-import com.gotest.app.feature.home.navigation.webAddress
 
 /** The design's door illustration is 301dp wide in a 400dp column. */
 private const val LOGIN_ILLUSTRATION_WIDTH_FRACTION = 0.75f
@@ -75,6 +76,8 @@ fun LoginRoute(
     onPhoneRegister: (phoneDisplay: String) -> Unit,
     onGoogleRegister: (name: String, email: String) -> Unit,
     modifier: Modifier = Modifier,
+    ribbon: MitraGateRibbon? = null,
+    mitraActions: MitraGateActions = MitraGateActions(),
     viewModel: LoginViewModel = hiltViewModel(),
     phoneViewModel: PhoneSignInViewModel = hiltViewModel(),
     emailCodeViewModel: EmailCodeSignInViewModel = hiltViewModel(),
@@ -100,7 +103,6 @@ fun LoginRoute(
         }
     }
     val pickGoogleAccount = rememberGoogleIdToken { viewModel.onEvent(LoginUiEvent.GoogleResult(it)) }
-    val uriHandler = LocalUriHandler.current
     LoginScreen(
         uiState = uiState,
         onEvent = { event ->
@@ -120,7 +122,8 @@ fun LoginRoute(
         onPhoneEvent = phoneViewModel::onEvent,
         emailCodeState = emailCodeState,
         onEmailCodeEvent = emailCodeViewModel::onEvent,
-        onOpenMitraSignUp = { href -> uriHandler.openUri(webAddress(href)) },
+        ribbon = ribbon,
+        mitraActions = mitraActions,
     )
 }
 
@@ -136,7 +139,8 @@ fun LoginScreen(
     onPhoneEvent: (PhoneSignInUiEvent) -> Unit = {},
     emailCodeState: EmailCodeSignInUiState = EmailCodeSignInUiState(),
     onEmailCodeEvent: (EmailCodeSignInUiEvent) -> Unit = {},
-    onOpenMitraSignUp: (href: String) -> Unit = {},
+    ribbon: MitraGateRibbon? = null,
+    mitraActions: MitraGateActions = MitraGateActions(),
 ) {
     val spacing = GotestTheme.spacing
     Column(
@@ -158,6 +162,7 @@ fun LoginScreen(
             modifier = Modifier.fillMaxWidth(LOGIN_ILLUSTRATION_WIDTH_FRACTION),
         )
         GotestCard(modifier = Modifier.fillMaxWidth(), verticalSpacing = spacing.xl) {
+            ribbon?.let { MitraGateRibbonBar(ribbon = it, onCancel = mitraActions.onCancel) }
             AuthHeading(
                 title = stringResource(R.string.login_title),
                 subtitle = stringResource(R.string.login_subtitle),
@@ -194,7 +199,7 @@ fun LoginScreen(
                 onUseCode = { onEmailCodeEvent(EmailCodeSignInUiEvent.UseCode(true)) },
                 onRegister = onRegister,
                 onChildSignIn = onChildSignIn,
-                onOpenMitraSignUp = onOpenMitraSignUp,
+                mitraActions = mitraActions.takeIf { ribbon == null },
             )
             AuthCopyright()
         }
@@ -215,7 +220,7 @@ private fun LoginActions(
     onUseCode: () -> Unit,
     onRegister: () -> Unit,
     onChildSignIn: () -> Unit,
-    onOpenMitraSignUp: (href: String) -> Unit,
+    mitraActions: MitraGateActions?,
     modifier: Modifier = Modifier,
 ) {
     val isSubmitting = uiState.isSubmitting
@@ -258,7 +263,8 @@ private fun LoginActions(
             modifier = Modifier.fillMaxWidth(),
             variant = GotestButtonVariant.Text,
         )
-        if (!codeMode) MitraSignUpSection(links = uiState.mitraSignUp, onOpen = onOpenMitraSignUp)
+        // Inside the gate the ways in are left out, as on the web.
+        if (!codeMode && mitraActions != null) MitraSignUpSection(actions = mitraActions)
     }
 }
 

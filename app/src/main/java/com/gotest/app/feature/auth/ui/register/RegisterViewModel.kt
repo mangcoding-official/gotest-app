@@ -14,9 +14,9 @@ import com.gotest.app.feature.auth.domain.SignInOptionsRepository
 import com.gotest.app.feature.auth.domain.SignUpForm
 import com.gotest.app.feature.auth.domain.SignUpRepository
 import com.gotest.app.feature.auth.domain.SignUpResult
-import com.gotest.app.feature.auth.domain.mitraSignUpLinks
 import com.gotest.app.feature.auth.ui.components.GoogleIdTokenResult
 import com.gotest.app.feature.auth.ui.components.InfoProblem
+import com.gotest.app.feature.auth.ui.components.MitraGateRibbon
 import com.gotest.app.feature.auth.ui.components.check
 import com.gotest.app.feature.auth.ui.components.messageRes
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -44,13 +44,22 @@ class RegisterViewModel
         private val options: SignInOptionsRepository,
         private val savedState: SavedStateHandle,
     ) : ViewModel() {
+        // In the Mitra gate a parent is not asked the jenjang: the account is made as `umum` (web, 8 Desember 2026).
+        private val ribbon = MitraGateRibbon.of(savedState[ARG_GATE_TYPE], savedState[ARG_GATE_LABEL] ?: "")
+
         // The form comes back after Android closed the app (T-026 required 10); the password never is kept.
         private val _uiState =
             MutableStateFlow(
                 RegisterUiState(
                     fullName = savedState[KEY_NAME] ?: "",
                     email = savedState[KEY_EMAIL] ?: "",
-                    level = savedState.get<String>(KEY_LEVEL)?.let(::levelNamed),
+                    level =
+                        if (ribbon != null) {
+                            EducationLevel.Graduated
+                        } else {
+                            savedState.get<String>(KEY_LEVEL)?.let(::levelNamed)
+                        },
+                    ribbon = ribbon,
                 ),
             )
         val uiState: StateFlow<RegisterUiState> = _uiState.asStateFlow()
@@ -68,9 +77,7 @@ class RegisterViewModel
         private fun loadInfo() {
             _uiState.update { it.copy(infoProblem = null) }
             viewModelScope.launch {
-                val offered = options.options()
-                val google = offered.google
-                _uiState.update { it.copy(mitraSignUp = offered.mitraSignUpLinks()) }
+                val google = options.options().google
                 signUps
                     .registrationInfo()
                     .onSuccess { info ->
@@ -409,15 +416,18 @@ class RegisterViewModel
             }
         }
 
-        private companion object {
-            const val CODE_LENGTH = 6
-            const val SECOND_MILLIS = 1_000L
-            const val FORM = "form"
-            const val EMAIL = "email"
-            const val KEY_NAME = "register_name"
-            const val KEY_EMAIL = "register_email"
-            const val KEY_LEVEL = "register_level"
-            val FIELDS = setOf("name", "email", "password", "education_level")
+        companion object {
+            /** The keys of [com.gotest.app.navigation.RegisterDestination] in the gate. */
+            const val ARG_GATE_TYPE = "gateType"
+            const val ARG_GATE_LABEL = "gateLabel"
+            private const val CODE_LENGTH = 6
+            private const val SECOND_MILLIS = 1_000L
+            private const val FORM = "form"
+            private const val EMAIL = "email"
+            private const val KEY_NAME = "register_name"
+            private const val KEY_EMAIL = "register_email"
+            private const val KEY_LEVEL = "register_level"
+            private val FIELDS = setOf("name", "email", "password", "education_level")
         }
     }
 

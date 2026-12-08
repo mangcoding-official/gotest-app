@@ -7,9 +7,20 @@ import kotlinx.serialization.Serializable
 // Auth
 @Serializable data object OnboardingDestination
 
-@Serializable data object LoginDestination
+/**
+ * Masuk and Daftar. [gateType] is set while a guest is in the Mitra gate (Akun step): the step ribbon shows with
+ * [gateLabel] (the kind's label, as `GET /daftar-mitra/pilihan` names it), and the account goes on to
+ * [MitraGateDetailsDestination] instead of Beranda.
+ */
+@Serializable data class LoginDestination(
+    val gateType: String? = null,
+    val gateLabel: String = "",
+)
 
-@Serializable data object RegisterDestination
+@Serializable data class RegisterDestination(
+    val gateType: String? = null,
+    val gateLabel: String = "",
+)
 
 @Serializable data object ForgotPasswordDestination
 
@@ -27,6 +38,8 @@ import kotlinx.serialization.Serializable
     val phoneDisplay: String,
     val viaGoogle: Boolean = false,
     val name: String = "",
+    val gateType: String? = null,
+    val gateLabel: String = "",
 )
 
 /** Masuk Anak: family code, name, PIN (T-018). */
@@ -271,6 +284,26 @@ import kotlinx.serialization.Serializable
  * The portal pages below carry `closed`: the pages of `pages` in `GET /akun` the Mitra does not have, as
  * `PortalPages.closedFlags` (0 = all open), so each screen leaves them out like the web.
  */
+
+/** Gerbang Mitra, langkah Jenis (web /daftar-mitra): who will use Gotest. */
+@Serializable data object MitraGateTypesDestination
+
+/** Gerbang Mitra, langkah Data dan paket for the signed-in account; [guest] counts the Akun step. */
+@Serializable data class MitraGateDetailsDestination(
+    val type: String,
+    val guest: Boolean = false,
+)
+
+/** Gerbang Mitra, langkah Tambah anak of a new Mitra Keluarga ([code]). */
+@Serializable data class MitraGateChildrenDestination(
+    val code: String,
+)
+
+/** Hubungi tim Gotest for a kind registered through the team; [teamWhatsapp] is the team's `62…` number. */
+@Serializable data class MitraGateContactDestination(
+    val type: String,
+    val teamWhatsapp: String? = null,
+)
 
 /** Beranda of the Mitra portal for a pengelola or pengajar (web Mitra/Dashboard, T-058). */
 @Serializable data class MitraPortalDestination(

@@ -14,7 +14,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -46,6 +45,8 @@ import com.gotest.app.feature.auth.ui.components.EducationLevelPicker
 import com.gotest.app.feature.auth.ui.components.GuardianFields
 import com.gotest.app.feature.auth.ui.components.GuardianFormState
 import com.gotest.app.feature.auth.ui.components.InfoProblemView
+import com.gotest.app.feature.auth.ui.components.MitraGateActions
+import com.gotest.app.feature.auth.ui.components.MitraGateRibbonBar
 import com.gotest.app.feature.auth.ui.components.MitraSignUpSection
 import com.gotest.app.feature.auth.ui.components.rememberGoogleIdToken
 import com.gotest.app.feature.auth.ui.phone.PhoneCodeForm
@@ -53,7 +54,6 @@ import com.gotest.app.feature.auth.ui.phone.PhoneSignInEffect
 import com.gotest.app.feature.auth.ui.phone.PhoneSignInUiEvent
 import com.gotest.app.feature.auth.ui.phone.PhoneSignInUiState
 import com.gotest.app.feature.auth.ui.phone.PhoneSignInViewModel
-import com.gotest.app.feature.home.navigation.webAddress
 
 @Composable
 fun RegisterRoute(
@@ -64,6 +64,7 @@ fun RegisterRoute(
     onGoogleRegister: (name: String, email: String) -> Unit,
     onAwaitConsent: () -> Unit,
     modifier: Modifier = Modifier,
+    mitraActions: MitraGateActions = MitraGateActions(),
     viewModel: RegisterViewModel = hiltViewModel(),
     phoneViewModel: PhoneSignInViewModel = hiltViewModel(),
 ) {
@@ -85,7 +86,6 @@ fun RegisterRoute(
         }
     }
     val pickGoogleAccount = rememberGoogleIdToken { viewModel.onEvent(RegisterUiEvent.GoogleResult(it)) }
-    val uriHandler = LocalUriHandler.current
     RegisterScreen(
         uiState = uiState,
         onEvent = { event ->
@@ -102,7 +102,7 @@ fun RegisterRoute(
         modifier = modifier,
         phoneState = phoneState,
         onPhoneEvent = phoneViewModel::onEvent,
-        onOpenMitraSignUp = { href -> uriHandler.openUri(webAddress(href)) },
+        mitraActions = mitraActions,
     )
 }
 
@@ -115,7 +115,7 @@ fun RegisterScreen(
     modifier: Modifier = Modifier,
     phoneState: PhoneSignInUiState = PhoneSignInUiState(),
     onPhoneEvent: (PhoneSignInUiEvent) -> Unit = {},
-    onOpenMitraSignUp: (href: String) -> Unit = {},
+    mitraActions: MitraGateActions = MitraGateActions(),
 ) {
     val codeStep = uiState.codeStep
     AuthFormCard(
@@ -133,6 +133,7 @@ fun RegisterScreen(
         onBack = if (codeStep != null) ({ onEvent(RegisterUiEvent.ChangeEmail) }) else onBack,
         modifier = modifier,
     ) {
+        uiState.ribbon?.let { MitraGateRibbonBar(ribbon = it, onCancel = mitraActions.onCancel) }
         uiState.joinNotice?.let { JoinNoticeBox(it, onDrop = { onEvent(RegisterUiEvent.DropJoinCode) }) }
         // Nomor HP first while WhatsApp codes are available, as on the web.
         var phoneTab by rememberSaveable { mutableStateOf(true) }
@@ -157,7 +158,8 @@ fun RegisterScreen(
                 onEvent = onEvent,
                 onSignIn = onSignIn,
             )
-            MitraSignUpSection(links = uiState.mitraSignUp, onOpen = onOpenMitraSignUp)
+            // Inside the gate the ways in are left out, as on the web.
+            if (uiState.ribbon == null) MitraSignUpSection(actions = mitraActions)
         }
         TermsNotice()
         AuthCopyright()
@@ -280,11 +282,16 @@ private fun RegisterFields(
             supportingText = uiState.confirmationError?.let { stringResource(it) },
             isError = uiState.confirmationError != null,
         )
-        EducationLevelPicker(
-            selected = uiState.level,
-            onSelect = { onEvent(RegisterUiEvent.LevelPicked(it)) },
-            error = messages["education_level"] ?: uiState.levelError?.let { stringResource(it) },
-        )
+        // A parent in the Mitra gate signs up as "Sudah lulus / bekerja" without the question (web, 8 Desember 2026).
+        if (uiState.ribbon == null) {
+            EducationLevelPicker(
+                selected = uiState.level,
+                onSelect = { onEvent(RegisterUiEvent.LevelPicked(it)) },
+                error = messages["education_level"] ?: uiState.levelError?.let { stringResource(it) },
+            )
+        } else {
+            messages["education_level"]?.let { ErrorNote(it) }
+        }
         val question = uiState.guardianQuestion
         if (question != null && uiState.asksGuardian) {
             GuardianFields(question = question, state = uiState.guardian, onChange = {

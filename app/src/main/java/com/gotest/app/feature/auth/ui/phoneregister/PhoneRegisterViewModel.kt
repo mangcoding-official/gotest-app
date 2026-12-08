@@ -15,6 +15,7 @@ import com.gotest.app.feature.auth.domain.SignUpRepository
 import com.gotest.app.feature.auth.domain.SignUpResult
 import com.gotest.app.feature.auth.ui.components.GuardianFormState
 import com.gotest.app.feature.auth.ui.components.InfoProblem
+import com.gotest.app.feature.auth.ui.components.MitraGateRibbon
 import com.gotest.app.feature.auth.ui.components.asksFor
 import com.gotest.app.feature.auth.ui.components.check
 import com.gotest.app.navigation.PhoneRegisterDestination
@@ -45,6 +46,8 @@ data class PhoneRegisterUiState(
     val isSubmitting: Boolean = false,
     /** The sign-up questions could not be read (`auth/daftar/info`): why, with "Coba Lagi". */
     val infoProblem: InfoProblem? = null,
+    /** Set while a guest is in the Mitra gate: the step ribbon, and no jenjang question (made as `umum`). */
+    val ribbon: MitraGateRibbon? = null,
 ) {
     val asksGuardian: Boolean get() = guardianQuestion.asksFor(level)
 }
@@ -87,12 +90,15 @@ class PhoneRegisterViewModel
         private val signUps: SignUpRepository,
     ) : ViewModel() {
         private val route = savedStateHandle.toRoute<PhoneRegisterDestination>()
+        private val ribbon = MitraGateRibbon.of(route.gateType, route.gateLabel)
         private val _uiState =
             MutableStateFlow(
                 PhoneRegisterUiState(
                     phoneDisplay = route.phoneDisplay,
                     viaGoogle = route.viaGoogle,
                     fullName = route.name,
+                    level = if (ribbon != null) EducationLevel.Graduated else null,
+                    ribbon = ribbon,
                 ),
             )
         val uiState: StateFlow<PhoneRegisterUiState> = _uiState.asStateFlow()

@@ -2,7 +2,6 @@ package com.gotest.app.feature.auth.ui.login
 
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
-import com.gotest.app.feature.auth.domain.MitraSignUpLinks
 import com.gotest.app.feature.auth.ui.components.GoogleIdTokenResult
 
 @Immutable
@@ -23,8 +22,6 @@ data class LoginUiState(
     val isSubmitting: Boolean = false,
     /** "Masuk dengan Google" only while the server offers it (`/referensi`). */
     val showGoogle: Boolean = false,
-    /** "Mendaftarkan Mitra?": the web's Mitra sign-up for a family and for a school, bimbel, or teacher. */
-    val mitraSignUp: MitraSignUpLinks = MitraSignUpLinks(),
 )
 
 sealed interface LoginUiEvent {

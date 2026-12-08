@@ -13,6 +13,7 @@ import com.gotest.app.feature.exam.navigation.examScreens
 import com.gotest.app.feature.history.navigation.historyScreens
 import com.gotest.app.feature.home.navigation.homeScreens
 import com.gotest.app.feature.leaderboard.navigation.leaderboardScreens
+import com.gotest.app.feature.mitra.navigation.mitraGateScreens
 import com.gotest.app.feature.mitra.navigation.mitraPortalScreens
 import com.gotest.app.feature.multiplayer.navigation.multiplayerScreens
 import com.gotest.app.feature.practice.navigation.practiceScreens
@@ -56,5 +57,6 @@ fun GotestNavHost(
         multiplayerScreens(navController)
         ruangScreens(navController)
         mitraPortalScreens(navController)
+        mitraGateScreens(navController)
     }
 }

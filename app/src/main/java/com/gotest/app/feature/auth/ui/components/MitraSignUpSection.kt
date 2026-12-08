@@ -2,25 +2,64 @@ package com.gotest.app.feature.auth.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import com.gotest.app.R
 import com.gotest.app.core.designsystem.component.GotestButton
+import com.gotest.app.core.designsystem.component.GotestButtonSize
 import com.gotest.app.core.designsystem.component.GotestButtonVariant
+import com.gotest.app.core.designsystem.component.GotestCard
 import com.gotest.app.core.designsystem.theme.GotestTheme
-import com.gotest.app.feature.auth.domain.MitraSignUpLinks
+import com.gotest.app.feature.mitra.domain.GateKind
+import com.gotest.app.feature.mitra.domain.GateSteps
 
-/** "Mendaftarkan Mitra?" under the Masuk and Daftar forms: both open the web's Mitra sign-up (DEC-174). */
+/** The ways into the Mitra gate from Masuk and Daftar, and Batal while a guest is in it. */
+@Immutable
+data class MitraGateActions(
+    /** "Daftar sebagai orang tua": the gate with the keluarga kind. */
+    val onParent: () -> Unit = {},
+    /** "Untuk sekolah, bimbel, atau guru": the gate's Jenis step. */
+    val onInstitution: () -> Unit = {},
+    /** Batal on the step ribbon. */
+    val onCancel: () -> Unit = {},
+)
+
+/**
+ * The gate a guest is in on Masuk and Daftar (web OnboardingRibbon): [type] and [label] of the kind; a blank
+ * label is the keluarga's.
+ */
+@Immutable
+data class MitraGateRibbon(
+    val type: String,
+    val label: String = "",
+) {
+    val steps: GateSteps get() = GateSteps.of(type, guest = true)
+
+    companion object {
+        /** The ribbon of a destination's `gateType` and `gateLabel`, or null outside the gate. */
+        fun of(
+            type: String?,
+            label: String,
+        ): MitraGateRibbon? = type?.let { MitraGateRibbon(it, label) }
+
+        val Parent = MitraGateRibbon(GateKind.FAMILY)
+    }
+}
+
+/** "Mendaftarkan Mitra?" under the Masuk and Daftar forms; left out inside the gate, as on the web. */
 @Composable
 fun MitraSignUpSection(
-    links: MitraSignUpLinks,
-    onOpen: (href: String) -> Unit,
+    actions: MitraGateActions,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(GotestTheme.spacing.sm)) {
@@ -33,21 +72,65 @@ fun MitraSignUpSection(
         )
         GotestButton(
             text = stringResource(R.string.auth_mitra_sign_up_parent),
-            onClick = { onOpen(links.parent) },
+            onClick = actions.onParent,
             modifier = Modifier.fillMaxWidth(),
             variant = GotestButtonVariant.Plain,
         )
         GotestButton(
             text = stringResource(R.string.auth_mitra_sign_up_institution),
-            onClick = { onOpen(links.institution) },
+            onClick = actions.onInstitution,
             modifier = Modifier.fillMaxWidth(),
             variant = GotestButtonVariant.Plain,
         )
     }
 }
 
+/** "Daftar Mitra Keluarga · Langkah 2 dari 4" with Batal, on Masuk and Daftar while a guest is in the gate. */
+@Composable
+fun MitraGateRibbonBar(
+    ribbon: MitraGateRibbon,
+    onCancel: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val steps = ribbon.steps
+    GotestCard(
+        modifier = modifier.fillMaxWidth(),
+        containerColor = GotestTheme.colors.bgSubtle,
+        contentPadding = PaddingValues(horizontal = GotestTheme.spacing.sm),
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(GotestTheme.spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text =
+                    stringResource(
+                        R.string.gate_ribbon,
+                        ribbon.label.ifBlank { stringResource(R.string.gate_family_label) },
+                        steps.account ?: 1,
+                        steps.total,
+                    ),
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.labelMedium,
+                color = GotestTheme.colors.textPrimary,
+            )
+            GotestButton(
+                text = stringResource(R.string.gate_ribbon_cancel),
+                onClick = onCancel,
+                variant = GotestButtonVariant.Text,
+                size = GotestButtonSize.Medium,
+            )
+        }
+    }
+}
+
 @Preview(showBackground = true)
 @Composable
 private fun MitraSignUpSectionPreview() {
-    GotestTheme { MitraSignUpSection(links = MitraSignUpLinks(), onOpen = {}) }
+    GotestTheme {
+        Column(verticalArrangement = Arrangement.spacedBy(GotestTheme.spacing.md)) {
+            MitraGateRibbonBar(ribbon = MitraGateRibbon.Parent, onCancel = {})
+            MitraSignUpSection(actions = MitraGateActions())
+        }
+    }
 }

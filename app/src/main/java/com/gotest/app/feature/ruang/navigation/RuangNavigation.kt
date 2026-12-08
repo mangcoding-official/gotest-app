@@ -127,8 +127,8 @@ private fun NavGraphBuilder.joinScreens(navController: NavController) {
         JoinCodeRoute(
             onBack = navController::navigateUp,
             onJoinSuccess = navController::openJoined,
-            onSignIn = { navController.navigate(LoginDestination) },
-            onRegister = { navController.navigate(RegisterDestination) },
+            onSignIn = { navController.navigate(LoginDestination()) },
+            onRegister = { navController.navigate(RegisterDestination()) },
         )
     }
     composable<InvitationDestination> {
@@ -136,8 +136,8 @@ private fun NavGraphBuilder.joinScreens(navController: NavController) {
             onBack = navController::navigateUp,
             onJoinSuccess = navController::openJoined,
             onSignOutSuccess = navController::navigateToOnboardingClearingAll,
-            onSignIn = { navController.navigate(LoginDestination) },
-            onRegister = { navController.navigate(RegisterDestination) },
+            onSignIn = { navController.navigate(LoginDestination()) },
+            onRegister = { navController.navigate(RegisterDestination()) },
         )
     }
 }

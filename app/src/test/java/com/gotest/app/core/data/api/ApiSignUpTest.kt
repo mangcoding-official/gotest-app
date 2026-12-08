@@ -142,6 +142,19 @@ class ApiSignUpTest {
         }
 
     @Test
+    fun aParentInTheMitraGateSignsUpAsUmumWithoutParentQuestions() =
+        runTest {
+            reply(201, signedIn(consent = "not_needed"))
+
+            repository.register(form.copy(level = EducationLevel.Graduated, guardian = null)).getOrThrow()
+
+            val sent = body()
+            assertEquals("umum", sent.getValue("education_level").jsonPrimitive.content)
+            assertFalse(sent.containsKey("guardian_channel"))
+            assertFalse(sent.containsKey("adult"))
+        }
+
+    @Test
     fun aSignUpPageThatCannotBeReadSaysWhyInsteadOfLeavingOutItsQuestions() =
         runTest {
             reply(503, """{"message":"Gotest sedang dalam perbaikan.","code":"unavailable"}""")

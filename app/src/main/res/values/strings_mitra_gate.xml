@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Gerbang Mitra in the app (T-058, 8 Desember 2026). Texts are the web's: resources/js/Pages/Mitra/Onboarding/
+     Start.tsx, Details.tsx, Children.tsx, Contact.tsx, and Components/Auth/OnboardingRibbon.tsx. No prices. -->
+<resources>
+    <!-- Pita langkah di Masuk dan Daftar (OnboardingRibbon) -->
+    <string name="gate_ribbon">Daftar Mitra %1$s · Langkah %2$d dari %3$d</string>
+    <string name="gate_ribbon_cancel">Batal</string>
+    <string name="gate_family_label">Keluarga</string>
+
+    <!-- Langkah Jenis (Start) -->
+    <string name="gate_step">Langkah %1$d dari %2$d</string>
+    <string name="gate_types_title">Daftarkan Mitra</string>
+    <string name="gate_types_question">Siapa yang akan memakai Gotest?</string>
+    <string name="gate_kind_family">Saya orang tua</string>
+    <string name="gate_kind_family_hint">Pantau belajar anak-anak di rumah.</string>
+    <string name="gate_kind_tutor">Saya guru les atau tutor</string>
+    <string name="gate_kind_tutor_hint">Untuk murid les atau privat Anda.</string>
+    <string name="gate_kind_school">Sekolah</string>
+    <string name="gate_kind_school_hint">Untuk kelas dan siswa sekolah Anda.</string>
+    <string name="gate_kind_tutoring">Bimbel</string>
+    <string name="gate_kind_tutoring_hint">Untuk siswa bimbel atau lembaga Anda.</string>
+    <string name="gate_kind_team_badge">Lewat tim Gotest</string>
+    <string name="gate_next">Lanjut</string>
+
+    <!-- Langkah Data dan paket (Details) -->
+    <string name="gate_details_family_title">Data keluarga</string>
+    <string name="gate_details_family_name">Nama keluarga</string>
+    <string name="gate_details_family_placeholder">Keluarga Budi</string>
+    <string name="gate_details_tutor_title">Data Mitra</string>
+    <string name="gate_details_tutor_name">Nama Mitra</string>
+    <string name="gate_details_tutor_placeholder">Les Matematika Bu Sari</string>
+    <string name="gate_details_school_title">Data sekolah</string>
+    <string name="gate_details_school_name">Nama sekolah</string>
+    <string name="gate_details_school_placeholder">SMA Negeri 1 Bandung</string>
+    <string name="gate_details_tutoring_title">Data bimbel</string>
+    <string name="gate_details_tutoring_name">Nama bimbel</string>
+    <string name="gate_details_tutoring_placeholder">Bimbel Cerdas</string>
+    <string name="gate_owned">Anda sudah mengelola %1$s.</string>
+    <string name="gate_owned_open">Buka portal</string>
+    <string name="gate_back_to_gotest">Kembali ke Gotest</string>
+    <string name="gate_registry_optional">%1$s (boleh dikosongkan)</string>
+    <string name="gate_registry_digits">%1$d angka</string>
+    <string name="gate_plan_yours">Paket Anda</string>
+    <string name="gate_plan_family_size">%1$s orang tua, %2$s anak</string>
+    <string name="gate_plan_student_size">%1$s siswa</string>
+    <string name="gate_plan_unlimited">Tanpa batas</string>
+    <string name="gate_plan_single_trial">Langsung aktif selama masa coba %1$d hari.</string>
+    <string name="gate_plan_pick">Pilih paket</string>
+    <string name="gate_plan_pick_trial">Anda bisa memakai paket ini selama masa coba %1$d hari.</string>
+    <string name="gate_plan_none_used">Masa coba sudah pernah dipakai akun ini. Ajukan paket di Pengaturan setelah Mitra dibuat.</string>
+    <string name="gate_plan_none">Ajukan paket di Pengaturan setelah Mitra dibuat.</string>
+    <string name="gate_create">Buat Mitra</string>
+
+    <!-- Langkah Tambah anak (Children) -->
+    <string name="gate_children_title">Tambah anak</string>
+    <string name="gate_children_subtitle">Buat akun untuk anak yang belum punya email atau nomor HP.</string>
+    <string name="gate_children_added">Anak yang sudah ditambahkan</string>
+    <string name="gate_children_more">Tambah anak lain</string>
+    <string name="gate_children_first">Data anak</string>
+    <string name="gate_children_how">Anak masuk dengan kode keluarga dan PIN dari Gotest.</string>
+    <string name="gate_children_submit">Tambah anak</string>
+    <string name="gate_children_later">Anda bisa menambah atau mengubah anak kapan saja di halaman Anak.</string>
+    <string name="gate_children_done">Selesai</string>
+    <string name="gate_children_skip">Lewati dulu</string>
+
+    <!-- Hubungi tim Gotest (Contact) -->
+    <string name="gate_contact_title">Hubungi tim Gotest</string>
+    <string name="gate_contact_subtitle">Tim kami membantu menyiapkan Mitra untuk sekolah, bimbel, dan guru.</string>
+    <string name="gate_contact_organization">Nama lembaga</string>
+    <string name="gate_contact_name">Nama Anda</string>
+    <string name="gate_contact_whatsapp">Nomor WhatsApp</string>
+    <string name="gate_contact_whatsapp_placeholder">0812-3456-7890</string>
+    <string name="gate_contact_email">Email (boleh dikosongkan)</string>
+    <string name="gate_contact_students">Perkiraan jumlah siswa (boleh dikosongkan)</string>
+    <string name="gate_contact_message">Pesan (boleh dikosongkan)</string>
+    <string name="gate_contact_send">Kirim</string>
+    <string name="gate_contact_chat">Chat lewat WhatsApp</string>
+    <string name="gate_contact_done">Selesai</string>
+</resources>

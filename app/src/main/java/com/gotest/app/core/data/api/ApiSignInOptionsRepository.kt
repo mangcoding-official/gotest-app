@@ -41,6 +41,4 @@ internal fun Reference.toOptions(): SignInOptions =
         google = googleSignIn,
         emailCode = emailCode,
         passwordResetWhatsApp = passwordResetWhatsApp,
-        parentSignUpLink = parentSignUpLink,
-        institutionSignUpLink = institutionSignUpLink,
     )

@@ -162,7 +162,7 @@ private fun SessionRedirects(
     val currentOnExpiredHandle by rememberUpdatedState(onExpiredHandle)
     LaunchedEffect(expired) {
         if (expired) {
-            navController.navigate(LoginDestination) { popUpTo(navController.graph.id) { inclusive = true } }
+            navController.navigate(LoginDestination()) { popUpTo(navController.graph.id) { inclusive = true } }
             currentOnExpiredHandle()
         }
     }
