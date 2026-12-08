@@ -5,6 +5,7 @@ import androidx.compose.runtime.Immutable
 import com.gotest.app.core.model.EducationLevel
 import com.gotest.app.feature.auth.domain.GuardianQuestion
 import com.gotest.app.feature.auth.domain.JoinNotice
+import com.gotest.app.feature.auth.domain.MitraSignUpLinks
 import com.gotest.app.feature.auth.ui.components.GoogleIdTokenResult
 import com.gotest.app.feature.auth.ui.components.GuardianFormState
 import com.gotest.app.feature.auth.ui.components.InfoProblem
@@ -45,6 +46,8 @@ data class RegisterUiState(
     val isSubmitting: Boolean = false,
     /** "Daftar dengan Google" only while the server offers it (`/referensi`). */
     val showGoogle: Boolean = false,
+    /** "Mendaftarkan Mitra?": the web's Mitra sign-up for a family and for a school, bimbel, or teacher. */
+    val mitraSignUp: MitraSignUpLinks = MitraSignUpLinks(),
     /** The page's questions could not be read (`auth/daftar/info`): why, with "Coba Lagi". */
     val infoProblem: InfoProblem? = null,
 ) {

@@ -85,6 +85,24 @@ class ApiSignInOptionsTest {
         }
 
     @Test
+    fun theMitraSignUpAddressesAreReadWhenTheServerSendsThem() =
+        runTest {
+            reply(
+                200,
+                """
+                {"phone_sign_in":false,"google_sign_in":false,"email_code":false,
+                "tautan_orang_tua":"https://gotest.id/daftar-mitra?jenis=keluarga",
+                "tautan_lembaga":"https://gotest.id/daftar-mitra"}
+                """.trimIndent(),
+            )
+
+            val options = repository.options()
+
+            assertEquals("https://gotest.id/daftar-mitra?jenis=keluarga", options.parentSignUpLink)
+            assertEquals("https://gotest.id/daftar-mitra", options.institutionSignUpLink)
+        }
+
+    @Test
     fun aFailedReadShowsOnlyEmailAndPasswordAndIsTriedAgain() =
         runTest {
             reply(503, """{"message":"Gotest sedang dalam perbaikan.","code":"unavailable"}""")

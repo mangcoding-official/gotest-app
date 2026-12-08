@@ -14,6 +14,7 @@ import com.gotest.app.feature.auth.domain.SignInOptionsRepository
 import com.gotest.app.feature.auth.domain.SignUpForm
 import com.gotest.app.feature.auth.domain.SignUpRepository
 import com.gotest.app.feature.auth.domain.SignUpResult
+import com.gotest.app.feature.auth.domain.mitraSignUpLinks
 import com.gotest.app.feature.auth.ui.components.GoogleIdTokenResult
 import com.gotest.app.feature.auth.ui.components.InfoProblem
 import com.gotest.app.feature.auth.ui.components.check
@@ -67,7 +68,9 @@ class RegisterViewModel
         private fun loadInfo() {
             _uiState.update { it.copy(infoProblem = null) }
             viewModelScope.launch {
-                val google = options.options().google
+                val offered = options.options()
+                val google = offered.google
+                _uiState.update { it.copy(mitraSignUp = offered.mitraSignUpLinks()) }
                 signUps
                     .registrationInfo()
                     .onSuccess { info ->

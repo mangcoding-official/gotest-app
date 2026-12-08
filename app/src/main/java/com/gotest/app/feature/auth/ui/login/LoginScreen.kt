@@ -26,6 +26,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -48,6 +49,7 @@ import com.gotest.app.feature.auth.ui.components.AuthHeading
 import com.gotest.app.feature.auth.ui.components.AuthLogo
 import com.gotest.app.feature.auth.ui.components.AuthMethodTabs
 import com.gotest.app.feature.auth.ui.components.AuthSwitchPrompt
+import com.gotest.app.feature.auth.ui.components.MitraSignUpSection
 import com.gotest.app.feature.auth.ui.components.rememberGoogleIdToken
 import com.gotest.app.feature.auth.ui.emailcode.EmailCodeSignInEffect
 import com.gotest.app.feature.auth.ui.emailcode.EmailCodeSignInForm
@@ -59,6 +61,7 @@ import com.gotest.app.feature.auth.ui.phone.PhoneSignInEffect
 import com.gotest.app.feature.auth.ui.phone.PhoneSignInUiEvent
 import com.gotest.app.feature.auth.ui.phone.PhoneSignInUiState
 import com.gotest.app.feature.auth.ui.phone.PhoneSignInViewModel
+import com.gotest.app.feature.home.navigation.webAddress
 
 /** The design's door illustration is 301dp wide in a 400dp column. */
 private const val LOGIN_ILLUSTRATION_WIDTH_FRACTION = 0.75f
@@ -97,6 +100,7 @@ fun LoginRoute(
         }
     }
     val pickGoogleAccount = rememberGoogleIdToken { viewModel.onEvent(LoginUiEvent.GoogleResult(it)) }
+    val uriHandler = LocalUriHandler.current
     LoginScreen(
         uiState = uiState,
         onEvent = { event ->
@@ -116,6 +120,7 @@ fun LoginRoute(
         onPhoneEvent = phoneViewModel::onEvent,
         emailCodeState = emailCodeState,
         onEmailCodeEvent = emailCodeViewModel::onEvent,
+        onOpenMitraSignUp = { href -> uriHandler.openUri(webAddress(href)) },
     )
 }
 
@@ -131,6 +136,7 @@ fun LoginScreen(
     onPhoneEvent: (PhoneSignInUiEvent) -> Unit = {},
     emailCodeState: EmailCodeSignInUiState = EmailCodeSignInUiState(),
     onEmailCodeEvent: (EmailCodeSignInUiEvent) -> Unit = {},
+    onOpenMitraSignUp: (href: String) -> Unit = {},
 ) {
     val spacing = GotestTheme.spacing
     Column(
@@ -183,12 +189,12 @@ fun LoginScreen(
                 passwordForm = !showPhone && !codeMode,
                 codeAvailable = emailCodeState.isAvailable,
                 codeMode = codeMode,
-                showGoogle = uiState.showGoogle,
-                isSubmitting = uiState.isSubmitting,
+                uiState = uiState,
                 onEvent = onEvent,
                 onUseCode = { onEmailCodeEvent(EmailCodeSignInUiEvent.UseCode(true)) },
                 onRegister = onRegister,
                 onChildSignIn = onChildSignIn,
+                onOpenMitraSignUp = onOpenMitraSignUp,
             )
             AuthCopyright()
         }
@@ -204,14 +210,15 @@ private fun LoginActions(
     passwordForm: Boolean,
     codeAvailable: Boolean,
     codeMode: Boolean,
-    showGoogle: Boolean,
-    isSubmitting: Boolean,
+    uiState: LoginUiState,
     onEvent: (LoginUiEvent) -> Unit,
     onUseCode: () -> Unit,
     onRegister: () -> Unit,
     onChildSignIn: () -> Unit,
+    onOpenMitraSignUp: (href: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val isSubmitting = uiState.isSubmitting
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(GotestTheme.spacing.sm)) {
         if (passwordForm) {
             GotestButton(
@@ -230,7 +237,7 @@ private fun LoginActions(
             }
         }
         if (!codeMode) {
-            if (showGoogle) {
+            if (uiState.showGoogle) {
                 GotestButton(
                     text = stringResource(R.string.login_google),
                     onClick = { onEvent(LoginUiEvent.GoogleSignIn) },
@@ -251,6 +258,7 @@ private fun LoginActions(
             modifier = Modifier.fillMaxWidth(),
             variant = GotestButtonVariant.Text,
         )
+        if (!codeMode) MitraSignUpSection(links = uiState.mitraSignUp, onOpen = onOpenMitraSignUp)
     }
 }
 

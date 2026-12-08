@@ -124,4 +124,7 @@ data class Reference(
     /** Lupa Sandi sends the link on WhatsApp, as the web's `whatsappAvailable` (DEC-125). */
     @SerialName("password_reset_whatsapp") val passwordResetWhatsApp: Boolean = false,
     @SerialName("min_app_version") val minAppVersion: Int? = null,
+    /** The web's Mitra sign-up for a family and for a school, bimbel, or teacher; absent on older servers. */
+    @SerialName("tautan_orang_tua") val parentSignUpLink: String? = null,
+    @SerialName("tautan_lembaga") val institutionSignUpLink: String? = null,
 )

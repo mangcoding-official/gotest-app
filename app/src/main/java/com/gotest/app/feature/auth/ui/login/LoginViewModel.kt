@@ -10,6 +10,7 @@ import com.gotest.app.feature.auth.domain.AuthFlowRepository
 import com.gotest.app.feature.auth.domain.CredentialValidator
 import com.gotest.app.feature.auth.domain.GoogleSignIn
 import com.gotest.app.feature.auth.domain.SignInOptionsRepository
+import com.gotest.app.feature.auth.domain.mitraSignUpLinks
 import com.gotest.app.feature.auth.ui.components.GoogleIdTokenResult
 import com.gotest.app.feature.auth.ui.components.messageRes
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -41,8 +42,8 @@ class LoginViewModel
 
         init {
             viewModelScope.launch {
-                val google = options.options().google
-                _uiState.update { it.copy(showGoogle = google) }
+                val offered = options.options()
+                _uiState.update { it.copy(showGoogle = offered.google, mitraSignUp = offered.mitraSignUpLinks()) }
             }
         }
 

@@ -90,6 +90,9 @@
 
     <!-- Masuk Anak (web: Auth/ChildLogin.tsx) -->
     <string name="child_login_link">Masuk dengan kode keluarga</string>
+    <string name="auth_mitra_sign_up_title">Mendaftarkan Mitra?</string>
+    <string name="auth_mitra_sign_up_parent">Daftar sebagai orang tua</string>
+    <string name="auth_mitra_sign_up_institution">Untuk sekolah, bimbel, atau guru</string>
     <string name="child_title">Masuk dengan kode keluarga</string>
     <string name="child_subtitle_code">Minta kode keluarga ke orang tua atau gurumu.</string>
     <string name="child_subtitle_name">Pilih namamu.</string>

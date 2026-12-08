@@ -14,6 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -45,12 +46,14 @@ import com.gotest.app.feature.auth.ui.components.EducationLevelPicker
 import com.gotest.app.feature.auth.ui.components.GuardianFields
 import com.gotest.app.feature.auth.ui.components.GuardianFormState
 import com.gotest.app.feature.auth.ui.components.InfoProblemView
+import com.gotest.app.feature.auth.ui.components.MitraSignUpSection
 import com.gotest.app.feature.auth.ui.components.rememberGoogleIdToken
 import com.gotest.app.feature.auth.ui.phone.PhoneCodeForm
 import com.gotest.app.feature.auth.ui.phone.PhoneSignInEffect
 import com.gotest.app.feature.auth.ui.phone.PhoneSignInUiEvent
 import com.gotest.app.feature.auth.ui.phone.PhoneSignInUiState
 import com.gotest.app.feature.auth.ui.phone.PhoneSignInViewModel
+import com.gotest.app.feature.home.navigation.webAddress
 
 @Composable
 fun RegisterRoute(
@@ -82,6 +85,7 @@ fun RegisterRoute(
         }
     }
     val pickGoogleAccount = rememberGoogleIdToken { viewModel.onEvent(RegisterUiEvent.GoogleResult(it)) }
+    val uriHandler = LocalUriHandler.current
     RegisterScreen(
         uiState = uiState,
         onEvent = { event ->
@@ -98,6 +102,7 @@ fun RegisterRoute(
         modifier = modifier,
         phoneState = phoneState,
         onPhoneEvent = phoneViewModel::onEvent,
+        onOpenMitraSignUp = { href -> uriHandler.openUri(webAddress(href)) },
     )
 }
 
@@ -110,6 +115,7 @@ fun RegisterScreen(
     modifier: Modifier = Modifier,
     phoneState: PhoneSignInUiState = PhoneSignInUiState(),
     onPhoneEvent: (PhoneSignInUiEvent) -> Unit = {},
+    onOpenMitraSignUp: (href: String) -> Unit = {},
 ) {
     val codeStep = uiState.codeStep
     AuthFormCard(
@@ -151,6 +157,7 @@ fun RegisterScreen(
                 onEvent = onEvent,
                 onSignIn = onSignIn,
             )
+            MitraSignUpSection(links = uiState.mitraSignUp, onOpen = onOpenMitraSignUp)
         }
         TermsNotice()
         AuthCopyright()
