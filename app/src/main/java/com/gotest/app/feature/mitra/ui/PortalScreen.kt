@@ -238,20 +238,31 @@ private fun PortalContent(
         if (beranda.showsNoStudents(startHidden)) {
             NoStudentsCard(words = words, onInvite = { actions.onOpenPage(PATH_STUDENTS) })
         }
-        if (page.upcomingSessions.isNotEmpty()) {
+        // A keluarga has no Try Out sekolah (Ardy, 8 December): no Try Out terdekat, and only Latihan news.
+        if (page.upcomingSessions.isNotEmpty() && !beranda.family) {
             UpcomingSessions(sessions = page.upcomingSessions, onOpen = { actions.onOpenPage("simulasi/${it.id}") })
         }
-        if (page.communityNews.isNotEmpty()) {
-            CommunityNewsList(news = page.communityNews, onOpen = { actions.onOpenPage(newsPath(it)) })
+        val news = communityNews(page.communityNews, beranda.family)
+        if (news.isNotEmpty()) {
+            CommunityNewsList(news = news, onOpen = { actions.onOpenPage(newsPath(it)) })
         }
     }
 }
 
 /** A Latihan shared to the Komunitas opens its page; anything else the Try Out list (web Mitra/Dashboard). */
-private fun newsPath(news: CommunityNews): String {
-    val packageId = news.packageId
-    return if (news.mode == CommunityNews.MODE_PRACTICE && packageId != null) "latihan/$packageId" else "simulasi"
-}
+private fun newsPath(news: CommunityNews): String = practicePackage(news)?.let { "latihan/$it" } ?: "simulasi"
+
+private fun practicePackage(news: CommunityNews): Long? =
+    news.packageId.takeIf {
+        news.mode ==
+            CommunityNews.MODE_PRACTICE
+    }
+
+/** The Komunitas news Beranda lists; a keluarga's only those that open a Latihan, never the Try Out list. */
+internal fun communityNews(
+    news: List<CommunityNews>,
+    family: Boolean,
+): List<CommunityNews> = if (family) news.filter { practicePackage(it) != null } else news
 
 private const val PATH_STUDENTS = "siswa"
 

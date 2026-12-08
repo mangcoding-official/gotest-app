@@ -27,6 +27,9 @@ data class GuideContext(
     val name: String get() = page.organization.name
 
     fun has(feature: String): Boolean = features[feature] != false
+
+    /** Try Out sekolah: in the plan, and never for a keluarga. */
+    val schoolTryout: Boolean get() = !family && has("tryout")
 }
 
 /** One part of a guide section. */
@@ -67,7 +70,8 @@ data class GuideSection(
 
 /**
  * Panduan portal (web Mitra/Guide, DEC-101): the sections in the web's order, left out like the web when outside the
- * plan (6a.5) or the pengelola's only. "Buat soal dengan AI" shows when the server says AI is open to this member.
+ * plan (6a.5) or the pengelola's only. "Buat soal dengan AI" shows when the server says AI is open to this member. A
+ * Mitra Keluarga reads nothing about Kelas, Try Out sekolah, Kode event, or Catatan Aktivitas (Ardy, 8 December).
  */
 object GuideContent {
     fun sections(context: GuideContext): List<GuideSection> =
@@ -75,19 +79,19 @@ object GuideContent {
             start(context),
             GuideTools.students(context).takeIf { context.manager },
             GuideTools.teachers(context).takeIf { context.manager },
-            classes(context),
+            classes(context).takeIf { !context.family },
             GuideTools.bank(context).takeIf { context.bankOpen },
             GuideTools.ai(context).takeIf { context.bankOpen && context.page.aiAvailable },
             GuideTools.practiceSteps(context).takeIf { context.has("practice") },
-            GuideTools.tryoutSteps(context).takeIf { context.has("tryout") },
+            GuideTools.tryoutSteps(context).takeIf { context.schoolTryout },
             GuideTools.exams(context).takeIf { context.bankOpen },
-            GuideTools.discover().takeIf { context.has("study_plans") },
+            GuideTools.discover(context).takeIf { context.has("study_plans") },
             GuidePlans.plans(context).takeIf { context.has("study_plans") },
-            GuidePlans.tryout(context).takeIf { context.has("tryout") },
+            GuidePlans.tryout(context).takeIf { context.schoolTryout },
             GuidePlans.practice(context).takeIf { context.has("practice") },
             GuidePlans.mainBareng(context),
             GuidePlans.progress(context),
-            GuidePlans.settings().takeIf { context.manager },
+            GuidePlans.settings(context).takeIf { context.manager },
             GuidePlans.help(),
         )
 
@@ -117,15 +121,9 @@ object GuideContent {
             } else if (context.page.neverHadPlan) {
                 "Paket ${context.name} belum ada. Pilih paket di Pengaturan untuk mulai menambah ${w.student}."
             } else {
-                "Paket ${context.name} sudah berakhir. ${w.studentCap} tidak bisa mengerjakan Try Out dan latihan " +
+                val work = if (context.family) "latihan" else "Try Out dan latihan"
+                "Paket ${context.name} sudah berakhir. ${w.studentCap} tidak bisa mengerjakan $work " +
                     "Mitra sampai paket diperpanjang. Perpanjang paket di Pengaturan."
-            }
-        val roleText =
-            if (context.manager) {
-                "Sebagai pengelola, Anda mengatur ${w.student}, ${w.teacher}, kelas, Try Out, dan latihan Mitra."
-            } else {
-                "Sebagai ${w.teacher}, Anda membuat Try Out dan latihan untuk kelas Anda dan membaca hasil " +
-                    "${w.student} di kelas itu. Menambah atau mengeluarkan ${w.student} dilakukan pengelola."
             }
         return GuideSection(
             id = "mulai",
@@ -138,9 +136,31 @@ object GuideContent {
                             "${context.name}; bila Anda tergabung di Mitra lain, buka portalnya dari Dashboard Gotest.",
                     ),
                     GuideBlock.Text(planText),
-                    GuideBlock.Text(roleText),
+                    GuideBlock.Text(roleText(context)),
                 ),
         )
+    }
+
+    private fun roleText(context: GuideContext): String {
+        val w = context.words
+        return when {
+            context.family && context.manager -> {
+                "Sebagai pengelola, Anda mengatur ${w.student}, ${w.teacher}, dan latihan Mitra."
+            }
+
+            context.family -> {
+                "Sebagai ${w.teacher}, Anda menyusun latihan untuk ${w.student} dan membaca hasil mereka."
+            }
+
+            context.manager -> {
+                "Sebagai pengelola, Anda mengatur ${w.student}, ${w.teacher}, kelas, Try Out, dan latihan Mitra."
+            }
+
+            else -> {
+                "Sebagai ${w.teacher}, Anda membuat Try Out dan latihan untuk kelas Anda dan membaca hasil " +
+                    "${w.student} di kelas itu. Menambah atau mengeluarkan ${w.student} dilakukan pengelola."
+            }
+        }
     }
 
     private fun classes(context: GuideContext): GuideSection {

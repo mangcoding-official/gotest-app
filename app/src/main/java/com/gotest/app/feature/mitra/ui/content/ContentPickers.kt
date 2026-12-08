@@ -59,7 +59,8 @@ fun StudentPicker(
     }
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(GotestTheme.spacing.sm)) {
         val members = classes.associate { item -> item.id to students.filter { item.id in it.classIds }.map { it.id } }
-        if (classes.isNotEmpty()) {
+        // A keluarga has no Kelas (Ardy, 8 December), so no class pills.
+        if (classes.isNotEmpty() && !words.family) {
             val full = members.filterValues { it.isNotEmpty() && selected.containsAll(it) }.keys
             val labels =
                 classes.associate { item ->

@@ -123,6 +123,61 @@ class GuideContentTest {
     }
 
     @Test
+    fun aFamilyReadsNothingAboutClassesTryOutEventCodesOrActivity() {
+        // Ardy, 8 December: a Mitra Keluarga has no Kelas, Try Out sekolah, Kode event, or Catatan Aktivitas.
+        listOf("pengelola", "pengajar").forEach { role ->
+            val sections = GuideContent.sections(context(role = role, words = family))
+            val ids = sections.map { it.id }
+            val texts =
+                sections.flatMap { section ->
+                    listOf(section.title) +
+                        section.blocks.flatMap { block ->
+                            when (block) {
+                                is GuideBlock.Text -> {
+                                    listOf(block.text)
+                                }
+
+                                is GuideBlock.Steps -> {
+                                    block.items.map {
+                                        listOfNotNull(
+                                            it.lead,
+                                            it.text,
+                                        ).joinToString()
+                                    }
+                                }
+
+                                is GuideBlock.WebLink -> {
+                                    listOf(block.label)
+                                }
+
+                                is GuideBlock.HelpLink -> {
+                                    listOf(block.label)
+                                }
+                            }
+                        }
+                }
+            val links = sections.flatMap { it.blocks }.filterIsInstance<GuideBlock.WebLink>().map { it.path }
+
+            assertFalse(role, "kelas" in ids || "menyusun-tryout" in ids || "simulasi" in ids)
+            assertFalse(role, "simulasi" in links)
+            assertFalse(role, texts.any { it.contains("kelas", ignoreCase = true) })
+            assertFalse(role, texts.any { it.contains("Kode event") || it.contains("Catatan Aktivitas") })
+            assertFalse(role, texts.any { it.contains("Jadwalkan Try Out") })
+        }
+        val settings = GuideContent.sections(context(words = family)).first { it.id == "pengaturan" }
+        assertEquals("Pengaturan", settings.title)
+    }
+
+    @Test
+    fun aSchoolStillReadsAboutClassesTryOutEventCodesAndActivity() {
+        val sections = GuideContent.sections(context())
+        val students = sections.first { it.id == "siswa" }.blocks[1] as GuideBlock.Steps
+
+        assertEquals("Kode event.", students.items.last().lead)
+        assertEquals("Catatan Aktivitas dan Pengaturan", sections.first { it.id == "pengaturan" }.title)
+    }
+
+    @Test
     fun guideLinksOpenTheWebPagesTheyExplainAndHelpOpensBantuan() {
         val sections = GuideContent.sections(context())
         val links = sections.flatMap { it.blocks }.filterIsInstance<GuideBlock.WebLink>().map { it.path }

@@ -4,14 +4,16 @@ package com.gotest.app.feature.mitra.domain
 internal object GuideTools {
     fun students(context: GuideContext): GuideSection {
         val w = context.words
+        // A keluarga has no Kode event (Ardy, 8 December).
+        val ways = if (context.family) "dua" else "tiga"
         return GuideSection(
             id = "siswa",
             title = "Mendaftarkan ${w.student}",
             blocks =
                 listOf(
-                    GuideBlock.Text("Ada tiga cara dari menu ${w.studentCap}:"),
+                    GuideBlock.Text("Ada $ways cara dari menu ${w.studentCap}:"),
                     GuideBlock.Steps(
-                        listOf(
+                        listOfNotNull(
                             GuideItem(
                                 "Masukkan email ${w.student}, lalu salin tautan undangan dan kirimkan sendiri (lewat " +
                                     "WhatsApp atau cara lain). Tautan hanya berlaku untuk email itu, sekali pakai, " +
@@ -32,7 +34,7 @@ internal object GuideTools {
                                     "hasilnya " +
                                     "tetap tersimpan.",
                                 lead = "Kode event.",
-                            ),
+                            ).takeIf { !context.family },
                         ),
                     ),
                     GuideBlock.Text(
@@ -62,14 +64,22 @@ internal object GuideTools {
                             "dengan kata sandi. Jumlah ${w.teacher} mengikuti batas ${w.teacher} paket$limit; " +
                             "undangan yang belum diterima ikut dihitung, pengelola tidak.",
                     ),
-                    GuideBlock.Text(
-                        "${w.teacherCap} hanya melihat ${w.student} di kelas yang ditugaskan kepadanya: membuat Try " +
-                            "Out dan latihan untuk kelas itu, membaca hasil ${w.student}nya, dan hanya mengubah Try " +
-                            "Out atau latihan buatannya sendiri. ${w.teacherCap} tidak menambah atau mengeluarkan " +
-                            "${w.student}.",
-                    ),
+                    GuideBlock.Text(teacherScope(context)),
                 ),
         )
+    }
+
+    private fun teacherScope(context: GuideContext): String {
+        val w = context.words
+        return if (context.family) {
+            "${w.teacherCap} melihat semua ${w.student}: menyusun latihan untuk mereka, membaca hasilnya, dan " +
+                "hanya mengubah latihan buatannya sendiri."
+        } else {
+            "${w.teacherCap} hanya melihat ${w.student} di kelas yang ditugaskan kepadanya: membuat Try " +
+                "Out dan latihan untuk kelas itu, membaca hasil ${w.student}nya, dan hanya mengubah Try " +
+                "Out atau latihan buatannya sendiri. ${w.teacherCap} tidak menambah atau mengeluarkan " +
+                "${w.student}."
+        }
     }
 
     fun bank(context: GuideContext): GuideSection {
@@ -130,10 +140,12 @@ internal object GuideTools {
 
     fun practiceSteps(context: GuideContext): GuideSection {
         val w = context.words
+        // A keluarga gives every Latihan to all its children: no class to pick (Ardy, 8 December).
+        val pickClass = if (context.family) "" else " pilih kelas sasaran,"
         val random =
             listOf(
                 "Isi nama latihan, pilih kategori, lalu tambahkan aturan: subtes, topik, tingkat, dan jumlah soal.",
-                "Atur waktu mengerjakan, pilih kelas sasaran, lalu tekan Terbitkan.",
+                "Atur waktu mengerjakan,$pickClass lalu tekan Terbitkan.",
             )
         val blocks =
             if (context.bankOpen) {
@@ -159,7 +171,11 @@ internal object GuideTools {
                         "Buka Latihan, tekan Buat Latihan, lalu pilih Pilih soal sendiri.",
                         "Isi nama latihan dan waktu mengerjakan.",
                         "Pilih soalnya: dari Bank Soal, atau tulis soal baru langsung dari penyusun.",
-                        "Periksa susunannya, tekan Simpan & Pilih Kelas, pilih kelas sasaran, lalu tekan Terbitkan.",
+                        if (context.family) {
+                            "Periksa susunannya, simpan, lalu tekan Terbitkan."
+                        } else {
+                            "Periksa susunannya, tekan Simpan & Pilih Kelas, pilih kelas sasaran, lalu tekan Terbitkan."
+                        },
                     ),
                     GuideBlock.Text("Ambil acak dari soal Gotest:"),
                     steps(listOf(RANDOM_FIRST) + random),
@@ -175,7 +191,9 @@ internal object GuideTools {
                 )
             }
         val targets =
-            if (context.manager || context.family) {
+            if (context.family) {
+                "Latihan diberikan ke semua ${w.student}."
+            } else if (context.manager) {
                 "Tanpa kelas yang dipilih, latihan diberikan ke semua ${w.student}."
             } else {
                 "Pilih paling sedikit satu kelas Anda."
@@ -229,7 +247,8 @@ internal object GuideTools {
                         "Buka Ujian, lalu tekan Buat Naskah.",
                         "Tekan Tambah Soal: tulis soal baru atau pilih Ambil dari Bank Soal.",
                         "Tekan Pratinjau untuk melihat naskah seperti yang dilihat ${context.words.student}.",
-                        "Kembali ke daftar Ujian, tekan Buat Jadwal, lalu pilih kelas dan jamnya.",
+                        "Kembali ke daftar Ujian, tekan Buat Jadwal, lalu pilih " +
+                            (if (context.family) context.words.student else "kelas") + " dan jamnya.",
                         "Pantau pengerjaan di Rekap. Bila perlu ditutup lebih awal, kembali ke daftar Ujian, lalu " +
                             "tekan " +
                             "Tutup sekarang di jadwalnya.",
@@ -242,19 +261,28 @@ internal object GuideTools {
                 ),
         )
 
-    fun discover(): GuideSection =
+    /** A keluarga has no Try Out sekolah, so it reads only about Latihan (Ardy, 8 December). */
+    fun discover(context: GuideContext): GuideSection =
         GuideSection(
             id = "temukan-soal",
             title = "Temukan Soal",
             blocks =
                 listOf(
                     GuideBlock.Text(
-                        "Temukan Soal berisi paket Latihan dan Try Out dari Tim Ahli Gotest dan komunitas.",
+                        if (context.family) {
+                            "Temukan Soal berisi paket Latihan dari Tim Ahli Gotest dan komunitas."
+                        } else {
+                            "Temukan Soal berisi paket Latihan dan Try Out dari Tim Ahli Gotest dan komunitas."
+                        },
                     ),
                     steps(
                         "Buka Temukan Soal, lalu cari paket dengan kata kunci atau saringan.",
                         "Buka paket untuk melihat pratinjau soalnya.",
-                        "Untuk Latihan, tekan Tambah ke Rencana Belajar. Untuk Try Out, tekan Jadwalkan Try Out.",
+                        if (context.family) {
+                            "Tekan Tambah ke Rencana Belajar."
+                        } else {
+                            "Untuk Latihan, tekan Tambah ke Rencana Belajar. Untuk Try Out, tekan Jadwalkan Try Out."
+                        },
                     ),
                     GuideBlock.WebLink("Buka Temukan Soal", "temukan-soal"),
                 ),

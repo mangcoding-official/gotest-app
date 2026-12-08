@@ -155,7 +155,7 @@ private fun UploadSheet(
                 submitText = stringResource(R.string.roster_pick),
                 busyText = stringResource(R.string.roster_checking),
                 description =
-                    if (page.rosterClasses) {
+                    if (page.rosterClasses && !words.family) {
                         stringResource(
                             R.string.roster_text_classes,
                             text,

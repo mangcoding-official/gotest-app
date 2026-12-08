@@ -166,7 +166,8 @@ private fun TeachersList(
             }
         PortalItemCard(
             title = teacher.name.orEmpty(),
-            lines = listOfNotNull(teacher.email, classes),
+            // A keluarga has no Kelas (Ardy, 8 December), so no class count.
+            lines = listOfNotNull(teacher.email, classes.takeUnless { words.family }),
             chips =
                 listOf(
                     CardChip(stringResource(R.string.people_joined, wibDate(teacher.joinedAt)), GotestChipTone.Green),
@@ -210,7 +211,11 @@ private fun TeachersDialogs(
         is TeachersDialog.Remove -> {
             PortalConfirm(
                 title = stringResource(R.string.people_remove_title, dialog.teacher.name.orEmpty()),
-                message = stringResource(R.string.teachers_remove_message, words.teacherCap),
+                message =
+                    stringResource(
+                        if (words.family) R.string.teachers_remove_message_family else R.string.teachers_remove_message,
+                        words.teacherCap,
+                    ),
                 confirmText = stringResource(R.string.people_remove),
                 onConfirm = { actions.onRemove(dialog.teacher.id) },
                 onDismiss = close,

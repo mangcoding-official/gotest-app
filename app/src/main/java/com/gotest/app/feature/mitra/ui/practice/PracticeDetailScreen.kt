@@ -128,7 +128,8 @@ fun PracticeDetailScreen(
             NoticeBox(text = stringResource(R.string.practice_stock_text, words.student, next))
         }
         QuestionsCard(detail, words, teacher)
-        TargetsCard(page, targets, words, teacher, state, actions)
+        // A keluarga has no Kelas (Ardy, 8 December): its Latihan is for every child.
+        if (words.family) FamilyTargetsCard(words) else TargetsCard(page, targets, words, teacher, state, actions)
         Results(page, words, actions.onOpenProgress)
     }
     if (practice != null && state.dialog == PracticeDetailDialog.Archive) {
@@ -325,6 +326,15 @@ private fun TargetsCard(
                 },
             )
         }
+    }
+}
+
+/** Untuk of a keluarga's Latihan: every child. */
+@Composable
+private fun FamilyTargetsCard(words: PortalWords) {
+    GotestCard(modifier = Modifier.fillMaxWidth(), verticalSpacing = GotestTheme.spacing.sm) {
+        Title(stringResource(R.string.practice_form_for))
+        Body(stringResource(R.string.content_all_students, words.student))
     }
 }
 

@@ -116,7 +116,13 @@ private fun TargetsField(
     val students =
         choices.students.map { NamedOption(it.userId, it.name) } +
             kept?.students.orEmpty().filter { held -> choices.students.none { it.userId == held.id } }
-    val classes = choices.classes + kept?.classes.orEmpty().filter { held -> choices.classes.none { it.id == held.id } }
+    // A keluarga has no Kelas (Ardy, 8 December): its plans are for children only.
+    val classes =
+        if (words.family) {
+            emptyList()
+        } else {
+            choices.classes + kept?.classes.orEmpty().filter { held -> choices.classes.none { it.id == held.id } }
+        }
     Column(verticalArrangement = Arrangement.spacedBy(GotestTheme.spacing.xs)) {
         Text(
             text = stringResource(R.string.plans_form_for),

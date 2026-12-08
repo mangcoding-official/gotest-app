@@ -114,4 +114,6 @@
 
     <!-- 404: no longer staff there, or the Mitra is closed -->
     <string name="portal_back">Kembali</string>
+    <string name="portal_closed_title">Halaman ini tidak tersedia</string>
+    <string name="portal_closed_text">Mitra Keluarga tidak memakai halaman ini.</string>
 </resources>

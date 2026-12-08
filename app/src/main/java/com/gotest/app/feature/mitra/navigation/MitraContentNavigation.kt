@@ -1,14 +1,17 @@
 package com.gotest.app.feature.mitra.navigation
 
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
+import com.gotest.app.R
 import com.gotest.app.feature.home.navigation.webAddress
 import com.gotest.app.feature.mitra.domain.PortalAppPage
 import com.gotest.app.feature.mitra.domain.portalWebPath
 import com.gotest.app.feature.mitra.ui.PortalPageArgs
+import com.gotest.app.feature.mitra.ui.PortalPageClosed
 import com.gotest.app.feature.mitra.ui.discover.DiscoverNavigation
 import com.gotest.app.feature.mitra.ui.discover.DiscoverRoute
 import com.gotest.app.feature.mitra.ui.practice.PracticeDetailRoute
@@ -32,30 +35,7 @@ import com.gotest.app.navigation.MitraStudentProgressDestination
  * its community actions, and its statistics stay on gotest.id.
  */
 fun NavGraphBuilder.mitraContentScreens(navController: NavController) {
-    composable<MitraSessionsDestination> { entry ->
-        val uriHandler = LocalUriHandler.current
-        val route = entry.toRoute<MitraSessionsDestination>()
-        SessionsRoute(
-            navigation =
-                SessionsNavigation(
-                    onBack = navController::navigateUp,
-                    onOpenSession = { id ->
-                        navController.navigate(MitraSessionDestination(route.code, id, route.family))
-                    },
-                    onOpenWeb = { path -> uriHandler.openUri(webAddress(portalWebPath(route.code, path))) },
-                    onOpenSettings = { navController.navigate(MitraSettingsDestination(route.code, route.family)) },
-                ),
-        )
-    }
-    composable<MitraSessionDestination> { entry ->
-        val route = entry.toRoute<MitraSessionDestination>()
-        SessionDetailRoute(
-            onBack = navController::navigateUp,
-            onOpenProgress = { userId ->
-                navController.navigate(MitraStudentProgressDestination(route.code, userId, route.family))
-            },
-        )
-    }
+    mitraSessionScreens(navController)
     mitraPracticeScreens(navController)
     composable<MitraDiscoverDestination> { entry ->
         val route = entry.toRoute<MitraDiscoverDestination>()
@@ -80,6 +60,44 @@ fun NavGraphBuilder.mitraContentScreens(navController: NavController) {
                     onOpenSettings = { navController.navigate(MitraSettingsDestination(route.code, route.family)) },
                 ),
         )
+    }
+}
+
+/** Try Out sekolah and one Try Out; a Mitra Keluarga has no Try Out sekolah (Ardy, 8 December). */
+private fun NavGraphBuilder.mitraSessionScreens(navController: NavController) {
+    composable<MitraSessionsDestination> { entry ->
+        val uriHandler = LocalUriHandler.current
+        val route = entry.toRoute<MitraSessionsDestination>()
+        if (route.family) {
+            PortalPageClosed(title = stringResource(R.string.portal_nav_sessions), onBack = navController::navigateUp)
+        } else {
+            SessionsRoute(
+                navigation =
+                    SessionsNavigation(
+                        onBack = navController::navigateUp,
+                        onOpenSession = { id ->
+                            navController.navigate(MitraSessionDestination(route.code, id, route.family))
+                        },
+                        onOpenWeb = { path -> uriHandler.openUri(webAddress(portalWebPath(route.code, path))) },
+                        onOpenSettings = {
+                            navController.navigate(MitraSettingsDestination(route.code, route.family))
+                        },
+                    ),
+            )
+        }
+    }
+    composable<MitraSessionDestination> { entry ->
+        val route = entry.toRoute<MitraSessionDestination>()
+        if (route.family) {
+            PortalPageClosed(title = stringResource(R.string.portal_nav_sessions), onBack = navController::navigateUp)
+        } else {
+            SessionDetailRoute(
+                onBack = navController::navigateUp,
+                onOpenProgress = { userId ->
+                    navController.navigate(MitraStudentProgressDestination(route.code, userId, route.family))
+                },
+            )
+        }
     }
 }
 

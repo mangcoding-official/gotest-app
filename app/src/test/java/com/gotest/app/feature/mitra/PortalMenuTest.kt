@@ -22,9 +22,12 @@ import com.gotest.app.feature.mitra.domain.PortalMenuItem.Students
 import com.gotest.app.feature.mitra.domain.PortalMenuItem.Teachers
 import com.gotest.app.feature.mitra.domain.portalAppPage
 import com.gotest.app.feature.mitra.domain.portalWebPath
+import com.gotest.app.feature.mitra.domain.schoolOnly
 import com.gotest.app.feature.ruang.domain.MitraMembership
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** The portal menu as MitraShell `NAV` filters it: role × type of Mitra × Isi paket (6a.5, DEC-089, K-F5c). */
@@ -88,6 +91,66 @@ class PortalMenuTest {
         assertEquals(Students, items[1])
         assertEquals(false, Teachers in items)
         assertEquals(false, Settings in items)
+    }
+
+    @Test
+    fun managerOfAFamilyHasNoClassesTryOutOrActivity() {
+        // Ardy, 8 December: Kelas, Try Out sekolah, and Catatan Aktivitas are not part of a Mitra Keluarga.
+        val items = PortalMenu.items(member("pengelola", type = "keluarga"))
+
+        assertEquals(
+            listOf(
+                Dashboard,
+                Students,
+                Teachers,
+                Plans,
+                Progress,
+                Bank,
+                Discover,
+                Practice,
+                Exams,
+                MainBareng,
+                Settings,
+                Guide,
+            ),
+            items,
+        )
+    }
+
+    @Test
+    fun teacherOfAFamilyHasNoClassesOrTryOutEither() {
+        val items = PortalMenu.items(member("pengajar", type = "keluarga"))
+
+        assertEquals(
+            listOf(Dashboard, Students, Plans, Progress, Bank, Discover, Practice, Exams, MainBareng, Guide),
+            items,
+        )
+        assertEquals(
+            listOf(Students, Plans, Progress),
+            PortalMenu.sections(member("pengajar", type = "keluarga"))[1].items,
+        )
+    }
+
+    @Test
+    fun everyOtherKindOfMitraKeepsClassesTryOutAndActivity() {
+        listOf("sekolah", "bimbel", "guru").forEach { type ->
+            val manager = PortalMenu.items(member("pengelola", type = type))
+            val teacher = PortalMenu.items(member("pengajar", type = type))
+
+            assertTrue(type, manager.containsAll(listOf(Classes, Sessions, Activity)))
+            assertTrue(type, teacher.containsAll(listOf(Classes, Sessions)))
+        }
+    }
+
+    @Test
+    fun classesTryOutAndActivityAreTheSchoolOnlyPages() {
+        assertTrue(checkNotNull(portalAppPage("kelas")).schoolOnly())
+        assertTrue(checkNotNull(portalAppPage("simulasi")).schoolOnly())
+        assertTrue(checkNotNull(portalAppPage("simulasi/501")).schoolOnly())
+        assertTrue(checkNotNull(portalAppPage("aktivitas")).schoolOnly())
+        listOf("siswa", "latihan", "latihan/812", "rencana", "ujian", "temukan-soal", "panduan").forEach { path ->
+            assertFalse(path, checkNotNull(portalAppPage(path)).schoolOnly())
+        }
     }
 
     @Test

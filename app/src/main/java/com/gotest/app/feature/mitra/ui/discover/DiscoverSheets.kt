@@ -100,10 +100,11 @@ private fun FilterSheet(
         PlanSelectField(
             label = stringResource(R.string.discover_kind),
             options =
-                listOf(
+                listOfNotNull(
                     SelectOption("", stringResource(R.string.discover_kind_all)),
                     SelectOption(DiscoverFilters.KIND_PRACTICE, stringResource(R.string.content_mode_practice)),
-                    SelectOption(DiscoverFilters.KIND_TRYOUT, stringResource(R.string.content_mode_tryout)),
+                    SelectOption(DiscoverFilters.KIND_TRYOUT, stringResource(R.string.content_mode_tryout))
+                        .takeIf { actions.onSchedule != null },
                 ),
             selected = draft.jenis,
             onSelect = { edit(draft.copy(jenis = it)) },
@@ -256,7 +257,9 @@ private fun PreviewFooter(
         }
 
         card.tryout -> {
-            FooterButton(stringResource(R.string.sessions_schedule), { actions.onSchedule(card.id) })
+            actions.onSchedule?.let { schedule ->
+                FooterButton(stringResource(R.string.sessions_schedule), { schedule(card.id) })
+            }
         }
 
         page.plans.isEmpty() -> {

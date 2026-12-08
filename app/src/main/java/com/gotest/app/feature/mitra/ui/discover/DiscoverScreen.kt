@@ -73,7 +73,8 @@ data class DiscoverActions(
     val onEditAdd: (DiscoverDialog.Add) -> Unit = {},
     val onSubmitAdd: () -> Unit = {},
     val onOpenPlans: () -> Unit = {},
-    val onSchedule: (Long) -> Unit = {},
+    /** Jadwalkan Try Out; null for a Mitra Keluarga, which has no Try Out sekolah (Ardy, 8 December). */
+    val onSchedule: ((Long) -> Unit)? = {},
     val onOpenSettings: () -> Unit = {},
 )
 
@@ -109,7 +110,7 @@ fun DiscoverRoute(
                 onEditAdd = { add -> viewModel.editAdd { add } },
                 onSubmitAdd = viewModel::submitAdd,
                 onOpenPlans = { leave(navigation.onOpenPlans) },
-                onSchedule = { id -> leave { navigation.onSchedule(id) } },
+                onSchedule = { id: Long -> leave { navigation.onSchedule(id) } }.takeUnless { viewModel.family },
                 onOpenSettings = { leave(navigation.onOpenSettings) },
             ),
         snackbar = snackbar,

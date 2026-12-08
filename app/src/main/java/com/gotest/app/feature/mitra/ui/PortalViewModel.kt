@@ -46,8 +46,11 @@ data class PortalBeranda(
     val teacherSeatsFull: String?
         get() = page.seats?.takeIf { !manager && it.state == PortalSeats.STATE_FULL }?.message
 
-    /** M5: a pengajar without a class learns it before writing a Latihan or an Ujian that cannot be published. */
-    val noClass: Boolean get() = page.planActive && !manager && page.classesCount == 0
+    /**
+     * M5: a pengajar without a class learns it before writing a Latihan or an Ujian that cannot be published; a
+     * keluarga has no Kelas (Ardy, 8 December).
+     */
+    val noClass: Boolean get() = page.planActive && !manager && !family && page.classesCount == 0
 
     /** "Belum ada {siswa}" shows when "Mulai dari sini" does not, so the page does not ask twice. */
     fun showsNoStudents(startHidden: Boolean): Boolean {

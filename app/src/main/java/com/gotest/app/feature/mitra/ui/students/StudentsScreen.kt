@@ -127,7 +127,8 @@ fun StudentsScreen(
         if (loaded.full) PortalNote(stringResource(R.string.students_full, words.student))
         StudentsList(page = loaded, filter = filter, words = words, actions = actions)
         RemovedChildren(rows = loaded.removedChildren, actions = actions)
-        if (loaded.canManageStudents) JoinCodes(codes = loaded.joinCodes, onOpen = actions.onOpen)
+        // A keluarga has no Kode event (Ardy, 8 December).
+        if (loaded.canManageStudents && !words.family) JoinCodes(codes = loaded.joinCodes, onOpen = actions.onOpen)
     }
     if (page != null) {
         StudentsDialogs(state = state, page = page, words = words, actions = actions)

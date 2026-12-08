@@ -93,8 +93,8 @@ data class StartChecklist(
             fromBank: Boolean,
         ): StartStep {
             val manager = page.isManager
-            // Every pengajar without a class waits, a Keluarga's too: publishing needs a class of their own.
-            val waiting = !manager && page.classesCount == 0
+            // A pengajar without a class waits; a keluarga has no Kelas (Ardy, 8 December), so its tutor never does.
+            val waiting = !manager && !family && page.classesCount == 0
             return StartStep(
                 key = StartStepKey.Practice,
                 count = count,

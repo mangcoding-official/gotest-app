@@ -69,7 +69,12 @@ class DiscoverViewModel
             start()
         }
 
-        override suspend fun fetch(): Result<DiscoverPage> = discover.discover(code, mutableFilters.value)
+        /** A Mitra Keluarga has no Try Out sekolah (Ardy, 8 December): its list holds Latihan only. */
+        override suspend fun fetch(): Result<DiscoverPage> =
+            discover.discover(
+                code,
+                mutableFilters.value.let { if (family) it.copy(jenis = DiscoverFilters.KIND_PRACTICE) else it },
+            )
 
         /** Cari, Saring, Urutkan, or a removed chip: the first page again. */
         fun apply(next: DiscoverFilters) {

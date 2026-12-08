@@ -86,13 +86,16 @@ class StartChecklistTest {
     }
 
     @Test
-    fun teacherOfAFamilyWithoutAClassWaitsToo() {
+    fun teacherOfAFamilyNeverWaitsForAClass() {
+        // A keluarga has no Kelas (Ardy, 8 December): its tutor gives Latihan to the children, never "Menunggu kelas".
         val checklist = StartChecklist.of(page(role = "pengajar", classes = 0, bank = null), family = true)
 
         val practice = checklist.steps.single()
-        assertEquals(PracticeStepText.Waiting, practice.practiceText)
+        assertEquals(PracticeStepText.Family, practice.practiceText)
+        assertEquals("latihan", practice.webPath)
         // A Keluarga's pengajar reads "Berikan latihan" like the pengelola.
         assertFalse(practice.forOwnClass)
+        assertFalse(checklist.steps.any { it.webPath == "kelas" })
     }
 
     @Test

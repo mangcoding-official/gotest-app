@@ -194,6 +194,7 @@
     <string name="teachers_no_class">Belum ada kelas</string>
     <string name="teachers_classes">%1$d kelas</string>
     <string name="teachers_remove_message">%1$s ini tidak bisa lagi membuka portal Mitra dan dilepas dari kelasnya. Try Out yang sudah ia buat tetap ada.</string>
+    <string name="teachers_remove_message_family">%1$s ini tidak bisa lagi membuka portal Mitra. Latihan yang sudah ia buat tetap ada.</string>
     <string name="teachers_revoke_message">Tautan undangan untuk %1$s tidak berlaku lagi, dan %2$s lain bisa diundang sebagai gantinya.</string>
     <string name="teachers_mode_invite">Kirim undangan</string>
     <string name="teachers_mode_account">Buat akun</string>

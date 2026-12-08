@@ -52,9 +52,12 @@ class PracticeViewModel
                 copyFrom = null
                 val copy = page.copyFrom
                 if (copy != null && page.canCreate) {
-                    open(PracticeDialog.Form(PracticeDraft.of(page.categories, page.classes, copy)))
+                    open(PracticeDialog.Form(PracticeDraft.of(page.categories, classes(page), copy)))
                 }
             }
+
+        /** The classes a Latihan may be given to; none for a keluarga, which has no Kelas (Ardy, 8 December). */
+        private fun classes(page: PracticePage) = if (family) emptyList() else page.classes
 
         fun openCreate() {
             if (state.value.page?.canCreate == true) open(PracticeDialog.Choose)
@@ -63,7 +66,7 @@ class PracticeViewModel
         /** "Ambil acak dari soal Gotest": the rule form on the first category. */
         fun chooseGotest() {
             val page = state.value.page ?: return
-            open(PracticeDialog.Form(PracticeDraft.of(page.categories, page.classes)))
+            open(PracticeDialog.Form(PracticeDraft.of(page.categories, classes(page))))
         }
 
         /** "Dari soal saya": picking questions from the Bank Soal is on gotest.id. */

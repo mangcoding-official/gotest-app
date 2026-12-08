@@ -96,7 +96,8 @@ fun ProgressListScreen(
         modifier = modifier,
         subtitle = stringResource(R.string.insight_list_subtitle, words.student),
     ) { page ->
-        if (page.classSummaries.isNotEmpty()) ClassSummaries(page.classSummaries, words)
+        // A keluarga has no Kelas (Ardy, 8 December), so no average per class.
+        if (page.classSummaries.isNotEmpty() && !words.family) ClassSummaries(page.classSummaries, words)
         val open: (ProgressStudentRow) -> Unit = { row -> onOpenStudent(row.userId, row.primaryPlan?.id) }
         if (page.students.isEmpty()) {
             PortalItemCard(

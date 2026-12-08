@@ -2,33 +2,38 @@ package com.gotest.app.feature.mitra.domain
 
 import com.gotest.app.feature.ruang.domain.MitraMembership
 
-/** The heading over a group of the portal menu (MitraShell D7): "{Siswa|Anak} dan kelas", content, "Lainnya". */
+/**
+ * The heading over a group of the portal menu (MitraShell D7): "Siswa dan kelas" ("Anak" for a keluarga, which has
+ * no Kelas), content, "Lainnya".
+ */
 enum class PortalMenuGroup { People, Content, Other }
 
 /**
  * One item of the portal menu, in the order of the web's `NAV` (MitraShell). [webPath] is the page under
  * `/mitra/{code}` on gotest.id; null for Beranda (in the app) and Main Bareng (the app's own screen).
- * [feature] is the Isi paket switch that hides the item; `exam` is read from `exams` like the web.
+ * [feature] is the Isi paket switch that hides the item; `exam` is read from `exams` like the web. [schoolOnly] items
+ * are not part of a Mitra Keluarga (Ardy, 8 December): Kelas, Try Out sekolah, and Catatan Aktivitas.
  */
 enum class PortalMenuItem(
     val webPath: String?,
     val group: PortalMenuGroup? = null,
     val managerOnly: Boolean = false,
     val feature: String? = null,
+    val schoolOnly: Boolean = false,
 ) {
     Dashboard(null),
     Students("siswa", PortalMenuGroup.People, managerOnly = true),
     Teachers("pengajar", PortalMenuGroup.People, managerOnly = true),
-    Classes("kelas", PortalMenuGroup.People),
+    Classes("kelas", PortalMenuGroup.People, schoolOnly = true),
     Plans("rencana", PortalMenuGroup.People, feature = "study_plans"),
     Progress("progres", PortalMenuGroup.People, feature = "progress"),
-    Sessions("simulasi", PortalMenuGroup.Content, feature = "tryout"),
+    Sessions("simulasi", PortalMenuGroup.Content, feature = "tryout", schoolOnly = true),
     Bank("bank-soal", PortalMenuGroup.Content, feature = FEATURE_EXAM),
     Discover("temukan-soal", PortalMenuGroup.Content, feature = "study_plans"),
     Practice("latihan", PortalMenuGroup.Content, feature = "practice"),
     Exams("ujian", PortalMenuGroup.Content, feature = FEATURE_EXAM),
     MainBareng(null, PortalMenuGroup.Other),
-    Activity("aktivitas", PortalMenuGroup.Other, managerOnly = true),
+    Activity("aktivitas", PortalMenuGroup.Other, managerOnly = true, schoolOnly = true),
     Settings("pengaturan", PortalMenuGroup.Other, managerOnly = true),
     Guide("panduan", PortalMenuGroup.Other),
 }
@@ -77,6 +82,11 @@ object PortalMenu {
     private fun allowed(
         member: MitraMembership,
         item: PortalMenuItem,
+    ): Boolean = !(item.schoolOnly && member.isFamily) && roleAllowed(member, item)
+
+    private fun roleAllowed(
+        member: MitraMembership,
+        item: PortalMenuItem,
     ): Boolean =
         !item.managerOnly ||
             member.role == MitraMembership.ROLE_MANAGER ||
@@ -86,6 +96,18 @@ object PortalMenu {
                     member.type == MitraMembership.TYPE_FAMILY
             )
 }
+
+private val MitraMembership.isFamily: Boolean get() = type == MitraMembership.TYPE_FAMILY
+
+/**
+ * Kelas, one class, Try Out sekolah, one Try Out, and Catatan Aktivitas: a Mitra Keluarga has none of them (Ardy,
+ * 8 December), so a link that still leads there shows that the page is not available.
+ */
+fun PortalAppPage.schoolOnly(): Boolean =
+    this == PortalAppPage.Classes ||
+        this == PortalAppPage.Sessions ||
+        this is PortalAppPage.Session ||
+        this == PortalAppPage.Activity
 
 /** A page of the portal on gotest.id: `/mitra/{code}` plus [path] (which may carry a `#anchor`). */
 fun portalWebPath(

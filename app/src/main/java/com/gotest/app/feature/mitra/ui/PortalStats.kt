@@ -73,7 +73,10 @@ fun ManagerStats(
     }
 }
 
-/** A pengajar's numbers: their classes, the students in them, and who was active. */
+/**
+ * A pengajar's numbers: their classes, the students in them, and who was active. A keluarga has no Kelas (Ardy, 8
+ * December), so its orang tua dan tutor see the children and who was active.
+ */
 @Composable
 fun TeacherStats(
     beranda: PortalBeranda,
@@ -82,9 +85,19 @@ fun TeacherStats(
 ) {
     val page = beranda.page
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(GotestTheme.spacing.md)) {
-        StatCard(label = stringResource(R.string.portal_stat_classes), value = page.classesCount.toString())
+        if (!words.family) {
+            StatCard(label = stringResource(R.string.portal_stat_classes), value = page.classesCount.toString())
+        }
         StatCard(
-            label = stringResource(R.string.portal_stat_in_classes, words.studentCap),
+            label =
+                if (words.family) {
+                    words.studentCap
+                } else {
+                    stringResource(
+                        R.string.portal_stat_in_classes,
+                        words.studentCap,
+                    )
+                },
             value = page.studentsCount.toString(),
         )
         StatCard(

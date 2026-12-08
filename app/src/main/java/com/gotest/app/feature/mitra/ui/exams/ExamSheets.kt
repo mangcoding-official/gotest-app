@@ -211,18 +211,8 @@ private fun ScheduleTargets(
             )
         }
         if (draft.everyone && !choices.teacher) return@Column
-        if (choices.classes.isNotEmpty()) {
-            Body(stringResource(R.string.exams_for_classes))
-            ClassPills(
-                classes = choices.classes,
-                selected = draft.classIds,
-                onToggle = { onChange(draft.copy(classIds = draft.classIds.toggled(it))) },
-            )
-        } else {
-            Body(
-                stringResource(if (choices.teacher) R.string.exams_no_classes_teacher else R.string.exams_no_classes),
-            )
-        }
+        // A keluarga has no Kelas (Ardy, 8 December): its Ujian is for the children picked.
+        if (!words.family) ScheduleClasses(draft = draft, choices = choices, onChange = onChange)
         if (choices.students.isNotEmpty()) {
             Body(stringResource(R.string.exams_for_students, words.studentCap))
             StudentPicker(
@@ -235,12 +225,32 @@ private fun ScheduleTargets(
             )
         }
         Body(
-            if (choices.teacher) {
-                stringResource(R.string.exams_for_hint_teacher, words.student)
-            } else {
-                stringResource(R.string.exams_for_hint, words.student)
+            when {
+                words.family && choices.teacher -> stringResource(R.string.exams_for_hint_family_teacher, words.student)
+                words.family -> stringResource(R.string.exams_for_hint_family, words.student)
+                choices.teacher -> stringResource(R.string.exams_for_hint_teacher, words.student)
+                else -> stringResource(R.string.exams_for_hint, words.student)
             },
         )
+    }
+}
+
+/** The class pills of Buat Jadwal, or why there are none. */
+@Composable
+private fun ScheduleClasses(
+    draft: ExamScheduleDraft,
+    choices: ScheduleChoices,
+    onChange: (ExamScheduleDraft) -> Unit,
+) {
+    if (choices.classes.isNotEmpty()) {
+        Body(stringResource(R.string.exams_for_classes))
+        ClassPills(
+            classes = choices.classes,
+            selected = draft.classIds,
+            onToggle = { onChange(draft.copy(classIds = draft.classIds.toggled(it))) },
+        )
+    } else {
+        Body(stringResource(if (choices.teacher) R.string.exams_no_classes_teacher else R.string.exams_no_classes))
     }
 }
 

@@ -1,16 +1,19 @@
 package com.gotest.app.feature.mitra.navigation
 
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
+import com.gotest.app.R
 import com.gotest.app.feature.home.navigation.webAddress
 import com.gotest.app.feature.mitra.domain.PortalAppPage
 import com.gotest.app.feature.mitra.domain.portalAppPage
 import com.gotest.app.feature.mitra.domain.portalWebPath
 import com.gotest.app.feature.mitra.ui.PortalNavigation
 import com.gotest.app.feature.mitra.ui.PortalPageArgs
+import com.gotest.app.feature.mitra.ui.PortalPageClosed
 import com.gotest.app.feature.mitra.ui.PortalRoute
 import com.gotest.app.feature.mitra.ui.classes.ClassDetailRoute
 import com.gotest.app.feature.mitra.ui.classes.ClassesRoute
@@ -89,22 +92,7 @@ fun NavGraphBuilder.mitraPortalScreens(navController: NavController) {
     composable<MitraTeachersDestination> {
         TeachersRoute(onBack = navController::navigateUp)
     }
-    composable<MitraClassesDestination> { entry ->
-        val route = entry.toRoute<MitraClassesDestination>()
-        ClassesRoute(
-            onBack = navController::navigateUp,
-            onOpenClass = { id -> navController.navigate(MitraClassDestination(route.code, id, route.family)) },
-        )
-    }
-    composable<MitraClassDestination> { entry ->
-        val route = entry.toRoute<MitraClassDestination>()
-        ClassDetailRoute(
-            onBack = navController::navigateUp,
-            onOpenProgress = { userId ->
-                navController.navigate(MitraStudentProgressDestination(route.code, userId, route.family))
-            },
-        )
-    }
+    mitraClassScreens(navController)
     composable<MitraProgressDestination> { entry ->
         val route = entry.toRoute<MitraProgressDestination>()
         ProgressListRoute(
@@ -146,6 +134,34 @@ private fun NavController.openPortalPage(
         PortalAppPage.Plans -> navigate(MitraPlansDestination(code, args.family, args.manager))
         is PortalAppPage.Plan -> navigate(MitraPlanDestination(code, page.id, args.family, args.manager))
         else -> Unit
+    }
+}
+
+/** Kelas and one class; a Mitra Keluarga has no Kelas (Ardy, 8 December). */
+private fun NavGraphBuilder.mitraClassScreens(navController: NavController) {
+    composable<MitraClassesDestination> { entry ->
+        val route = entry.toRoute<MitraClassesDestination>()
+        if (route.family) {
+            PortalPageClosed(title = stringResource(R.string.portal_nav_classes), onBack = navController::navigateUp)
+        } else {
+            ClassesRoute(
+                onBack = navController::navigateUp,
+                onOpenClass = { id -> navController.navigate(MitraClassDestination(route.code, id, route.family)) },
+            )
+        }
+    }
+    composable<MitraClassDestination> { entry ->
+        val route = entry.toRoute<MitraClassDestination>()
+        if (route.family) {
+            PortalPageClosed(title = stringResource(R.string.portal_nav_classes), onBack = navController::navigateUp)
+        } else {
+            ClassDetailRoute(
+                onBack = navController::navigateUp,
+                onOpenProgress = { userId ->
+                    navController.navigate(MitraStudentProgressDestination(route.code, userId, route.family))
+                },
+            )
+        }
     }
 }
 
@@ -211,8 +227,12 @@ private fun NavGraphBuilder.mitraPlanScreens(navController: NavController) {
 
 /** Catatan Aktivitas, Pengaturan, and Panduan (T-058 A4-2b). */
 private fun NavGraphBuilder.mitraSettingsScreens(navController: NavController) {
-    composable<MitraActivityDestination> {
-        ActivityRoute(onBack = navController::navigateUp)
+    composable<MitraActivityDestination> { entry ->
+        if (entry.toRoute<MitraActivityDestination>().family) {
+            PortalPageClosed(title = stringResource(R.string.portal_nav_activity), onBack = navController::navigateUp)
+        } else {
+            ActivityRoute(onBack = navController::navigateUp)
+        }
     }
     composable<MitraSettingsDestination> { entry ->
         val route = entry.toRoute<MitraSettingsDestination>()

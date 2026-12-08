@@ -9,7 +9,8 @@ import com.gotest.app.feature.mitra.domain.PortalMenuItem
 
 /**
  * How the portal names the members of a Mitra (web lib/mitra.ts `portalWords`, K6): a Mitra Keluarga says
- * "Anak" and "Orang tua dan tutor", every other kind "Siswa" and "Pengajar".
+ * "Anak" and "Orang tua dan tutor", every other kind "Siswa" and "Pengajar". [family] is a Mitra Keluarga, which has
+ * no Kelas, Try Out sekolah, Kode event, or Catatan Aktivitas (Ardy, 8 December).
  */
 @Immutable
 data class PortalWords(
@@ -17,6 +18,7 @@ data class PortalWords(
     val studentCap: String,
     val teacher: String,
     val teacherCap: String,
+    val family: Boolean = false,
 )
 
 @Composable
@@ -27,6 +29,7 @@ fun portalWords(family: Boolean): PortalWords =
             studentCap = stringResource(R.string.portal_word_student_family_cap),
             teacher = stringResource(R.string.portal_word_teacher_family),
             teacherCap = stringResource(R.string.portal_word_teacher_family_cap),
+            family = true,
         )
     } else {
         PortalWords(
@@ -85,7 +88,16 @@ fun menuGroupTitle(
     words: PortalWords,
 ): String =
     when (group) {
-        PortalMenuGroup.People -> stringResource(R.string.portal_group_people, words.studentCap)
-        PortalMenuGroup.Content -> stringResource(R.string.portal_group_content)
-        PortalMenuGroup.Other -> stringResource(R.string.portal_group_other)
+        // A keluarga has no Kelas, so its group is just "Anak".
+        PortalMenuGroup.People -> {
+            if (words.family) words.studentCap else stringResource(R.string.portal_group_people, words.studentCap)
+        }
+
+        PortalMenuGroup.Content -> {
+            stringResource(R.string.portal_group_content)
+        }
+
+        PortalMenuGroup.Other -> {
+            stringResource(R.string.portal_group_other)
+        }
     }
