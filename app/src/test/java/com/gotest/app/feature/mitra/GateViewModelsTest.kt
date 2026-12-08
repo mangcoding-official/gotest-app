@@ -237,6 +237,8 @@ class GateViewModelsTest {
         runTest(dispatcher) {
             val repo = GateDouble()
             val vm = contact(repo)
+            // The NPSN field shows once the kinds are read from the server.
+            dispatcher.scheduler.advanceUntilIdle()
             vm.onChange(ContactField.Organization, "SMA Negeri 1 Bandung")
             vm.onChange(ContactField.Registry, "20219001")
             vm.onChange(ContactField.Contact, "Bu Sari")
