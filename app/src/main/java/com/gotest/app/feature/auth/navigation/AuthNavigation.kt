@@ -39,6 +39,45 @@ fun NavGraphBuilder.authScreens(navController: NavController) {
             onRegister = { navController.navigate(RegisterDestination()) },
         )
     }
+    accountScreens(navController)
+    composable<ChildLoginDestination> {
+        ChildLoginRoute(
+            onSignInSuccess = navController::navigateToHomeClearingAuth,
+            onOtherSignIn = {
+                navController.navigate(LoginDestination()) { popUpTo<ChildLoginDestination> { inclusive = true } }
+            },
+            onBack = navController::navigateUp,
+        )
+    }
+    composable<ResetPasswordDestination> {
+        ResetPasswordRoute(
+            onBackToLogin = {
+                navController.navigate(LoginDestination()) { popUpTo<ResetPasswordDestination> { inclusive = true } }
+            },
+        )
+    }
+    composable<GuardianConsentDestination> {
+        GuardianConsentRoute(
+            onSignOutSuccess = navController::navigateToOnboardingClearingAll,
+            onApprove = navController::navigateToHomeClearingAuth,
+            onDeleteAccount = { navController.navigate(DeleteAccountDestination(awaitingConsent = true)) },
+        )
+    }
+    composable<EmailVerificationDestination> {
+        EmailVerificationRoute(
+            // The Mitra the sign-up link joined opens from Beranda, as the web goes to it (DEC-154, A2a-1).
+            onAccountOpen = navController::navigateToHomeClearingAuth,
+            onSignOutSuccess = navController::navigateToOnboardingClearingAll,
+            onDeleteAccount = { navController.navigate(DeleteAccountDestination(awaitingConsent = true)) },
+        )
+    }
+    composable<ForgotPasswordDestination> {
+        ForgotPasswordRoute(onBackToLogin = navController::navigateUp)
+    }
+}
+
+/** Masuk, Daftar, and "Satu langkah lagi", each also inside the Mitra gate (Akun step). */
+private fun NavGraphBuilder.accountScreens(navController: NavController) {
     composable<LoginDestination> { entry ->
         val route = entry.toRoute<LoginDestination>()
         val gate = route.gateType
@@ -61,22 +100,6 @@ fun NavGraphBuilder.authScreens(navController: NavController) {
             },
             ribbon = MitraGateRibbon.of(gate, route.gateLabel),
             mitraActions = navController.mitraGateActions(),
-        )
-    }
-    composable<ChildLoginDestination> {
-        ChildLoginRoute(
-            onSignInSuccess = navController::navigateToHomeClearingAuth,
-            onOtherSignIn = {
-                navController.navigate(LoginDestination()) { popUpTo<ChildLoginDestination> { inclusive = true } }
-            },
-            onBack = navController::navigateUp,
-        )
-    }
-    composable<ResetPasswordDestination> {
-        ResetPasswordRoute(
-            onBackToLogin = {
-                navController.navigate(LoginDestination()) { popUpTo<ResetPasswordDestination> { inclusive = true } }
-            },
         )
     }
     composable<RegisterDestination> { entry ->
@@ -110,24 +133,6 @@ fun NavGraphBuilder.authScreens(navController: NavController) {
             onAwaitConsent = navController::navigateToConsentClearingAuth,
             onCancelGate = navController::leaveMitraGate,
         )
-    }
-    composable<GuardianConsentDestination> {
-        GuardianConsentRoute(
-            onSignOutSuccess = navController::navigateToOnboardingClearingAll,
-            onApprove = navController::navigateToHomeClearingAuth,
-            onDeleteAccount = { navController.navigate(DeleteAccountDestination(awaitingConsent = true)) },
-        )
-    }
-    composable<EmailVerificationDestination> {
-        EmailVerificationRoute(
-            // The Mitra the sign-up link joined opens from Beranda, as the web goes to it (DEC-154, A2a-1).
-            onAccountOpen = navController::navigateToHomeClearingAuth,
-            onSignOutSuccess = navController::navigateToOnboardingClearingAll,
-            onDeleteAccount = { navController.navigate(DeleteAccountDestination(awaitingConsent = true)) },
-        )
-    }
-    composable<ForgotPasswordDestination> {
-        ForgotPasswordRoute(onBackToLogin = navController::navigateUp)
     }
 }
 

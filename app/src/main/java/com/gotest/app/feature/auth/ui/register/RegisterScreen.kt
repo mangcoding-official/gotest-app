@@ -282,16 +282,7 @@ private fun RegisterFields(
             supportingText = uiState.confirmationError?.let { stringResource(it) },
             isError = uiState.confirmationError != null,
         )
-        // A parent in the Mitra gate signs up as "Sudah lulus / bekerja" without the question (web, 8 Desember 2026).
-        if (uiState.ribbon == null) {
-            EducationLevelPicker(
-                selected = uiState.level,
-                onSelect = { onEvent(RegisterUiEvent.LevelPicked(it)) },
-                error = messages["education_level"] ?: uiState.levelError?.let { stringResource(it) },
-            )
-        } else {
-            messages["education_level"]?.let { ErrorNote(it) }
-        }
+        LevelQuestion(uiState = uiState, onEvent = onEvent)
         val question = uiState.guardianQuestion
         if (question != null && uiState.asksGuardian) {
             GuardianFields(question = question, state = uiState.guardian, onChange = {
@@ -300,6 +291,27 @@ private fun RegisterFields(
         }
         if (uiState.emailCode) NoteText(stringResource(R.string.register_email_code_note))
         FormNote(uiState)
+    }
+}
+
+/**
+ * Jenjang pendidikan. A parent in the Mitra gate signs up as "Sudah lulus / bekerja" without the question (web,
+ * 8 Desember 2026); only the server's refusal of it shows.
+ */
+@Composable
+private fun LevelQuestion(
+    uiState: RegisterUiState,
+    onEvent: (RegisterUiEvent) -> Unit,
+) {
+    val message = uiState.messages["education_level"]
+    if (uiState.ribbon == null) {
+        EducationLevelPicker(
+            selected = uiState.level,
+            onSelect = { onEvent(RegisterUiEvent.LevelPicked(it)) },
+            error = message ?: uiState.levelError?.let { stringResource(it) },
+        )
+    } else if (message != null) {
+        ErrorNote(message)
     }
 }
 
