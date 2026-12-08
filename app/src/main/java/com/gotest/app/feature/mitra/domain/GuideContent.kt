@@ -149,6 +149,9 @@ object GuideContent {
             val classes = if (context.pages.classes) ", kelas" else ""
             val tryout = if (context.pages.sessions) ", Try Out" else ""
             "Sebagai pengelola, Anda mengatur ${w.student}, ${w.teacher}$classes$tryout, dan latihan Mitra."
+        } else if (context.family) {
+            "Sebagai ${w.teacher}, Anda memberi latihan, ujian, dan rencana belajar untuk semua ${w.student}, " +
+                "lalu membaca hasilnya. Menambah atau mengeluarkan ${w.student} dilakukan pengelola."
         } else {
             "Sebagai ${w.teacher}, Anda membuat Try Out dan latihan untuk kelas Anda dan membaca hasil " +
                 "${w.student} di kelas itu. Menambah atau mengeluarkan ${w.student} dilakukan pengelola."

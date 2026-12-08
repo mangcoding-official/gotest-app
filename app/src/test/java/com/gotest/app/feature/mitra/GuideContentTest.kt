@@ -179,6 +179,24 @@ class GuideContentTest {
     }
 
     @Test
+    fun aTutorOfAFamilyGivesToEveryChildWithoutClasses() {
+        // Web 1fc00bde: a tutor of a Keluarga reads no "kelas Anda" anywhere in the Panduan.
+        val sections = GuideContent.sections(context(role = "pengajar", words = family))
+        val texts = sections.flatMap { it.blocks }.filterIsInstance<GuideBlock.Text>().map { it.text }
+
+        assertTrue(
+            texts.any {
+                it.startsWith(
+                    "Sebagai orang tua dan tutor, Anda memberi latihan, ujian, dan rencana belajar untuk semua anak, ",
+                )
+            },
+        )
+        assertFalse(texts.any { "kelas Anda" in it || "kelas tertentu" in it })
+        val school = GuideContent.sections(context(role = "pengajar")).flatMap { it.blocks }
+        assertTrue(school.filterIsInstance<GuideBlock.Text>().any { "kelas Anda" in it.text })
+    }
+
+    @Test
     fun aFamilyReadsTheWebsSentencesForLatihan() {
         val practice = GuideContent.sections(context(words = family)).first { it.id == "menyusun-latihan" }
         val steps = practice.blocks.filterIsInstance<GuideBlock.Steps>().filter { it.ordered }

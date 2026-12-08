@@ -107,7 +107,7 @@ internal object GuidePlans {
     fun tryout(context: GuideContext): GuideSection {
         val w = context.words
         val own = if (context.bankOpen) " atau paket yang Anda susun sendiri dari Bank Soal" else ""
-        val fromYours = if (context.manager) "" else ", dari kelas Anda"
+        val fromYours = if (context.manager || context.family) "" else ", dari kelas Anda"
         return GuideSection(
             id = "simulasi",
             title = "Try Out Mitra",
@@ -144,7 +144,8 @@ internal object GuidePlans {
             } else {
                 "Latihan Mitra berisi soal acak dari soal Gotest yang sudah terbit."
             }
-        val inYours = if (context.manager) "" else " di kelas Anda"
+        val inYours = if (context.manager || context.family) "" else " di kelas Anda"
+        val toClass = if (context.family) "" else " atau ke kelas tertentu"
         return GuideSection(
             id = "latihan",
             title = "Latihan Mitra",
@@ -152,8 +153,8 @@ internal object GuidePlans {
                 listOf(
                     GuideBlock.Text(
                         "$source Untuk soal Gotest, form menampilkan stok soal per tingkat, dan tingkat yang dipilih " +
-                            "dipakai persis tanpa diganti soal yang lebih mudah. Berikan ke semua ${w.student} atau " +
-                            "ke kelas tertentu$inYours.",
+                            "dipakai persis tanpa diganti soal yang lebih mudah. Berikan ke semua " +
+                            "${w.student}$toClass$inYours.",
                     ),
                     GuideBlock.Text(
                         "${w.studentCap} mengerjakannya di ruang Mitra dengan aturan Latihan biasa: pembahasan " +
@@ -192,7 +193,7 @@ internal object GuidePlans {
 
     fun progress(context: GuideContext): GuideSection {
         val w = context.words
-        val inYours = if (context.manager) "" else " di kelas Anda"
+        val inYours = if (context.manager || context.family) "" else " di kelas Anda"
         return GuideSection(
             id = "perkembangan",
             title = "Hasil dan perkembangan ${w.student}",

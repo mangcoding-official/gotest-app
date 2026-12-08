@@ -89,7 +89,12 @@ fun TeacherStats(
             StatCard(label = stringResource(R.string.portal_stat_classes), value = page.classesCount.toString())
         }
         StatCard(
-            label = stringResource(R.string.portal_stat_in_classes, words.studentCap),
+            label =
+                if (words.pages.classes) {
+                    stringResource(R.string.portal_stat_in_classes, words.studentCap)
+                } else {
+                    words.studentCap
+                },
             value = page.studentsCount.toString(),
         )
         StatCard(
