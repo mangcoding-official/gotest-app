@@ -89,11 +89,20 @@ fun NavGraphBuilder.mitraPortalScreens(navController: NavController) {
                             MitraStudentProgressDestination(route.code, userId, route.family, closed = route.closed),
                         )
                     },
+                    onOpenSettings = {
+                        navController.navigate(MitraSettingsDestination(route.code, route.family, route.closed))
+                    },
                 ),
         )
     }
-    composable<MitraTeachersDestination> {
-        TeachersRoute(onBack = navController::navigateUp)
+    composable<MitraTeachersDestination> { entry ->
+        val route = entry.toRoute<MitraTeachersDestination>()
+        TeachersRoute(
+            onBack = navController::navigateUp,
+            onOpenSettings = {
+                navController.navigate(MitraSettingsDestination(route.code, route.family, route.closed))
+            },
+        )
     }
     mitraClassScreens(navController)
     composable<MitraProgressDestination> { entry ->

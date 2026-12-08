@@ -154,12 +154,15 @@ private fun AppBarTitle(
                 style = if (centered) MaterialTheme.typography.labelSmall else MaterialTheme.typography.bodySmall,
                 color = colors.textSecondary,
                 textAlign = if (centered) TextAlign.Center else TextAlign.Start,
-                maxLines = 1,
+                // Two lines: a subtitle often carries a sentence the page needs read whole (review T-19).
+                maxLines = SUBTITLE_MAX_LINES,
                 overflow = TextOverflow.Ellipsis,
             )
         }
     }
 }
+
+private const val SUBTITLE_MAX_LINES = 2
 
 private const val SLOT_NAVIGATION = "navigation"
 private const val SLOT_TITLE = "title"

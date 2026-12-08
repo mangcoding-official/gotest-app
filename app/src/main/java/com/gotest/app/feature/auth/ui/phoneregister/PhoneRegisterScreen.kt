@@ -72,8 +72,8 @@ fun PhoneRegisterScreen(
             ),
         onBack = onChangeNumber,
         modifier = modifier,
+        pinned = uiState.ribbon?.let { ribbon -> { MitraGateRibbonBar(ribbon = ribbon, onCancel = onCancelGate) } },
     ) {
-        uiState.ribbon?.let { MitraGateRibbonBar(ribbon = it, onCancel = onCancelGate) }
         val problem = uiState.infoProblem
         if (problem != null) {
             InfoProblemView(problem = problem, onRetry = { onEvent(PhoneRegisterUiEvent.RetryInfo) })
@@ -117,7 +117,10 @@ private fun PhoneRegisterFields(
         value = uiState.fullName,
         onValueChange = { onEvent(PhoneRegisterUiEvent.NameChanged(it)) },
         label = stringResource(R.string.phone_register_name_label),
-        placeholder = stringResource(R.string.phone_register_name_hint),
+        placeholder =
+            stringResource(
+                if (uiState.ribbon != null) R.string.register_owner_name_hint else R.string.phone_register_name_hint,
+            ),
         supportingText = nameError,
         isError = nameError != null,
         keyboardOptions =

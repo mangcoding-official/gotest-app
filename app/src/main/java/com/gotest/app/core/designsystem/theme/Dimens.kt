@@ -46,6 +46,8 @@ data class GotestSizes(
     val toggleHeight: Dp = 26.dp,
     val toggleKnob: Dp = 20.dp,
     val toggleKnobPadding: Dp = 3.dp,
+    /** The smallest area a tap may land on (WCAG 2.5.8); shorter controls are padded out to it. */
+    val minTouchTarget: Dp = 44.dp,
     val navBarItem: Dp = 52.dp,
     val navBarFab: Dp = 60.dp,
     /** Height of the floating bottom bar above the system navigation bar; tab content pads by it. */

@@ -37,6 +37,8 @@ fun AuthFormCard(
     onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(GotestTheme.spacing.lg),
+    /** Stays under the heading while the form scrolls, such as the Mitra gate's step ribbon (review R-5). */
+    pinned: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val spacing = GotestTheme.spacing
@@ -62,6 +64,7 @@ fun AuthFormCard(
                 if (onBack != null) GotestBackButton(onClick = onBack)
                 AuthHeading(title = title, subtitle = subtitle)
             }
+            pinned?.invoke()
             Column(
                 modifier =
                     Modifier

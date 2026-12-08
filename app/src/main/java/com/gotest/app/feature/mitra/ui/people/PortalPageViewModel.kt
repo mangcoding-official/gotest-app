@@ -158,6 +158,12 @@ abstract class PortalPageViewModel<P : Any, D : Any> : ViewModel() {
         }
     }
 
+    /**
+     * The errors a refused form shows, by field ([PortalPageState.FORM_ERROR] above the buttons); a page may move a
+     * sentence that is not about its field.
+     */
+    protected open fun formErrors(errors: Map<String, String>): Map<String, String> = errors
+
     /** What follows a write; the page again by default. */
     protected open fun afterWrite() = reload()
 
@@ -185,7 +191,7 @@ abstract class PortalPageViewModel<P : Any, D : Any> : ViewModel() {
                 .mapValues { it.value.first() }
         when {
             form && api?.status == UNPROCESSABLE -> {
-                val errors = named.ifEmpty { mapOf(PortalPageState.FORM_ERROR to api.message) }
+                val errors = formErrors(named.ifEmpty { mapOf(PortalPageState.FORM_ERROR to api.message) })
                 mutableState.update { it.copy(busy = false, errors = errors) }
             }
 

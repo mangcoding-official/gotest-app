@@ -7,6 +7,8 @@ import androidx.lifecycle.viewModelScope
 import com.gotest.app.core.network.ApiError
 import com.gotest.app.feature.mitra.domain.GateDetails
 import com.gotest.app.feature.mitra.domain.GateKind
+import com.gotest.app.feature.mitra.domain.GateProgress
+import com.gotest.app.feature.mitra.domain.GateProgressStore
 import com.gotest.app.feature.mitra.domain.GateRegistration
 import com.gotest.app.feature.mitra.domain.GateSteps
 import com.gotest.app.feature.mitra.domain.MitraGateRepository
@@ -60,10 +62,14 @@ sealed interface GateDetailsEvent {
     data object Retry : GateDetailsEvent
 }
 
-/** The Mitra is made: Tambah anak for a keluarga ([addsChildren], the server's `next`), else the portal. */
+/**
+ * The Mitra is made: Tambah anak for a keluarga ([addsChildren], the server's `next`), else the portal; [guest] keeps
+ * the step count of Tambah anak.
+ */
 data class GateCreatedEffect(
     val code: String,
     val addsChildren: Boolean,
+    val guest: Boolean = false,
 )
 
 /** Gerbang Mitra, langkah Data dan paket (web Mitra/Onboarding/Details), over `GET`/`POST /mitra/daftar`. */
@@ -73,6 +79,7 @@ class GateDetailsViewModel
     constructor(
         private val savedState: SavedStateHandle,
         private val repository: MitraGateRepository,
+        private val progress: GateProgressStore,
     ) : ViewModel() {
         private val _uiState =
             MutableStateFlow(
@@ -89,6 +96,9 @@ class GateDetailsViewModel
         val effects: Flow<GateCreatedEffect> = _effects.receiveAsFlow()
 
         init {
+            // Kept until the Mitra is made or Batal, so the step survives closing the app (Beranda offers it again).
+            val state = _uiState.value
+            progress.save(GateProgress(state.type, progress.saved()?.label.orEmpty(), state.guest))
             load()
         }
 
@@ -144,8 +154,10 @@ class GateDetailsViewModel
             viewModelScope.launch {
                 repository
                     .register(GateRegistration(state.type, state.name, details.registry, state.registry, state.planId))
-                    .onSuccess { _effects.send(GateCreatedEffect(it.organization.code, it.addsChildren)) }
-                    .onFailure { error -> _uiState.update { it.copy(problem = error.gateProblem(GENERAL)) } }
+                    .onSuccess {
+                        progress.clear()
+                        _effects.send(GateCreatedEffect(it.organization.code, it.addsChildren, state.guest))
+                    }.onFailure { error -> _uiState.update { it.copy(problem = error.gateProblem(GENERAL)) } }
                 _uiState.update { it.copy(isSubmitting = false) }
             }
         }

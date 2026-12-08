@@ -350,9 +350,10 @@ private fun Results(
     onOpenProgress: (Long) -> Unit,
 ) {
     val summary = page.summary
+    // "{Siswa} yang sudah mengerjakan" gets the whole width: in a third of a phone it broke inside a word (review R-4).
+    StatTile(stringResource(R.string.practice_stat_students, words.studentCap), "${summary.students}")
     Row(horizontalArrangement = Arrangement.spacedBy(GotestTheme.spacing.sm)) {
         val tile = Modifier.weight(1f)
-        StatTile(stringResource(R.string.practice_stat_students, words.studentCap), "${summary.students}", tile)
         StatTile(stringResource(R.string.practice_stat_attempts), "${summary.attempts}", tile)
         StatTile(stringResource(R.string.practice_stat_average), scoreText(summary.averageScore), tile)
     }

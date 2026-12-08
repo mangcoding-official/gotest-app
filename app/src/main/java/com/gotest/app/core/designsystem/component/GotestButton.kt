@@ -2,6 +2,8 @@ package com.gotest.app.core.designsystem.component
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,13 +16,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -64,11 +65,25 @@ fun GotestButton(
         } else {
             null
         }
+    val shape = MaterialTheme.shapes.small
+    val interaction = remember { MutableInteractionSource() }
+    // The tap covers at least 44dp; a Medium or Small button keeps its look inside that area.
     Surface(
-        onClick = onClick,
-        modifier = modifier.semantics { role = Role.Button },
-        enabled = enabled,
-        shape = MaterialTheme.shapes.small,
+        modifier =
+            modifier.touchTarget(
+                tap =
+                    Modifier.clickable(
+                        interactionSource = interaction,
+                        indication = null,
+                        enabled = enabled,
+                        role = Role.Button,
+                        onClick = onClick,
+                    ),
+                size = GotestTheme.sizes.minTouchTarget,
+                shape = shape,
+                interaction = interaction,
+            ),
+        shape = shape,
         color = containerColorFor(variant, enabled, containerColor),
         contentColor = contentColorFor(variant, enabled, contentColor),
         border = border,

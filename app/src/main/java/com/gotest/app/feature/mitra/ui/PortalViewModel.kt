@@ -18,6 +18,7 @@ import com.gotest.app.feature.ruang.domain.RuangRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -36,6 +37,11 @@ data class PortalBeranda(
     /** Other Mitra where the account is staff ("Pindah Mitra"), and where it is a student ("Ruang {nama}"). */
     val otherPortals: List<MitraMembership> = emptyList(),
     val studentSpaces: List<MitraMembership> = emptyList(),
+    /**
+     * False while `GET /akun` does not list this Mitra yet (one made a moment ago): its Isi paket and Ujian are
+     * unknown, so the menu waits instead of showing items that move once they are known (review R-3).
+     */
+    val memberKnown: Boolean = true,
 ) {
     val family: Boolean get() = member.type == MitraMembership.TYPE_FAMILY
 
@@ -82,6 +88,11 @@ data class PortalUiState(
     val startHidden: Boolean = false,
     val isRefreshing: Boolean = false,
     val menuOpen: Boolean = false,
+    /**
+     * What the open menu shows, taken when it opened so its items never move under a finger (review R-3); null while
+     * the Mitra's Isi paket is still loading.
+     */
+    val menu: PortalBeranda? = null,
 )
 
 /** Beranda of the Mitra portal for a pengelola or pengajar (T-058 A4-1). */
@@ -125,7 +136,10 @@ class PortalViewModel
             _uiState.update { it.copy(startHidden = hidden) }
         }
 
-        fun setMenuOpen(open: Boolean) = _uiState.update { it.copy(menuOpen = open) }
+        fun setMenuOpen(open: Boolean) =
+            _uiState.update {
+                it.copy(menuOpen = open, menu = if (open) it.beranda?.takeIf(PortalBeranda::memberKnown) else null)
+            }
 
         private fun load() {
             _uiState.update { it.copy(isLoading = true, unavailable = null) }
@@ -145,9 +159,8 @@ class PortalViewModel
                     val list = all.getOrNull()
                     if (loaded != null && list != null) {
                         val beranda = beranda(loaded, list)
-                        _uiState.update {
-                            it.copy(isLoading = false, isRefreshing = false, beranda = beranda, unavailable = null)
-                        }
+                        show(beranda)
+                        if (!beranda.memberKnown) awaitMember(loaded)
                     } else {
                         val error = page.exceptionOrNull() ?: all.exceptionOrNull()
                         val gone = (error as? ApiError)?.status == NOT_FOUND
@@ -163,14 +176,37 @@ class PortalViewModel
                 }
         }
 
+        private fun show(beranda: PortalBeranda) =
+            _uiState.update {
+                it.copy(
+                    isLoading = false,
+                    isRefreshing = false,
+                    beranda = beranda,
+                    unavailable = null,
+                    // A menu opened while the Mitra was unknown fills in once; one already filled stays as it is.
+                    menu = it.menu ?: beranda.takeIf { b -> it.menuOpen && b.memberKnown },
+                )
+            }
+
+        /** A Mitra made a moment ago reaches `GET /akun` a little later: asked again a few times before giving up. */
+        private suspend fun awaitMember(page: MitraPortalPage) {
+            repeat(MEMBER_ATTEMPTS) {
+                delay(MEMBER_RETRY_MS)
+                val list = memberships.memberships().getOrNull()
+                if (list != null && list.any { it.code == code }) {
+                    show(beranda(page, list))
+                    return
+                }
+            }
+        }
+
         private fun beranda(
             page: MitraPortalPage,
             all: List<MitraMembership>,
         ): PortalBeranda {
             // A Mitra joined a moment ago may not be in the list yet: the page's role, every switch open.
-            val member =
-                all.firstOrNull { it.code == code }
-                    ?: MitraMembership(code = code, name = page.organization.name, role = page.role)
+            val listed = all.firstOrNull { it.code == code }
+            val member = listed ?: MitraMembership(code = code, name = page.organization.name, role = page.role)
             val family = member.type == MitraMembership.TYPE_FAMILY
             val others = all.filter { it.code != code && !it.former }
             return PortalBeranda(
@@ -180,11 +216,14 @@ class PortalViewModel
                 checklist = StartChecklist.of(page, family, member.openPages),
                 otherPortals = others.filter { it.opensPortal },
                 studentSpaces = others.filter { it.role == MitraMembership.ROLE_STUDENT },
+                memberKnown = listed != null,
             )
         }
 
         companion object {
             const val ARG_CODE = "code"
             private const val NOT_FOUND = 404
+            private const val MEMBER_ATTEMPTS = 3
+            private const val MEMBER_RETRY_MS = 2_000L
         }
     }

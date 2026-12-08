@@ -97,10 +97,13 @@ internal fun HomeSchoolSpaceCard(
     onOpenRuang: () -> Unit,
     onOpenPortal: () -> Unit,
     modifier: Modifier = Modifier,
+    /** False for a Mitra without Try Out sekolah (`pages.sessions`, a keluarga): no word of Try Out (T-12). */
+    hasSessions: Boolean = true,
 ) {
     val next = space.nextSession
     val line =
         when {
+            next == null && !hasSessions -> stringResource(R.string.home_space_portal_line)
             next == null -> stringResource(R.string.home_space_no_session)
             next.isRunning -> stringResource(R.string.home_space_running, next.title)
             else -> stringResource(R.string.home_space_next, next.title, windowInstant(next.startsAt))

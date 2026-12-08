@@ -16,6 +16,7 @@ import com.gotest.app.feature.multiplayer.ui.MainBarengViewModel
 import com.gotest.app.navigation.HelpTopicDestination
 import com.gotest.app.navigation.HistoryDetailDestination
 import com.gotest.app.navigation.HomeDestination
+import com.gotest.app.navigation.MitraGateDetailsDestination
 import com.gotest.app.navigation.MitraPortalDestination
 import com.gotest.app.navigation.MultiplayerDestination
 import com.gotest.app.navigation.NotificationDestination
@@ -55,6 +56,9 @@ fun NavGraphBuilder.homeScreens(navController: NavController) {
                     onOpenPromo =
                         { promoId: String -> navController.navigate(PromoDestination(promoId)) }
                             .takeIf { AppFeatures.PAYMENTS },
+                    onContinueMitraGate = { gate ->
+                        navController.navigate(MitraGateDetailsDestination(gate.type, gate.guest))
+                    },
                 ),
         )
     }

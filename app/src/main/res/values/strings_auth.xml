@@ -37,6 +37,16 @@
     <string name="register_submit">Daftar</string>
     <string name="register_google">Daftar dengan Google</string>
     <string name="register_has_account">Sudah punya akun?</string>
+    <!-- Daftar and Masuk inside the Mitra gate (review R-5): the account is the parent's or the owner's, not a student's. -->
+    <string name="register_parent_title">Buat akun orang tua</string>
+    <string name="register_parent_subtitle">Akun ini untuk Anda. Akun anak dibuat setelah data keluarga diisi.</string>
+    <string name="register_owner_title">Buat akun pengelola</string>
+    <string name="register_owner_subtitle">Akun ini untuk Anda sebagai pengelola Mitra.</string>
+    <string name="register_owner_name_hint">Nama Anda</string>
+    <string name="login_parent_title">Masuk ke akun orang tua</string>
+    <string name="login_parent_subtitle">Masuk untuk melanjutkan pendaftaran Mitra Keluarga.</string>
+    <string name="login_owner_title">Masuk ke akun Anda</string>
+    <string name="login_owner_subtitle">Masuk untuk melanjutkan pendaftaran Mitra.</string>
     <string name="register_login_link">Masuk</string>
     <string name="register_terms_prefix">Dengan mendaftar, kamu menyetujui</string>
     <string name="register_terms_link">ketentuan penggunaan</string>

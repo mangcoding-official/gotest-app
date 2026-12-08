@@ -7,8 +7,13 @@ import com.gotest.app.core.model.PackageType
 import com.gotest.app.core.session.SessionNotices
 import com.gotest.app.feature.home.domain.DashboardPage
 import com.gotest.app.feature.home.domain.DashboardRepository
+import com.gotest.app.feature.mitra.domain.GateProgress
+import com.gotest.app.feature.mitra.domain.GateProgressStore
+import com.gotest.app.feature.ruang.domain.MitraMembership
+import com.gotest.app.feature.ruang.domain.RuangRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -34,6 +39,8 @@ class HomeViewModel
         userRepository: UserRepository,
         private val repository: DashboardRepository,
         notices: SessionNotices,
+        private val memberships: RuangRepository,
+        private val gateProgress: GateProgressStore,
     ) : ViewModel() {
         /** Why the sign-up's Mitra link was dropped, right after the email was verified (DEC-154); shown once. */
         val emailVerifiedReason: String? = notices.takeEmailVerified()
@@ -78,6 +85,8 @@ class HomeViewModel
                         HomeUiState.Ready(
                             profile = profile ?: HomeProfileSummary("", null, false),
                             page = load.page,
+                            noSessionSpaces = load.noSessionSpaces,
+                            pendingGate = load.pendingGate,
                             packageType = packages,
                             activityType = activity,
                             isRefreshing = pulling,
@@ -97,7 +106,14 @@ class HomeViewModel
                 HomeUiEvent.Retry -> retry()
                 HomeUiEvent.Refresh -> if (page.value is PageLoad.Loaded) fetch()
                 HomeUiEvent.PullRefresh -> pullRefresh()
+                HomeUiEvent.DismissMitraGate -> dismissGate()
             }
+        }
+
+        /** Batal on "Pendaftaran Mitra belum selesai": the kept gate step is forgotten. */
+        private fun dismissGate() {
+            gateProgress.clear()
+            page.update { if (it is PageLoad.Loaded) it.copy(pendingGate = null) else it }
         }
 
         private fun pullRefresh() {
@@ -116,10 +132,12 @@ class HomeViewModel
             request?.cancel()
             request =
                 viewModelScope.launch {
+                    val members = async { memberships.memberships().getOrNull() }
                     repository
                         .dashboard()
-                        .onSuccess { loaded -> page.value = PageLoad.Loaded(loaded) }
-                        .onFailure { page.update { if (it is PageLoad.Loaded) it else PageLoad.Failed } }
+                        .onSuccess { loaded ->
+                            page.value = PageLoad.Loaded(loaded, noSessionSpaces(members.await()), gateProgress.saved())
+                        }.onFailure { page.update { if (it is PageLoad.Loaded) it else PageLoad.Failed } }
                     refreshing.value = false
                 }
         }
@@ -131,6 +149,21 @@ class HomeViewModel
 
             data class Loaded(
                 val page: DashboardPage,
+                val noSessionSpaces: Set<String> = emptySet(),
+                val pendingGate: GateProgress? = null,
             ) : PageLoad
+        }
+
+        private companion object {
+            /**
+             * Mitra without Try Out sekolah (`pages.sessions` false in `GET /akun`, a keluarga): their card does not
+             * speak of Try Out (review T-12). Unknown when `/akun` fails: the card stays as before.
+             */
+            fun noSessionSpaces(list: List<MitraMembership>?): Set<String> =
+                list
+                    .orEmpty()
+                    .filter { it.pages?.sessions == false }
+                    .map { it.code }
+                    .toSet()
         }
     }

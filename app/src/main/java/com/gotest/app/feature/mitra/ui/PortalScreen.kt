@@ -187,7 +187,8 @@ fun PortalScreen(
     }
     if (beranda != null && uiState.menuOpen) {
         PortalMenuSheet(
-            beranda = beranda,
+            title = beranda.page.organization.name,
+            beranda = uiState.menu,
             words = words,
             actions =
                 PortalMenuActions(
@@ -220,7 +221,9 @@ private fun PortalContent(
                 .padding(horizontal = spacing.screenHorizontal, vertical = spacing.lg),
         verticalArrangement = Arrangement.spacedBy(spacing.lg),
     ) {
-        if (!page.planActive) PlanNotice(page = page, words = words)
+        if (!page.planActive) {
+            PlanNotice(page = page, words = words, onRequestPlan = { actions.onOpenPage(PATH_SETTINGS) })
+        }
         beranda.teacherSeatsFull?.let { message ->
             NoticeBox(text = message, tone = NoticeTone.Danger)
         }
@@ -275,6 +278,7 @@ internal fun newsPath(
 }
 
 private const val PATH_STUDENTS = "siswa"
+private const val PATH_SETTINGS = "pengaturan"
 
 private val previewMember =
     MitraMembership(code = "SMANUS", name = "SMA Nusantara", type = "sekolah", role = "pengelola", exams = true)

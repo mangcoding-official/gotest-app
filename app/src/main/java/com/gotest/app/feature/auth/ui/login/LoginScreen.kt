@@ -52,6 +52,7 @@ import com.gotest.app.feature.auth.ui.components.MitraGateActions
 import com.gotest.app.feature.auth.ui.components.MitraGateRibbon
 import com.gotest.app.feature.auth.ui.components.MitraGateRibbonBar
 import com.gotest.app.feature.auth.ui.components.MitraSignUpSection
+import com.gotest.app.feature.auth.ui.components.loginHeading
 import com.gotest.app.feature.auth.ui.components.rememberGoogleIdToken
 import com.gotest.app.feature.auth.ui.emailcode.EmailCodeSignInEffect
 import com.gotest.app.feature.auth.ui.emailcode.EmailCodeSignInForm
@@ -143,6 +144,7 @@ fun LoginScreen(
     mitraActions: MitraGateActions = MitraGateActions(),
 ) {
     val spacing = GotestTheme.spacing
+    val gateHeading = ribbon.loginHeading()
     Column(
         modifier =
             modifier
@@ -150,58 +152,68 @@ fun LoginScreen(
                 .background(GotestTheme.colors.bgSubtle)
                 .windowInsetsPadding(WindowInsets.safeDrawing)
                 .imePadding()
-                .verticalScroll(rememberScrollState())
                 .padding(horizontal = spacing.screenHorizontal),
-        verticalArrangement = Arrangement.spacedBy(spacing.xl),
-        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        AuthLogo(modifier = Modifier.align(Alignment.Start))
-        Image(
-            painter = painterResource(R.drawable.illus_login),
-            contentDescription = null,
-            modifier = Modifier.fillMaxWidth(LOGIN_ILLUSTRATION_WIDTH_FRACTION),
-        )
-        GotestCard(modifier = Modifier.fillMaxWidth(), verticalSpacing = spacing.xl) {
-            ribbon?.let { MitraGateRibbonBar(ribbon = it, onCancel = mitraActions.onCancel) }
-            AuthHeading(
-                title = stringResource(R.string.login_title),
-                subtitle = stringResource(R.string.login_subtitle),
+        // The gate's step ribbon stays on screen while the form scrolls (review R-5).
+        ribbon?.let {
+            MitraGateRibbonBar(
+                ribbon = it,
+                onCancel = mitraActions.onCancel,
+                modifier = Modifier.padding(vertical = spacing.sm),
             )
-            // Nomor HP first while WhatsApp codes are available, as on the web.
-            var phoneTab by rememberSaveable { mutableStateOf(true) }
-            val showPhone = phoneState.isAvailable && phoneTab
-            if (phoneState.isAvailable) AuthMethodTabs(phoneSelected = phoneTab, onSelectPhone = { phoneTab = it })
-            // T-023: with "Kode lewat email" on, the Email tab may sign in with a code instead of the password.
-            val codeMode = !showPhone && emailCodeState.isAvailable && emailCodeState.isCodeMode
-            when {
-                showPhone -> {
-                    PhoneCodeForm(
-                        uiState = phoneState,
-                        onEvent = onPhoneEvent,
-                        submitText = stringResource(R.string.phone_submit_login),
-                    )
-                }
+        }
+        Column(
+            modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(spacing.xl),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            AuthLogo(modifier = Modifier.align(Alignment.Start))
+            Image(
+                painter = painterResource(R.drawable.illus_login),
+                contentDescription = null,
+                modifier = Modifier.fillMaxWidth(LOGIN_ILLUSTRATION_WIDTH_FRACTION),
+            )
+            GotestCard(modifier = Modifier.fillMaxWidth(), verticalSpacing = spacing.xl) {
+                AuthHeading(
+                    title = stringResource(gateHeading?.first ?: R.string.login_title),
+                    subtitle = stringResource(gateHeading?.second ?: R.string.login_subtitle),
+                )
+                // Nomor HP first while WhatsApp codes are available, as on the web.
+                var phoneTab by rememberSaveable { mutableStateOf(true) }
+                val showPhone = phoneState.isAvailable && phoneTab
+                if (phoneState.isAvailable) AuthMethodTabs(phoneSelected = phoneTab, onSelectPhone = { phoneTab = it })
+                // T-023: with "Kode lewat email" on, the Email tab may sign in with a code instead of the password.
+                val codeMode = !showPhone && emailCodeState.isAvailable && emailCodeState.isCodeMode
+                when {
+                    showPhone -> {
+                        PhoneCodeForm(
+                            uiState = phoneState,
+                            onEvent = onPhoneEvent,
+                            submitText = stringResource(R.string.phone_submit_login),
+                        )
+                    }
 
-                codeMode -> {
-                    EmailCodeSignInForm(uiState = emailCodeState, onEvent = onEmailCodeEvent)
-                }
+                    codeMode -> {
+                        EmailCodeSignInForm(uiState = emailCodeState, onEvent = onEmailCodeEvent)
+                    }
 
-                else -> {
-                    LoginForm(uiState = uiState, onEvent = onEvent, onForgotPassword = onForgotPassword)
+                    else -> {
+                        LoginForm(uiState = uiState, onEvent = onEvent, onForgotPassword = onForgotPassword)
+                    }
                 }
+                LoginActions(
+                    passwordForm = !showPhone && !codeMode,
+                    codeAvailable = emailCodeState.isAvailable,
+                    codeMode = codeMode,
+                    uiState = uiState,
+                    onEvent = onEvent,
+                    onUseCode = { onEmailCodeEvent(EmailCodeSignInUiEvent.UseCode(true)) },
+                    onRegister = onRegister,
+                    onChildSignIn = onChildSignIn,
+                    mitraActions = mitraActions.takeIf { ribbon == null },
+                )
+                AuthCopyright()
             }
-            LoginActions(
-                passwordForm = !showPhone && !codeMode,
-                codeAvailable = emailCodeState.isAvailable,
-                codeMode = codeMode,
-                uiState = uiState,
-                onEvent = onEvent,
-                onUseCode = { onEmailCodeEvent(EmailCodeSignInUiEvent.UseCode(true)) },
-                onRegister = onRegister,
-                onChildSignIn = onChildSignIn,
-                mitraActions = mitraActions.takeIf { ribbon == null },
-            )
-            AuthCopyright()
         }
     }
 }

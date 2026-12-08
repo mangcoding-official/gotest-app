@@ -46,6 +46,8 @@
     <string name="students_upload">Unggah Daftar</string>
     <string name="students_invite">Undang %1$s</string>
     <string name="students_add_child">Tambah anak</string>
+    <!-- No plan runs (review T-14, T-15): why the add buttons are off, next to them. -->
+    <string name="students_closed">%1$s baru belum bisa ditambahkan karena Mitra ini belum punya paket yang berjalan.</string>
     <string name="students_full">Kursi sudah penuh. Keluarkan %1$s atau batalkan undangan untuk mengundang yang lain.</string>
     <string name="students_premium_used">%1$d dari %2$d kursi Premium dipakai</string>
     <string name="students_filter_all">Semua</string>
@@ -189,6 +191,7 @@
     <string name="teachers_none_in_plan">Paket ini tidak menyertakan %1$s tambahan</string>
     <string name="teachers_add">Tambah %1$s</string>
     <string name="teachers_full_none">Paket ini tidak menyertakan %1$s tambahan. Pilih paket yang menyertakannya di Pengaturan.</string>
+    <string name="teachers_closed">%1$s baru belum bisa ditambahkan karena Mitra ini belum punya paket yang berjalan.</string>
     <string name="teachers_full">Batas %1$s sudah penuh. Keluarkan %1$s atau batalkan undangan untuk menambah yang lain.</string>
     <string name="teachers_empty">Belum ada %1$s.</string>
     <string name="teachers_no_class">Belum ada kelas</string>

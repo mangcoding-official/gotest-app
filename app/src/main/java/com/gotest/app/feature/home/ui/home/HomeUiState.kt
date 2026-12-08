@@ -6,6 +6,7 @@ import com.gotest.app.R
 import com.gotest.app.core.model.PackageType
 import com.gotest.app.feature.home.domain.DashboardAttempt
 import com.gotest.app.feature.home.domain.DashboardPage
+import com.gotest.app.feature.mitra.domain.GateProgress
 import com.gotest.app.feature.practice.domain.PracticePackage
 import com.gotest.app.feature.tryout.domain.TryoutPackage
 
@@ -117,6 +118,10 @@ sealed interface HomeUiState {
         val activityType: PackageType = PackageType.Practice,
         /** A reload the user started by pulling Beranda down. */
         val isRefreshing: Boolean = false,
+        /** Codes of the Mitra without Try Out sekolah (a keluarga): their card does not mention Try Out (T-12). */
+        val noSessionSpaces: Set<String> = emptySet(),
+        /** A Mitra gate left half-way on this phone, offered again after signing in. */
+        val pendingGate: GateProgress? = null,
     ) : HomeUiState {
         /** The first four of the chosen mode, as the web shows. */
         val packages: List<HomePackage>
@@ -155,4 +160,7 @@ sealed interface HomeUiEvent {
 
     /** Pulled down: reload with the pull indicator, keeping the page shown. */
     data object PullRefresh : HomeUiEvent
+
+    /** Batal on "Pendaftaran Mitra belum selesai". */
+    data object DismissMitraGate : HomeUiEvent
 }

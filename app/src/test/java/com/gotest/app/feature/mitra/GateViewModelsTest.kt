@@ -5,6 +5,7 @@ import com.gotest.app.core.network.ApiError
 import com.gotest.app.core.session.KeyValueStore
 import com.gotest.app.core.session.SessionStore
 import com.gotest.app.core.session.TokenCipher
+import com.gotest.app.feature.mitra.data.GateProgressPrefs
 import com.gotest.app.feature.mitra.domain.ChildLogin
 import com.gotest.app.feature.mitra.domain.ChildLoginReply
 import com.gotest.app.feature.mitra.domain.GateCreated
@@ -13,11 +14,14 @@ import com.gotest.app.feature.mitra.domain.GateKind
 import com.gotest.app.feature.mitra.domain.GateOptions
 import com.gotest.app.feature.mitra.domain.GateOrganization
 import com.gotest.app.feature.mitra.domain.GatePlan
+import com.gotest.app.feature.mitra.domain.GateProgress
 import com.gotest.app.feature.mitra.domain.GateRefusal
 import com.gotest.app.feature.mitra.domain.GateRegistration
 import com.gotest.app.feature.mitra.domain.GateRegistry
 import com.gotest.app.feature.mitra.domain.GateSteps
 import com.gotest.app.feature.mitra.domain.MitraGateRepository
+import com.gotest.app.feature.mitra.domain.StudentSeats
+import com.gotest.app.feature.mitra.domain.StudentsPage
 import com.gotest.app.feature.mitra.domain.TeamContactForm
 import com.gotest.app.feature.mitra.ui.gate.ContactField
 import com.gotest.app.feature.mitra.ui.gate.GateChildrenViewModel
@@ -27,6 +31,7 @@ import com.gotest.app.feature.mitra.ui.gate.GateDetailsEvent
 import com.gotest.app.feature.mitra.ui.gate.GateDetailsViewModel
 import com.gotest.app.feature.mitra.ui.gate.GateTypesEffect
 import com.gotest.app.feature.mitra.ui.gate.GateTypesViewModel
+import com.gotest.app.feature.ruang.domain.MitraRef
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -62,12 +67,15 @@ class GateViewModelsTest {
         signedIn: Boolean = false,
     ) = GateTypesViewModel(SavedStateHandle(), repo, session(signedIn))
 
+    private val progress = GateProgressPrefs(MemoryStore())
+
     private fun details(
         repo: GateDouble,
         type: String = GateKind.FAMILY,
     ) = GateDetailsViewModel(
         SavedStateHandle(mapOf(GateDetailsViewModel.ARG_TYPE to type, GateDetailsViewModel.ARG_GUEST to true)),
         repo,
+        progress,
     )
 
     @Test
@@ -135,7 +143,10 @@ class GateViewModelsTest {
             dispatcher.scheduler.advanceUntilIdle()
 
             assertEquals(GateRegistration(GateKind.FAMILY, "Keluarga Putri", null, "", 8), repo.registered)
-            assertEquals(GateCreatedEffect("keluarga-putri-ab12", addsChildren = true), vm.effects.first())
+            assertEquals(
+                GateCreatedEffect("keluarga-putri-ab12", addsChildren = true, guest = true),
+                vm.effects.first(),
+            )
         }
 
     @Test
@@ -152,7 +163,7 @@ class GateViewModelsTest {
             vm.onEvent(GateDetailsEvent.Submit)
             dispatcher.scheduler.advanceUntilIdle()
 
-            assertEquals(GateCreatedEffect("les-ani", addsChildren = false), vm.effects.first())
+            assertEquals(GateCreatedEffect("les-ani", addsChildren = false, guest = true), vm.effects.first())
             assertEquals(GateSteps(account = 2, details = 3, children = null), vm.uiState.value.steps)
         }
 
@@ -216,7 +227,8 @@ class GateViewModelsTest {
             val login = ChildLogin("Budi", "KLG123", "4821", "gotest.id/anak")
             children.add = Result.success(ChildLoginReply(childLogin = login))
             val handle = SavedStateHandle(mapOf(GateChildrenViewModel.ARG_CODE to "KELPRA"))
-            val vm = GateChildrenViewModel(handle, children)
+            val students = StudentsDouble(Result.failure(IOException()))
+            val vm = GateChildrenViewModel(handle, children, students)
             assertFalse(vm.uiState.value.canSubmit)
 
             vm.onName("Budi")
@@ -231,6 +243,83 @@ class GateViewModelsTest {
             vm.closeLogin()
             assertNull(vm.uiState.value.login)
         }
+
+    @Test
+    fun tambahAnakIsStepFourOfFourAndShowsTheSeatsAndTheFamilyCodeOfTheAnakPage() =
+        runTest(dispatcher) {
+            val children = ChildrenDouble()
+            children.add = Result.success(ChildLoginReply(childLogin = ChildLogin("Budi", "AGXAZ5", "4821", "")))
+            val page =
+                StudentsPage(
+                    organization = MitraRef("Keluarga Rina", "KELPRA"),
+                    seats = StudentSeats(used = 0, limit = 2),
+                    familyCode = "AGXAZ5",
+                )
+            val students = StudentsDouble(Result.success(page))
+            val handle =
+                SavedStateHandle(
+                    mapOf(GateChildrenViewModel.ARG_CODE to "KELPRA", GateChildrenViewModel.ARG_GUEST to true),
+                )
+            val vm = GateChildrenViewModel(handle, children, students)
+            dispatcher.scheduler.advanceUntilIdle()
+
+            assertEquals(4, vm.uiState.value.steps.children)
+            assertEquals(4, vm.uiState.value.steps.total)
+            assertEquals(0 to 2, vm.uiState.value.seatsUsed)
+            assertEquals("AGXAZ5", vm.uiState.value.familyCode)
+
+            students.page = Result.success(page.copy(seats = StudentSeats(used = 1, limit = 2)))
+            vm.onName("Budi")
+            vm.onLevel("sd")
+            vm.submit()
+            dispatcher.scheduler.advanceUntilIdle()
+            // The seats are read again after a child is added.
+            assertEquals(1 to 2, vm.uiState.value.seatsUsed)
+            assertEquals(2, students.loads)
+        }
+
+    @Test
+    fun tambahAnakWithoutTheAnakPageShowsNoSeats() =
+        runTest(dispatcher) {
+            val handle = SavedStateHandle(mapOf(GateChildrenViewModel.ARG_CODE to "KELPRA"))
+            val vm = GateChildrenViewModel(handle, ChildrenDouble(), StudentsDouble(Result.failure(IOException())))
+            dispatcher.scheduler.advanceUntilIdle()
+
+            assertNull(vm.uiState.value.seatsUsed)
+            assertNull(vm.uiState.value.familyCode)
+            assertEquals(3, vm.uiState.value.steps.total)
+        }
+
+    @Test
+    fun theGateStepIsKeptUntilTheMitraIsMade() =
+        runTest(dispatcher) {
+            progress.save(GateProgress(GateKind.FAMILY, "Keluarga", guest = true))
+            val repo = GateDouble(details = Result.success(FAMILY.copy(plans = PLANS.take(1))))
+            val vm = details(repo)
+            dispatcher.scheduler.advanceUntilIdle()
+            // Opening Data dan paket keeps the kind (and the ribbon's label) on this phone.
+            assertEquals(GateProgress(GateKind.FAMILY, "Keluarga", guest = true), progress.saved())
+
+            repo.register = Result.failure(IOException())
+            vm.onEvent(GateDetailsEvent.Submit)
+            dispatcher.scheduler.advanceUntilIdle()
+            assertEquals(GateKind.FAMILY, progress.saved()?.type)
+
+            repo.register = Result.success(CREATED)
+            vm.onEvent(GateDetailsEvent.Submit)
+            dispatcher.scheduler.advanceUntilIdle()
+            assertNull(progress.saved())
+        }
+
+    @Test
+    fun theKeptGateStepReadsBackAndClears() {
+        val store = GateProgressPrefs(MemoryStore())
+        assertNull(store.saved())
+        store.save(GateProgress("guru", "Guru | Les", guest = false))
+        assertEquals(GateProgress("guru", "Guru | Les", guest = false), store.saved())
+        store.clear()
+        assertNull(store.saved())
+    }
 
     @Test
     fun hubungiTimSendsTheFormAndShowsTheServersThanks() =

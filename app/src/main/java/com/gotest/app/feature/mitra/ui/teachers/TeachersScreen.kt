@@ -27,6 +27,8 @@ import com.gotest.app.feature.mitra.domain.PortalTeachers
 import com.gotest.app.feature.mitra.domain.TeacherAccountForm
 import com.gotest.app.feature.mitra.domain.TeachersPage
 import com.gotest.app.feature.mitra.ui.PortalWords
+import com.gotest.app.feature.mitra.ui.content.ClosedSentences
+import com.gotest.app.feature.mitra.ui.content.CreateClosedNotice
 import com.gotest.app.feature.mitra.ui.people.Body
 import com.gotest.app.feature.mitra.ui.people.CardAction
 import com.gotest.app.feature.mitra.ui.people.CardChip
@@ -56,11 +58,14 @@ data class TeachersActions(
     val onRemove: (memberId: Long) -> Unit = {},
     val onRevoke: (invitationId: Long) -> Unit = {},
     val onRenew: (invitationId: Long) -> Unit = {},
+    /** Ajukan paket: the app's Pengaturan. */
+    val onOpenSettings: () -> Unit = {},
 )
 
 @Composable
 fun TeachersRoute(
     onBack: () -> Unit,
+    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: TeachersViewModel = hiltViewModel(),
 ) {
@@ -79,6 +84,7 @@ fun TeachersRoute(
                 onRemove = viewModel::remove,
                 onRevoke = viewModel::revoke,
                 onRenew = viewModel::renew,
+                onOpenSettings = onOpenSettings,
             ),
         snackbar = snackbar,
         modifier = modifier,
@@ -106,9 +112,17 @@ fun TeachersScreen(
             text = stringResource(R.string.teachers_add, words.teacherCap),
             onClick = { actions.onOpen(TeachersDialog.Add) },
             size = GotestButtonSize.Small,
-            enabled = !loaded.full,
+            enabled = !loaded.full && loaded.planActive,
         )
-        if (loaded.full) {
+        if (!loaded.planActive) {
+            val closed = stringResource(R.string.teachers_closed, words.teacherCap)
+            CreateClosedNotice(
+                planEnded = false,
+                manager = true,
+                sentences = ClosedSentences(ended = closed, none = closed),
+                onOpenSettings = actions.onOpenSettings,
+            )
+        } else if (loaded.full) {
             val text =
                 if (loaded.teachers.limit == 0) R.string.teachers_full_none else R.string.teachers_full
             PortalNote(stringResource(text, words.teacher))

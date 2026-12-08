@@ -20,6 +20,7 @@ import com.gotest.app.core.designsystem.component.GotestCard
 import com.gotest.app.core.designsystem.component.GotestTextField
 import com.gotest.app.core.designsystem.theme.GotestTheme
 import com.gotest.app.feature.auth.ui.components.AuthFormCard
+import com.gotest.app.feature.mitra.domain.StudentSeats
 import com.gotest.app.feature.mitra.ui.people.LevelPills
 import com.gotest.app.feature.mitra.ui.people.levelLabel
 import com.gotest.app.feature.mitra.ui.students.ChildLoginDialog
@@ -64,14 +65,20 @@ fun GateChildrenScreen(
     modifier: Modifier = Modifier,
 ) {
     val any = uiState.added.isNotEmpty()
+    val steps = uiState.steps
     AuthFormCard(
         title = stringResource(R.string.gate_children_title),
-        subtitle = stringResource(R.string.gate_children_subtitle),
+        subtitle = stringResource(R.string.gate_step, steps.children ?: steps.total, steps.total),
         onBack = actions.onDone,
         modifier = modifier,
     ) {
         uiState.login?.let { ChildLoginDialog(login = it, onDismiss = actions.onCloseLogin) }
-        if (any) AddedChildren(uiState.added)
+        GateText(stringResource(R.string.gate_children_subtitle))
+        uiState.seatsUsed?.let { (used, limit) -> GateText(stringResource(R.string.gate_children_seats, used, limit)) }
+        if (any) {
+            AddedChildren(uiState.added)
+            uiState.familyCode?.let { FamilyCodeSummary(it) }
+        }
         GotestCard(modifier = Modifier.fillMaxWidth()) {
             Text(
                 text = stringResource(if (any) R.string.gate_children_more else R.string.gate_children_first),
@@ -115,6 +122,23 @@ private fun AddedChildren(added: List<AddedChild>) {
     }
 }
 
+/** The family code under the children added: where they sign in with their own PIN. */
+@Composable
+private fun FamilyCodeSummary(code: String) {
+    GotestCard(
+        modifier = Modifier.fillMaxWidth(),
+        containerColor = GotestTheme.colors.bgSubtle,
+        verticalSpacing = GotestTheme.spacing.xs,
+    ) {
+        Text(
+            text = stringResource(R.string.gate_children_code, code),
+            style = MaterialTheme.typography.titleSmall,
+            color = GotestTheme.colors.textPrimary,
+        )
+        GateText(stringResource(R.string.gate_children_code_hint))
+    }
+}
+
 @Composable
 private fun ChildFields(
     uiState: GateChildrenUiState,
@@ -154,7 +178,14 @@ private const val CHILD_NAME_MAX = 60
 private fun GateChildrenScreenPreview() {
     GotestTheme {
         GateChildrenScreen(
-            uiState = GateChildrenUiState(code = "KELPRA", added = listOf(AddedChild("Budi", "sd"))),
+            uiState =
+                GateChildrenUiState(
+                    code = "KELPRA",
+                    added = listOf(AddedChild("Budi", "sd")),
+                    guest = true,
+                    seats = StudentSeats(used = 1, limit = 2),
+                    familyCode = "AGXAZ5",
+                ),
             actions = GateChildrenActions({}, {}, {}, {}, {}),
         )
     }

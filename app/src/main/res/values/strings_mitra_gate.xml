@@ -62,6 +62,9 @@
     <string name="gate_children_later">Anda bisa menambah atau mengubah anak kapan saja di halaman Anak.</string>
     <string name="gate_children_done">Selesai</string>
     <string name="gate_children_skip">Lewati dulu</string>
+    <string name="gate_children_seats">%1$d dari %2$d kursi anak terpakai</string>
+    <string name="gate_children_code">Kode keluarga: %1$s</string>
+    <string name="gate_children_code_hint">Anak masuk di aplikasi Gotest lewat Masuk dengan kode keluarga, lalu memasukkan PIN masing-masing.</string>
 
     <!-- Hubungi tim Gotest (Contact) -->
     <string name="gate_contact_title">Hubungi tim Gotest</string>

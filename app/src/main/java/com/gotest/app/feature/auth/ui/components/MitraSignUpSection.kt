@@ -45,6 +45,9 @@ data class MitraGateRibbon(
 ) {
     val steps: GateSteps get() = GateSteps.of(type, guest = true)
 
+    /** "Daftar sebagai orang tua": Daftar and Masuk speak to a parent. */
+    val family: Boolean get() = type == GateKind.FAMILY
+
     companion object {
         /** The ribbon of a destination's `gateType` and `gateLabel`, or null outside the gate. */
         fun of(
@@ -55,6 +58,26 @@ data class MitraGateRibbon(
         val Parent = MitraGateRibbon(GateKind.FAMILY)
     }
 }
+
+/**
+ * Title and subtitle of Daftar: the email code step's, a parent's or an owner's account inside the gate (review R-5),
+ * or the student's outside it.
+ */
+internal fun MitraGateRibbon?.registerHeading(codeStep: Boolean): Pair<Int, Int> =
+    when {
+        codeStep -> R.string.register_code_title to R.string.register_code_subtitle
+        this == null -> R.string.register_title to R.string.register_subtitle
+        family -> R.string.register_parent_title to R.string.register_parent_subtitle
+        else -> R.string.register_owner_title to R.string.register_owner_subtitle
+    }
+
+/** Title and subtitle of Masuk inside the gate (review R-5); null outside it. */
+internal fun MitraGateRibbon?.loginHeading(): Pair<Int, Int>? =
+    when {
+        this == null -> null
+        family -> R.string.login_parent_title to R.string.login_parent_subtitle
+        else -> R.string.login_owner_title to R.string.login_owner_subtitle
+    }
 
 /** "Mendaftarkan Mitra?" under the Masuk and Daftar forms; left out inside the gate, as on the web. */
 @Composable

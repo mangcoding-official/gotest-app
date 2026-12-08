@@ -3,6 +3,7 @@ package com.gotest.app.feature.mitra.domain
 import com.gotest.app.feature.ruang.domain.MitraRef
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 /*
  * Pengajar and Kelas of the portal (API H3, T-058 A4-2a): the web's Mitra/Teachers (TeacherPortal::page) and
@@ -17,6 +18,11 @@ data class TeachersPage(
     @SerialName("teachers") val teachers: PortalTeachers = PortalTeachers(),
     @SerialName("members") val members: List<PortalTeacher> = emptyList(),
     @SerialName("invitations") val invitations: List<PortalInvitation> = emptyList(),
+    /**
+     * `planActive` of the portal's Beranda (the Pengajar page does not send it); true when it could not be read, so
+     * the server's refusal still speaks (review T-15).
+     */
+    @Transient val planActive: Boolean = true,
 ) {
     val full: Boolean
         get() = teachers.limit?.let { teachers.used + teachers.pending >= it } == true

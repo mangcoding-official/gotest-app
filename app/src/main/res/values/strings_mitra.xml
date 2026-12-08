@@ -38,7 +38,6 @@
     <!-- Mitra/Dashboard: notices -->
     <string name="portal_plan_none">Pilih paket untuk mulai menambah %1$s.</string>
     <string name="portal_plan_ended">Paket %1$s sudah berakhir.</string>
-    <string name="portal_plan_teacher_hint">Hubungi pengelola Mitra.</string>
     <string name="portal_no_class_title">Anda belum punya kelas</string>
     <string name="portal_no_class_text">Minta pengelola menambahkan Anda ke kelas.</string>
     <string name="portal_no_class_text_for">Minta pengelola menambahkan Anda ke kelas supaya bisa %1$s.</string>
@@ -86,12 +85,12 @@
     <string name="portal_guide_practice">Menyusun latihan</string>
 
     <!-- Mitra/Dashboard: numbers -->
-    <string name="portal_stat_seats_of"> dari %1$d kursi</string>
+    <string name="portal_stat_seats_of">" dari %1$d kursi"</string>
     <string name="portal_stat_remaining">Sisa kursi</string>
     <string name="portal_stat_unlimited">Tak terbatas</string>
     <string name="portal_stat_none">-</string>
     <string name="portal_stat_active">%1$s aktif 7 hari</string>
-    <string name="portal_stat_limit"> / %1$d</string>
+    <string name="portal_stat_limit">" dari %1$d"</string>
     <string name="portal_stat_teacher_pending">%1$d undangan belum diterima</string>
     <string name="portal_stat_plan">Paket</string>
     <string name="portal_stat_no_end">Tanpa batas waktu</string>

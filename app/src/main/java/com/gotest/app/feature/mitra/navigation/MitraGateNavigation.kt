@@ -50,7 +50,7 @@ fun NavGraphBuilder.mitraGateScreens(navController: NavController) {
                 GateDetailsNavigation(
                     onCreated = { created ->
                         if (created.addsChildren) {
-                            navController.navigate(MitraGateChildrenDestination(created.code)) {
+                            navController.navigate(MitraGateChildrenDestination(created.code, created.guest)) {
                                 popUpTo<MitraGateDetailsDestination> { inclusive = true }
                             }
                         } else {

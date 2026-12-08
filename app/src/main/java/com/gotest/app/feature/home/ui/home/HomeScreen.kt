@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -39,6 +40,7 @@ import com.gotest.app.core.designsystem.theme.GotestTheme
 import com.gotest.app.core.model.PackageType
 import com.gotest.app.feature.home.domain.ContinueAttempt
 import com.gotest.app.feature.home.domain.DashboardAttempt
+import com.gotest.app.feature.mitra.domain.GateProgress
 import com.gotest.app.feature.practice.ui.catalog.PracticeStartElsewhere
 import com.gotest.app.feature.tryout.ui.catalog.TryoutStartElsewhere
 
@@ -128,6 +130,8 @@ data class HomeActions(
     val onCreateGame: () -> Unit,
     /** Null while payments are hidden (AppFeatures): no promo banner. */
     val onOpenPromo: ((promoId: String) -> Unit)?,
+    /** "Lanjutkan pendaftaran": the Mitra gate's Data dan paket step left half-way on this phone. */
+    val onContinueMitraGate: (GateProgress) -> Unit = {},
 )
 
 @Composable
@@ -217,6 +221,7 @@ private fun HomeDashboard(
         page.banner?.let { banner ->
             item(key = "banner") { HomeBanner(banner = banner, onOpen = actions.onOpenLink) }
         }
+        uiState.pendingGate?.let { gate -> homeGateItem(gate, actions, onEvent) }
         items(page.mitraTasks, key = { "tasks-${it.organizationCode}" }) { card ->
             HomeMitraTaskCard(card = card, onOpen = { actions.onOpenRuang(card.organizationCode) })
         }
@@ -225,6 +230,7 @@ private fun HomeDashboard(
                 space = space,
                 onOpenRuang = { actions.onOpenRuang(space.code) },
                 onOpenPortal = { actions.onOpenPortal(space.code) },
+                hasSessions = space.code !in uiState.noSessionSpaces,
             )
         }
         item(key = "stats") { HomeStatsRow(stats = page.stats) }
@@ -259,6 +265,19 @@ private fun HomeDashboard(
             )
         }
     }
+}
+
+/** "Pendaftaran Mitra belum selesai", over the Mitra cards. */
+private fun LazyListScope.homeGateItem(
+    gate: GateProgress,
+    actions: HomeActions,
+    onEvent: (HomeUiEvent) -> Unit,
+) = item(key = "gate") {
+    HomeGateCard(
+        gate = gate,
+        onContinue = { actions.onContinueMitraGate(gate) },
+        onCancel = { onEvent(HomeUiEvent.DismissMitraGate) },
+    )
 }
 
 /** Web ContinueCard: the attempt in progress, or the way to the first (or next) Latihan. */

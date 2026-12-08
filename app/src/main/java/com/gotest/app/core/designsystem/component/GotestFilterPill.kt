@@ -1,6 +1,7 @@
 package com.gotest.app.core.designsystem.component
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -9,6 +10,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
@@ -24,9 +26,24 @@ fun GotestFilterPill(
 ) {
     val colors = GotestTheme.colors
     val spacing = GotestTheme.spacing
+    val shape = GotestTheme.shapes.full
+    val interaction = remember { MutableInteractionSource() }
     Surface(
-        modifier = modifier.selectable(selected = selected, role = Role.Tab, onClick = onClick),
-        shape = GotestTheme.shapes.full,
+        modifier =
+            modifier.touchTarget(
+                tap =
+                    Modifier.selectable(
+                        selected = selected,
+                        interactionSource = interaction,
+                        indication = null,
+                        role = Role.Tab,
+                        onClick = onClick,
+                    ),
+                size = GotestTheme.sizes.minTouchTarget,
+                shape = shape,
+                interaction = interaction,
+            ),
+        shape = shape,
         color = if (selected) colors.bgBrandDark else colors.bgApp,
         contentColor = if (selected) colors.textOnBrand else colors.textPrimary,
         border = if (selected) null else BorderStroke(GotestTheme.sizes.strokeThin, colors.borderSubtle),

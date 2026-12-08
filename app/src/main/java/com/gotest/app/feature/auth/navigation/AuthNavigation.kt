@@ -1,5 +1,8 @@
 package com.gotest.app.feature.auth.navigation
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
@@ -16,8 +19,10 @@ import com.gotest.app.feature.auth.ui.phoneregister.PhoneRegisterRoute
 import com.gotest.app.feature.auth.ui.register.RegisterRoute
 import com.gotest.app.feature.auth.ui.resetpassword.ResetPasswordRoute
 import com.gotest.app.feature.mitra.domain.GateKind
+import com.gotest.app.feature.mitra.domain.GateProgress
 import com.gotest.app.feature.mitra.navigation.continueMitraGate
 import com.gotest.app.feature.mitra.navigation.leaveMitraGate
+import com.gotest.app.feature.mitra.ui.gate.GateProgressViewModel
 import com.gotest.app.navigation.ChildLoginDestination
 import com.gotest.app.navigation.DeleteAccountDestination
 import com.gotest.app.navigation.EmailVerificationDestination
@@ -81,6 +86,7 @@ private fun NavGraphBuilder.accountScreens(navController: NavController) {
     composable<LoginDestination> { entry ->
         val route = entry.toRoute<LoginDestination>()
         val gate = route.gateType
+        val progress = rememberGateStep(gate, route.gateLabel)
         LoginRoute(
             onSignInSuccess = { navController.afterSignIn(gate) },
             onForgotPassword = { navController.navigate(ForgotPasswordDestination) },
@@ -99,12 +105,13 @@ private fun NavGraphBuilder.accountScreens(navController: NavController) {
                 )
             },
             ribbon = MitraGateRibbon.of(gate, route.gateLabel),
-            mitraActions = navController.mitraGateActions(),
+            mitraActions = navController.mitraGateActions(progress::clear),
         )
     }
     composable<RegisterDestination> { entry ->
         val route = entry.toRoute<RegisterDestination>()
         val gate = route.gateType
+        val progress = rememberGateStep(gate, route.gateLabel)
         RegisterRoute(
             onRegisterSuccess = { navController.afterSignIn(gate) },
             onSignIn = {
@@ -122,16 +129,21 @@ private fun NavGraphBuilder.accountScreens(navController: NavController) {
                 )
             },
             onAwaitConsent = navController::navigateToConsentClearingAuth,
-            mitraActions = navController.mitraGateActions(),
+            mitraActions = navController.mitraGateActions(progress::clear),
         )
     }
     composable<PhoneRegisterDestination> { entry ->
-        val gate = entry.toRoute<PhoneRegisterDestination>().gateType
+        val route = entry.toRoute<PhoneRegisterDestination>()
+        val gate = route.gateType
+        val progress = rememberGateStep(gate, route.gateLabel)
         PhoneRegisterRoute(
             onRegisterSuccess = { navController.afterSignIn(gate) },
             onChangeNumber = navController::navigateUp,
             onAwaitConsent = navController::navigateToConsentClearingAuth,
-            onCancelGate = navController::leaveMitraGate,
+            onCancelGate = {
+                progress.clear()
+                navController.leaveMitraGate()
+            },
         )
     }
 }
@@ -141,12 +153,34 @@ private fun NavController.afterSignIn(gateType: String?) {
     if (gateType != null) continueMitraGate(gateType) else navigateToHomeClearingAuth()
 }
 
-/** "Daftar sebagai orang tua", "Untuk sekolah, bimbel, atau guru", and Batal on the step ribbon. */
-private fun NavController.mitraGateActions(): MitraGateActions =
+/**
+ * The gate step of Masuk or Daftar with the ribbon, kept on this phone so closing the app or an email check that did
+ * not go through does not lose it (Beranda offers to go on after signing in).
+ */
+@Composable
+private fun rememberGateStep(
+    gateType: String?,
+    gateLabel: String,
+    progress: GateProgressViewModel = hiltViewModel(),
+): GateProgressViewModel {
+    LaunchedEffect(gateType, gateLabel) {
+        gateType?.let { progress.save(GateProgress(it, gateLabel, guest = true)) }
+    }
+    return progress
+}
+
+/**
+ * "Daftar sebagai orang tua", "Untuk sekolah, bimbel, atau guru", and Batal on the step ribbon, which also forgets the
+ * kept step ([onForget]).
+ */
+private fun NavController.mitraGateActions(onForget: () -> Unit): MitraGateActions =
     MitraGateActions(
         onParent = { navigate(RegisterDestination(gateType = GateKind.FAMILY)) },
         onInstitution = { navigate(MitraGateTypesDestination) },
-        onCancel = ::leaveMitraGate,
+        onCancel = {
+            onForget()
+            leaveMitraGate()
+        },
     )
 
 /**

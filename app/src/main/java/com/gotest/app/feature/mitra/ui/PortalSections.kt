@@ -26,29 +26,33 @@ import com.gotest.app.core.designsystem.theme.GotestTheme
 import com.gotest.app.feature.mitra.domain.CommunityNews
 import com.gotest.app.feature.mitra.domain.MitraPortalPage
 import com.gotest.app.feature.mitra.domain.UpcomingSession
-import com.gotest.app.feature.ruang.ui.components.NoticeBox
-import com.gotest.app.feature.ruang.ui.components.NoticeTone
+import com.gotest.app.feature.mitra.ui.content.ClosedSentences
+import com.gotest.app.feature.mitra.ui.content.CreateClosedNotice
 import com.gotest.app.feature.ruang.ui.components.serverWindow
 
 /**
- * The plan has ended or never started (web Mitra/Dashboard). The pengelola reads the reason only, with no pointer to
- * buying outside the app (Play rules, T-058 P-1); Ajukan paket stays in Pengaturan.
- * A pengajar is told to ask the pengelola.
+ * The plan has ended or never started (web Mitra/Dashboard), as plain information rather than an error (review T-13).
+ * The pengelola gets Ajukan paket, which opens Pengaturan, with no price or pointer to buying outside the app (Play
+ * rules, T-058 P-1); a pengajar is told to ask the pengelola.
  */
 @Composable
 fun PlanNotice(
     page: MitraPortalPage,
     words: PortalWords,
+    onRequestPlan: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val reason =
-        if (page.neverHadPlan) {
-            stringResource(R.string.portal_plan_none, words.student)
-        } else {
-            stringResource(R.string.portal_plan_ended, page.organization.name)
-        }
-    val text = if (page.isManager) reason else "$reason ${stringResource(R.string.portal_plan_teacher_hint)}"
-    NoticeBox(text = text, modifier = modifier, tone = NoticeTone.Danger)
+    CreateClosedNotice(
+        planEnded = !page.neverHadPlan,
+        manager = page.isManager,
+        sentences =
+            ClosedSentences(
+                ended = stringResource(R.string.portal_plan_ended, page.organization.name),
+                none = stringResource(R.string.portal_plan_none, words.student),
+            ),
+        onOpenSettings = onRequestPlan,
+        modifier = modifier,
+    )
 }
 
 /** M5: "Anda belum punya kelas", with what the pengajar waits for. */

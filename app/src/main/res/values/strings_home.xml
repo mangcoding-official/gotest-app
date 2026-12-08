@@ -72,6 +72,17 @@
     <string name="home_space_running">%1$s sedang berlangsung</string>
     <string name="home_space_next">%1$s · %2$s</string>
     <string name="home_space_no_session">Belum ada Try Out terjadwal.</string>
+    <!-- A Mitra without Try Out sekolah, such as a keluarga (review T-12). -->
+    <string name="home_space_portal_line">Lihat ringkasan dan kelola Mitra di portal.</string>
+    <!-- A Mitra gate left half-way on this phone -->
+    <string name="home_gate_label">Pendaftaran Mitra</string>
+    <string name="home_gate_family_title">Pendaftaran Mitra Keluarga belum selesai</string>
+    <string name="home_gate_other_title">Pendaftaran Mitra belum selesai</string>
+    <string name="home_gate_title">Pendaftaran Mitra %1$s belum selesai</string>
+    <string name="home_gate_family_text">Lanjutkan untuk mengisi data keluarga dan melihat paket.</string>
+    <string name="home_gate_text">Lanjutkan untuk mengisi data Mitra dan melihat paket.</string>
+    <string name="home_gate_continue">Lanjutkan pendaftaran</string>
+    <string name="home_gate_cancel">Batal</string>
     <string name="home_space_open_ruang">Buka Ruang Mitra</string>
     <string name="home_space_work_now">Kerjakan Sekarang</string>
     <string name="home_space_open_portal">Buka Portal Mitra</string>

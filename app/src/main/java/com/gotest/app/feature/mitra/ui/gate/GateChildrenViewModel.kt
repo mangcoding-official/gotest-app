@@ -6,7 +6,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gotest.app.feature.mitra.domain.ChildForm
 import com.gotest.app.feature.mitra.domain.ChildLogin
+import com.gotest.app.feature.mitra.domain.GateKind
+import com.gotest.app.feature.mitra.domain.GateSteps
 import com.gotest.app.feature.mitra.domain.MitraChildrenRepository
+import com.gotest.app.feature.mitra.domain.MitraStudentsRepository
+import com.gotest.app.feature.mitra.domain.StudentSeats
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -32,7 +36,17 @@ data class GateChildrenUiState(
     val isSubmitting: Boolean = false,
     /** How the child just added signs in; the PIN lives only here until the dialog closes. */
     val login: ChildLogin? = null,
+    /** The Akun step counts in "Langkah 4 dari 4" (a guest). */
+    val guest: Boolean = false,
+    /** The Anak page's seats and family code, when it could be read (Butir 4 daftar Mitra). */
+    val seats: StudentSeats? = null,
+    val familyCode: String? = null,
 ) {
+    val steps: GateSteps get() = GateSteps.of(GateKind.FAMILY, guest)
+
+    /** "1 dari 2 kursi anak terpakai"; null without a seat limit to count against. */
+    val seatsUsed: Pair<Int, Int>? get() = seats?.limit?.let { limit -> (seats.used + seats.pending) to limit }
+
     val canSubmit: Boolean get() = !isSubmitting && name.isNotBlank() && level.isNotEmpty()
 }
 
@@ -46,6 +60,7 @@ class GateChildrenViewModel
     constructor(
         private val savedState: SavedStateHandle,
         private val children: MitraChildrenRepository,
+        private val students: MitraStudentsRepository,
     ) : ViewModel() {
         private val _uiState =
             MutableStateFlow(
@@ -54,9 +69,23 @@ class GateChildrenViewModel
                     name = savedState[KEY_NAME] ?: "",
                     level = savedState[KEY_LEVEL] ?: "",
                     added = savedState.get<ArrayList<String>>(KEY_ADDED).orEmpty().mapNotNull(::addedFrom),
+                    guest = savedState[ARG_GUEST] ?: false,
                 ),
             )
         val uiState: StateFlow<GateChildrenUiState> = _uiState.asStateFlow()
+
+        init {
+            loadSeats()
+        }
+
+        /** Seats and the family code from the Anak page; nothing shows when it cannot be read. */
+        private fun loadSeats() {
+            viewModelScope.launch {
+                students.students(_uiState.value.code).onSuccess { page ->
+                    _uiState.update { it.copy(seats = page.seats, familyCode = page.familyCode) }
+                }
+            }
+        }
 
         fun onName(value: String) {
             savedState[KEY_NAME] = value
@@ -83,6 +112,7 @@ class GateChildrenViewModel
                         savedState[KEY_NAME] = ""
                         savedState[KEY_LEVEL] = ""
                         _uiState.update { it.copy(name = "", level = "", added = added, login = reply.childLogin) }
+                        loadSeats()
                     }.onFailure { error -> _uiState.update { it.copy(problem = error.gateProblem(GENERAL)) } }
                 _uiState.update { it.copy(isSubmitting = false) }
             }
@@ -90,6 +120,7 @@ class GateChildrenViewModel
 
         companion object {
             const val ARG_CODE = "code"
+            const val ARG_GUEST = "guest"
             private const val KEY_NAME = "gate_child_name"
             private const val KEY_LEVEL = "gate_child_level"
             private const val KEY_ADDED = "gate_children"

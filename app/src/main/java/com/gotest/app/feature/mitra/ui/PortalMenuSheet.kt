@@ -7,10 +7,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -30,6 +32,7 @@ import com.gotest.app.core.designsystem.component.GotestBottomSheet
 import com.gotest.app.core.designsystem.component.GotestButton
 import com.gotest.app.core.designsystem.component.GotestButtonSize
 import com.gotest.app.core.designsystem.component.GotestButtonVariant
+import com.gotest.app.core.designsystem.component.GotestLoadingView
 import com.gotest.app.core.designsystem.theme.GotestTheme
 import com.gotest.app.feature.mitra.domain.PortalMenuItem
 import com.gotest.app.feature.ruang.domain.MitraMembership
@@ -49,7 +52,9 @@ data class PortalMenuActions(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PortalMenuSheet(
-    beranda: PortalBeranda,
+    title: String,
+    /** The menu as it was when the sheet opened; null while the Mitra's Isi paket is still loading (review R-3). */
+    beranda: PortalBeranda?,
     words: PortalWords,
     actions: PortalMenuActions,
     modifier: Modifier = Modifier,
@@ -62,14 +67,19 @@ fun PortalMenuSheet(
                     .verticalScroll(rememberScrollState())
                     .windowInsetsPadding(WindowInsets.navigationBars)
                     .padding(horizontal = spacing.lg)
-                    .padding(bottom = spacing.lg),
+                    // Room under the last item, so Panduan is whole above the system bar (review R-7).
+                    .padding(bottom = spacing.xxl),
             verticalArrangement = Arrangement.spacedBy(spacing.md),
         ) {
             SheetHeader(
-                role = portalRoleLabel(beranda.manager, words),
-                name = beranda.page.organization.name,
+                role = beranda?.let { portalRoleLabel(it.manager, words) }.orEmpty(),
+                name = beranda?.page?.organization?.name ?: title,
                 onClose = actions.onDismiss,
             )
+            if (beranda == null) {
+                GotestLoadingView(modifier = Modifier.fillMaxWidth().height(GotestTheme.sizes.emptyStateIcon))
+                return@Column
+            }
             beranda.menu.forEach { section ->
                 MenuGroup(title = section.group?.let { menuGroupTitle(it, words) }) {
                     section.items.forEach { item ->
@@ -168,10 +178,11 @@ private fun MenuRow(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .heightIn(min = GotestTheme.sizes.buttonMedium)
+                .heightIn(min = GotestTheme.sizes.minTouchTarget)
                 .background(if (current) colors.bgBrand else colors.bgApp, MaterialTheme.shapes.small)
                 .clickable(role = Role.Button, onClick = onClick)
                 .semantics { selected = current }
+                .wrapContentHeight(Alignment.CenterVertically)
                 .padding(horizontal = GotestTheme.spacing.md, vertical = GotestTheme.spacing.sm),
         style = MaterialTheme.typography.bodyMedium,
         color = if (current) colors.textOnBrand else colors.textSecondary,

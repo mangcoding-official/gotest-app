@@ -294,9 +294,10 @@ import kotlinx.serialization.Serializable
     val guest: Boolean = false,
 )
 
-/** Gerbang Mitra, langkah Tambah anak of a new Mitra Keluarga ([code]). */
+/** Gerbang Mitra, langkah Tambah anak of a new Mitra Keluarga ([code]); [guest] counts the Akun step. */
 @Serializable data class MitraGateChildrenDestination(
     val code: String,
+    val guest: Boolean = false,
 )
 
 /** Hubungi tim Gotest for a kind registered through the team; [teamWhatsapp] is the team's `62…` number. */

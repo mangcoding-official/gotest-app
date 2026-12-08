@@ -31,6 +31,8 @@ import com.gotest.app.feature.mitra.domain.StudentSeatPanel
 import com.gotest.app.feature.mitra.domain.StudentSeats
 import com.gotest.app.feature.mitra.domain.StudentsPage
 import com.gotest.app.feature.mitra.ui.PortalWords
+import com.gotest.app.feature.mitra.ui.content.ClosedSentences
+import com.gotest.app.feature.mitra.ui.content.CreateClosedNotice
 import com.gotest.app.feature.mitra.ui.people.PortalEffectsHandler
 import com.gotest.app.feature.mitra.ui.people.PortalFrameActions
 import com.gotest.app.feature.mitra.ui.people.PortalNote
@@ -43,6 +45,8 @@ import com.gotest.app.feature.ruang.domain.MitraRef
 data class StudentsNavigation(
     val onBack: () -> Unit,
     val onOpenProgress: (userId: Long) -> Unit,
+    /** Ajukan paket: the app's Pengaturan. */
+    val onOpenSettings: () -> Unit = {},
 )
 
 /** Everything Siswa/Anak can do; the dialogs are opened through [onOpen]. */
@@ -56,6 +60,7 @@ data class StudentsActions(
     /** Opens the file picker for Unggah Daftar, then checks the file with this level. */
     val onPickRoster: (educationLevel: String?) -> Unit = {},
     val onOpenProgress: (userId: Long) -> Unit = {},
+    val onOpenSettings: () -> Unit = {},
 )
 
 @Composable
@@ -95,6 +100,7 @@ fun StudentsRoute(
                     picker.launch(ROSTER_TYPES)
                 },
                 onOpenProgress = navigation.onOpenProgress,
+                onOpenSettings = navigation.onOpenSettings,
             ),
         snackbar = snackbar,
         modifier = modifier,
@@ -124,6 +130,15 @@ fun StudentsScreen(
         modifier = modifier,
     ) { loaded ->
         StudentsHeaderButtons(page = loaded, words = words, onOpen = actions.onOpen)
+        if (loaded.noPlan && loaded.canManageStudents) {
+            val closed = stringResource(R.string.students_closed, words.studentCap)
+            CreateClosedNotice(
+                planEnded = false,
+                manager = true,
+                sentences = ClosedSentences(ended = closed, none = closed),
+                onOpenSettings = actions.onOpenSettings,
+            )
+        }
         if (loaded.full) PortalNote(stringResource(R.string.students_full, words.student))
         StudentsList(page = loaded, filter = filter, words = words, actions = actions)
         RemovedChildren(rows = loaded.removedChildren, actions = actions)

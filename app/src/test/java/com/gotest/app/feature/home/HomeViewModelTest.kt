@@ -17,7 +17,17 @@ import com.gotest.app.feature.home.ui.home.HomeViewModel
 import com.gotest.app.feature.home.ui.search.SearchUiEvent
 import com.gotest.app.feature.home.ui.search.SearchUiState
 import com.gotest.app.feature.home.ui.search.SearchViewModel
+import com.gotest.app.feature.mitra.data.GateProgressPrefs
+import com.gotest.app.feature.mitra.domain.GateProgress
 import com.gotest.app.feature.practice.domain.PracticePackage
+import com.gotest.app.feature.ruang.MemoryKeyValueStore
+import com.gotest.app.feature.ruang.domain.InvitationPage
+import com.gotest.app.feature.ruang.domain.JoinCodePage
+import com.gotest.app.feature.ruang.domain.JoinedMitra
+import com.gotest.app.feature.ruang.domain.MitraMembership
+import com.gotest.app.feature.ruang.domain.PortalPages
+import com.gotest.app.feature.ruang.domain.RuangPage
+import com.gotest.app.feature.ruang.domain.RuangRepository
 import com.gotest.app.feature.tryout.domain.TryoutPackage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -32,6 +42,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
@@ -66,9 +77,37 @@ class HomeViewModelTest {
             override suspend fun deleteAccount() = Result.success(Unit)
         }
 
+    private var members: Result<List<MitraMembership>> = Result.failure(IOException())
+
+    private val ruang =
+        object : RuangRepository {
+            override suspend fun memberships() = members
+
+            override suspend fun signInEndsAt(): Result<String?> = Result.success(null)
+
+            override suspend fun ruang(code: String): Result<RuangPage> = Result.failure(IOException())
+
+            override suspend fun lookupCode(typed: String): Result<String> = Result.failure(IOException())
+
+            override suspend fun joinCode(code: String): Result<JoinCodePage> = Result.failure(IOException())
+
+            override suspend fun join(code: String): Result<JoinedMitra> = Result.failure(IOException())
+
+            override suspend fun invitation(token: String): Result<InvitationPage> = Result.failure(IOException())
+
+            override suspend fun sendInvitationCode(token: String): Result<String?> = Result.failure(IOException())
+
+            override suspend fun acceptInvitation(
+                token: String,
+                code: String?,
+            ): Result<JoinedMitra> = Result.failure(IOException())
+        }
+
+    private val gate = GateProgressPrefs(MemoryKeyValueStore())
+
     private fun TestScope.viewModel(): HomeViewModel {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
-        return HomeViewModel(users, dashboard, SessionNotices())
+        return HomeViewModel(users, dashboard, SessionNotices(), ruang, gate)
     }
 
     @After
@@ -107,6 +146,42 @@ class HomeViewModelTest {
             val ready = vm.uiState.value as HomeUiState.Ready
             assertEquals(first, ready.page)
             assertEquals(PackageType.Tryout, ready.packageType)
+        }
+
+    @Test
+    fun aMitraWithoutTryOutSekolahIsListedSoItsCardLeavesTryOutOut() =
+        runTest {
+            replies += Result.success(DashboardPage())
+            members =
+                Result.success(
+                    listOf(
+                        MitraMembership(code = "KEL", name = "Keluarga Rina", type = "keluarga", role = "pengelola")
+                            .copy(pages = PortalPages(classes = false, eventCodes = false, sessions = false)),
+                        MitraMembership(code = "SMA", name = "SMA 1", type = "sekolah", role = "pengelola"),
+                    ),
+                )
+            val vm = viewModel()
+            backgroundScope.launch { vm.uiState.collect {} }
+            advanceUntilIdle()
+
+            assertEquals(setOf("KEL"), (vm.uiState.value as HomeUiState.Ready).noSessionSpaces)
+        }
+
+    @Test
+    fun aGateLeftHalfWayIsOfferedAndBatalForgetsIt() =
+        runTest {
+            gate.save(GateProgress("keluarga", guest = true))
+            replies += Result.success(DashboardPage())
+            val vm = viewModel()
+            backgroundScope.launch { vm.uiState.collect {} }
+            advanceUntilIdle()
+            assertEquals(GateProgress("keluarga", guest = true), (vm.uiState.value as HomeUiState.Ready).pendingGate)
+
+            vm.onEvent(HomeUiEvent.DismissMitraGate)
+            advanceUntilIdle()
+
+            assertNull((vm.uiState.value as HomeUiState.Ready).pendingGate)
+            assertNull(gate.saved())
         }
 
     @Test

@@ -48,6 +48,7 @@ import com.gotest.app.feature.auth.ui.components.InfoProblemView
 import com.gotest.app.feature.auth.ui.components.MitraGateActions
 import com.gotest.app.feature.auth.ui.components.MitraGateRibbonBar
 import com.gotest.app.feature.auth.ui.components.MitraSignUpSection
+import com.gotest.app.feature.auth.ui.components.registerHeading
 import com.gotest.app.feature.auth.ui.components.rememberGoogleIdToken
 import com.gotest.app.feature.auth.ui.phone.PhoneCodeForm
 import com.gotest.app.feature.auth.ui.phone.PhoneSignInEffect
@@ -118,22 +119,17 @@ fun RegisterScreen(
     mitraActions: MitraGateActions = MitraGateActions(),
 ) {
     val codeStep = uiState.codeStep
+    val (title, subtitle) = uiState.ribbon.registerHeading(codeStep = codeStep != null)
     AuthFormCard(
-        title = stringResource(if (codeStep != null) R.string.register_code_title else R.string.register_title),
-        subtitle =
-            stringResource(
-                if (codeStep !=
-                    null
-                ) {
-                    R.string.register_code_subtitle
-                } else {
-                    R.string.register_subtitle
-                },
-            ),
+        title = stringResource(title),
+        subtitle = stringResource(subtitle),
         onBack = if (codeStep != null) ({ onEvent(RegisterUiEvent.ChangeEmail) }) else onBack,
         modifier = modifier,
+        pinned =
+            uiState.ribbon?.let { ribbon ->
+                { MitraGateRibbonBar(ribbon = ribbon, onCancel = mitraActions.onCancel) }
+            },
     ) {
-        uiState.ribbon?.let { MitraGateRibbonBar(ribbon = it, onCancel = mitraActions.onCancel) }
         uiState.joinNotice?.let { JoinNoticeBox(it, onDrop = { onEvent(RegisterUiEvent.DropJoinCode) }) }
         // Nomor HP first while WhatsApp codes are available, as on the web.
         var phoneTab by rememberSaveable { mutableStateOf(true) }
@@ -248,7 +244,10 @@ private fun RegisterFields(
             value = uiState.fullName,
             onValueChange = { onEvent(RegisterUiEvent.FullNameChanged(it)) },
             label = stringResource(R.string.register_name_label),
-            placeholder = stringResource(R.string.register_name_hint),
+            placeholder =
+                stringResource(
+                    if (uiState.ribbon != null) R.string.register_owner_name_hint else R.string.register_name_hint,
+                ),
             leadingIcon = GotestIcons.Linear.User,
             supportingText = nameError,
             isError = nameError != null,

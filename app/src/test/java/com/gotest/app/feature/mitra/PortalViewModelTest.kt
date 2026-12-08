@@ -39,7 +39,7 @@ class PortalViewModelTest {
     private val dispatcher = StandardTestDispatcher()
 
     private class Members(
-        private val list: Result<List<MitraMembership>>,
+        var list: Result<List<MitraMembership>>,
     ) : RuangRepository {
         override suspend fun memberships(): Result<List<MitraMembership>> = list
 
@@ -154,6 +154,59 @@ class PortalViewModelTest {
             val beranda = checkNotNull(vm.uiState.value.beranda)
             assertFalse(beranda.showsNoStudents(startHidden = false))
             assertTrue(beranda.showsNoStudents(startHidden = true))
+        }
+
+    @Test
+    fun theOpenMenuKeepsItsItemsWhenTheMitraChangesUnderIt() =
+        runTest(dispatcher) {
+            val members = Members(Result.success(MEMBERS))
+            val portal = Portal(Result.success(PAGE))
+            val store = PortalStartStore(MemoryKeyValueStore())
+            val vm = PortalViewModel(SavedStateHandle(mapOf(PortalViewModel.ARG_CODE to CODE)), portal, members, store)
+            dispatcher.scheduler.advanceUntilIdle()
+            vm.setMenuOpen(true)
+            val opened = checkNotNull(vm.uiState.value.menu).menu
+
+            // Rencana Belajar comes into the plan while the menu is open (review R-3).
+            members.list = Result.success(MEMBERS.map { if (it.code == CODE) it.copy(features = emptyMap()) else it })
+            vm.refresh()
+            dispatcher.scheduler.advanceUntilIdle()
+
+            assertEquals(
+                opened,
+                vm.uiState.value.menu
+                    ?.menu,
+            )
+            assertTrue(PortalMenuItem.Plans in checkNotNull(vm.uiState.value.beranda).menu.flatMap { it.items })
+            vm.setMenuOpen(false)
+            vm.setMenuOpen(true)
+            assertTrue(PortalMenuItem.Plans in checkNotNull(vm.uiState.value.menu).menu.flatMap { it.items })
+        }
+
+    @Test
+    fun aMitraNotYetInTheAccountListShowsTheMenuLoadingUntilItIs() =
+        runTest(dispatcher) {
+            val members = Members(Result.success(MEMBERS.filter { it.code != CODE }))
+            val store = PortalStartStore(MemoryKeyValueStore())
+            val vm =
+                PortalViewModel(
+                    SavedStateHandle(mapOf(PortalViewModel.ARG_CODE to CODE)),
+                    Portal(Result.success(PAGE)),
+                    members,
+                    store,
+                )
+            dispatcher.scheduler.runCurrent()
+            assertFalse(checkNotNull(vm.uiState.value.beranda).memberKnown)
+            vm.setMenuOpen(true)
+            assertTrue(vm.uiState.value.menuOpen)
+            assertNull(vm.uiState.value.menu)
+
+            // The Mitra reaches `GET /akun` a moment later: the open menu fills in with its Ujian.
+            members.list = Result.success(MEMBERS)
+            dispatcher.scheduler.advanceUntilIdle()
+            val menu = checkNotNull(vm.uiState.value.menu)
+            assertTrue(menu.memberKnown)
+            assertTrue(PortalMenuItem.Exams in menu.menu.flatMap { it.items })
         }
 
     private companion object {

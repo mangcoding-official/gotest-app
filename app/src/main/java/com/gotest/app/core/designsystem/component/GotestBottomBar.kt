@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -148,7 +149,8 @@ private fun BottomBarTab(
     Row(
         modifier =
             modifier
-                .height(sizes.navBarItem)
+                .height(maxOf(sizes.navBarItem, sizes.minTouchTarget))
+                .widthIn(min = sizes.minTouchTarget)
                 .then(if (selected) Modifier.shadow(sizes.strokeThin, shape) else Modifier)
                 .clip(shape)
                 .background(if (selected) colors.bgSubtle else Color.Transparent)
