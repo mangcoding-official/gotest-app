@@ -1,12 +1,11 @@
 package com.gotest.app.feature.home.navigation
 
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
-import com.gotest.app.BuildConfig
 import com.gotest.app.core.config.AppFeatures
+import com.gotest.app.core.web.rememberWebOpener
 import com.gotest.app.feature.home.ui.home.HomeActions
 import com.gotest.app.feature.home.ui.home.HomeRoute
 import com.gotest.app.feature.home.ui.notification.NotificationRoute
@@ -35,7 +34,7 @@ import com.gotest.app.navigation.navigateToTab
 /** Beranda (Dashboard tab), Pencarian and Notifikasi. */
 fun NavGraphBuilder.homeScreens(navController: NavController) {
     composable<HomeDestination> {
-        val uriHandler = LocalUriHandler.current
+        val openWeb = rememberWebOpener()
         HomeRoute(
             actions =
                 HomeActions(
@@ -50,7 +49,7 @@ fun NavGraphBuilder.homeScreens(navController: NavController) {
                     onOpenTryoutResult = { id -> navController.navigate(TryoutResultDestination(id)) },
                     onOpenRuang = { code -> navController.navigate(RuangDestination(code)) },
                     onOpenPortal = { code -> navController.navigate(MitraPortalDestination(code)) },
-                    onOpenLink = { href -> uriHandler.openUri(webAddress(href)) },
+                    onOpenLink = openWeb,
                     onJoinGame = { navController.openMainBareng(MainBarengViewModel.ACTION_JOIN) },
                     onCreateGame = { navController.openMainBareng(MainBarengViewModel.ACTION_CREATE) },
                     onOpenPromo =
@@ -89,10 +88,6 @@ private fun NavGraphBuilder.notificationScreen(navController: NavController) {
         )
     }
 }
-
-/** A gotest.id path joined with the server's address; an https address stays as it is. */
-internal fun webAddress(href: String): String =
-    if (href.startsWith("/")) BuildConfig.API_BASE_URL.trimEnd('/') + href else href
 
 private fun NavController.openTab(tab: TopLevelDestination) = navigateToTab(tab)
 

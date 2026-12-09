@@ -1,13 +1,12 @@
 package com.gotest.app.feature.mitra.navigation
 
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import com.gotest.app.R
-import com.gotest.app.feature.home.navigation.webAddress
+import com.gotest.app.core.web.rememberWebOpener
 import com.gotest.app.feature.mitra.domain.PortalAppPage
 import com.gotest.app.feature.mitra.domain.portalAppPage
 import com.gotest.app.feature.mitra.domain.portalWebPath
@@ -60,13 +59,13 @@ import com.gotest.app.navigation.RuangDestination
  */
 fun NavGraphBuilder.mitraPortalScreens(navController: NavController) {
     composable<MitraPortalDestination> {
-        val uriHandler = LocalUriHandler.current
+        val openWeb = rememberWebOpener()
         PortalRoute(
             navigation =
                 PortalNavigation(
                     onBack = navController::navigateUp,
                     onOpenAppPage = navController::openPortalPage,
-                    onOpenWeb = { href -> uriHandler.openUri(webAddress(href)) },
+                    onOpenWeb = openWeb,
                     onOpenMainBareng = { code -> navController.navigate(MultiplayerDestination(space = code)) },
                     // Pindah Mitra replaces this portal, so Back still returns to where the portal was opened.
                     onOpenPortal = { code ->
@@ -270,7 +269,7 @@ private fun NavGraphBuilder.mitraPlanScreens(navController: NavController) {
         )
     }
     composable<MitraPlanQuizDestination> { entry ->
-        val uriHandler = LocalUriHandler.current
+        val openWeb = rememberWebOpener()
         val route = entry.toRoute<MitraPlanQuizDestination>()
         val (notice, onNoticeClear) = paperNotice(entry)
         QuizRoute(
@@ -282,7 +281,7 @@ private fun NavGraphBuilder.mitraPlanScreens(navController: NavController) {
                             MitraPlanQuizPreviewDestination(route.code, route.planId, route.taskId, route.family),
                         )
                     },
-                    onOpenWeb = { path -> uriHandler.openUri(webAddress(portalWebPath(route.code, path))) },
+                    onOpenWeb = { path -> openWeb(portalWebPath(route.code, path)) },
                     onOpenEditor = { paperId, target ->
                         val place = PaperPlace(route.code, paperId, route.family, route.planId, route.taskId)
                         navController.openPaperEditor(place, target)
@@ -320,7 +319,7 @@ private fun NavGraphBuilder.mitraSettingsScreens(navController: NavController) {
         )
     }
     composable<MitraGuideDestination> { entry ->
-        val uriHandler = LocalUriHandler.current
+        val openWeb = rememberWebOpener()
         val route = entry.toRoute<MitraGuideDestination>()
         val args = PortalPageArgs(route.code, route.family, route.manager, PortalPages.fromClosedFlags(route.closed))
         GuideRoute(
@@ -333,7 +332,7 @@ private fun NavGraphBuilder.mitraSettingsScreens(navController: NavController) {
                         if (page != null) {
                             navController.openPortalPage(args, page)
                         } else {
-                            uriHandler.openUri(webAddress(portalWebPath(route.code, path)))
+                            openWeb(portalWebPath(route.code, path))
                         }
                     },
                     onOpenHelp = { navController.navigate(HelpDestination) },

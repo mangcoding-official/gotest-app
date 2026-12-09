@@ -1,13 +1,12 @@
 package com.gotest.app.feature.mitra.navigation
 
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import com.gotest.app.R
-import com.gotest.app.feature.home.navigation.webAddress
+import com.gotest.app.core.web.rememberWebOpener
 import com.gotest.app.feature.mitra.domain.PortalAppPage
 import com.gotest.app.feature.mitra.domain.portalWebPath
 import com.gotest.app.feature.mitra.ui.PortalPageArgs
@@ -84,7 +83,7 @@ fun NavGraphBuilder.mitraContentScreens(navController: NavController) {
 /** Try Out sekolah and one Try Out; a link to them in a Mitra without Try Out sekolah (`pages.sessions`) says so. */
 private fun NavGraphBuilder.mitraSessionScreens(navController: NavController) {
     composable<MitraSessionsDestination> { entry ->
-        val uriHandler = LocalUriHandler.current
+        val openWeb = rememberWebOpener()
         val route = entry.toRoute<MitraSessionsDestination>()
         if (!PortalPages.fromClosedFlags(route.closed).sessions) {
             PortalPageClosed(title = stringResource(R.string.portal_nav_sessions), onBack = navController::navigateUp)
@@ -96,7 +95,7 @@ private fun NavGraphBuilder.mitraSessionScreens(navController: NavController) {
                         onOpenSession = { id ->
                             navController.navigate(MitraSessionDestination(route.code, id, route.family, route.closed))
                         },
-                        onOpenWeb = { path -> uriHandler.openUri(webAddress(portalWebPath(route.code, path))) },
+                        onOpenWeb = { path -> openWeb(portalWebPath(route.code, path)) },
                         onOpenSettings = {
                             navController.navigate(MitraSettingsDestination(route.code, route.family, route.closed))
                         },
@@ -124,7 +123,7 @@ private fun NavGraphBuilder.mitraSessionScreens(navController: NavController) {
 /** Latihan sekolah and one Latihan. */
 private fun NavGraphBuilder.mitraPracticeScreens(navController: NavController) {
     composable<MitraPracticeDestination> { entry ->
-        val uriHandler = LocalUriHandler.current
+        val openWeb = rememberWebOpener()
         val route = entry.toRoute<MitraPracticeDestination>()
         PracticeRoute(
             navigation =
@@ -135,7 +134,7 @@ private fun NavGraphBuilder.mitraPracticeScreens(navController: NavController) {
                             MitraPracticePackageDestination(route.code, id, route.family, route.manager, route.closed),
                         )
                     },
-                    onOpenWeb = { path -> uriHandler.openUri(webAddress(portalWebPath(route.code, path))) },
+                    onOpenWeb = { path -> openWeb(portalWebPath(route.code, path)) },
                     onOpenSettings = {
                         navController.navigate(MitraSettingsDestination(route.code, route.family, route.closed))
                     },
@@ -143,7 +142,7 @@ private fun NavGraphBuilder.mitraPracticeScreens(navController: NavController) {
         )
     }
     composable<MitraPracticePackageDestination> { entry ->
-        val uriHandler = LocalUriHandler.current
+        val openWeb = rememberWebOpener()
         val route = entry.toRoute<MitraPracticePackageDestination>()
         PracticeDetailRoute(
             onBack = navController::navigateUp,
@@ -151,7 +150,7 @@ private fun NavGraphBuilder.mitraPracticeScreens(navController: NavController) {
                 val copy = MitraPracticeDestination(route.code, route.family, route.manager, id, route.closed)
                 navController.navigate(copy)
             },
-            onOpenWeb = { path -> uriHandler.openUri(webAddress(portalWebPath(route.code, path))) },
+            onOpenWeb = { path -> openWeb(portalWebPath(route.code, path)) },
             onOpenProgress = { userId ->
                 navController.navigate(
                     MitraStudentProgressDestination(route.code, userId, route.family, closed = route.closed),

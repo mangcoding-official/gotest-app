@@ -2,14 +2,13 @@ package com.gotest.app.feature.mitra.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
-import com.gotest.app.feature.home.navigation.webAddress
+import com.gotest.app.core.web.rememberWebOpener
 import com.gotest.app.feature.mitra.domain.portalWebPath
 import com.gotest.app.feature.mitra.ui.exams.GroupEditorRoute
 import com.gotest.app.feature.mitra.ui.exams.KeyEditorRoute
@@ -44,14 +43,14 @@ private fun editorNavigation(
     navController: NavController,
     code: String,
 ): PaperEditorNavigation {
-    val uriHandler = LocalUriHandler.current
+    val openWeb = rememberWebOpener()
     return PaperEditorNavigation(
         onBack = navController::navigateUp,
         onDone = { notice ->
             notice?.let { navController.previousBackStackEntry?.savedStateHandle?.set(PAPER_NOTICE, it) }
             navController.navigateUp()
         },
-        onOpenWeb = { path -> uriHandler.openUri(webAddress(portalWebPath(code, path))) },
+        onOpenWeb = { path -> openWeb(portalWebPath(code, path)) },
     )
 }
 

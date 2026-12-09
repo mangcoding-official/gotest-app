@@ -1,11 +1,10 @@
 package com.gotest.app.feature.mitra.navigation
 
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
-import com.gotest.app.feature.home.navigation.webAddress
+import com.gotest.app.core.web.rememberWebOpener
 import com.gotest.app.feature.mitra.domain.PortalAppPage
 import com.gotest.app.feature.mitra.domain.portalWebPath
 import com.gotest.app.feature.mitra.ui.PortalPageArgs
@@ -52,7 +51,7 @@ fun NavGraphBuilder.mitraExamScreens(navController: NavController) {
         )
     }
     composable<MitraExamDestination> { entry ->
-        val uriHandler = LocalUriHandler.current
+        val openWeb = rememberWebOpener()
         val route = entry.toRoute<MitraExamDestination>()
         val (notice, onNoticeClear) = paperNotice(entry)
         ExamPaperRoute(
@@ -73,7 +72,7 @@ fun NavGraphBuilder.mitraExamScreens(navController: NavController) {
                             )
                         }
                     },
-                    onOpenWeb = { path -> uriHandler.openUri(webAddress(portalWebPath(route.code, path))) },
+                    onOpenWeb = { path -> openWeb(portalWebPath(route.code, path)) },
                     onOpenSettings = {
                         navController.navigate(MitraSettingsDestination(route.code, route.family, route.closed))
                     },
