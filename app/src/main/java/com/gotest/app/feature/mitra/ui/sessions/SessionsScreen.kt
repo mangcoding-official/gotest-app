@@ -18,6 +18,7 @@ import com.gotest.app.core.designsystem.component.GotestButton
 import com.gotest.app.core.designsystem.component.GotestButtonSize
 import com.gotest.app.core.designsystem.component.GotestButtonVariant
 import com.gotest.app.core.designsystem.theme.GotestTheme
+import com.gotest.app.feature.mitra.domain.CommunityState
 import com.gotest.app.feature.mitra.domain.OwnTryout
 import com.gotest.app.feature.mitra.domain.SessionDraft
 import com.gotest.app.feature.mitra.domain.SessionRow
@@ -29,6 +30,7 @@ import com.gotest.app.feature.mitra.ui.content.CreateClosedNotice
 import com.gotest.app.feature.mitra.ui.content.countText
 import com.gotest.app.feature.mitra.ui.content.sessionStateLabel
 import com.gotest.app.feature.mitra.ui.content.sessionStateTone
+import com.gotest.app.feature.mitra.ui.exams.NoticeEffect
 import com.gotest.app.feature.mitra.ui.people.Body
 import com.gotest.app.feature.mitra.ui.people.CardAction
 import com.gotest.app.feature.mitra.ui.people.CardChip
@@ -67,9 +69,12 @@ fun SessionsRoute(
     navigation: SessionsNavigation,
     modifier: Modifier = Modifier,
     viewModel: SessionsViewModel = hiltViewModel(),
+    notice: String? = null,
+    onNoticeClear: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
+    NoticeEffect(notice, snackbar, onNoticeClear)
     PortalEffectsHandler(
         viewModel.effects,
         snackbar,
@@ -169,16 +174,13 @@ fun SessionsScreen(
     }
 }
 
-/** "Paket Try Out Mitra" (F6-3): drafts and Try Outs built from the Bank Soal; building them stays on gotest.id. */
+/** "Paket Try Out Mitra" (F6-3): drafts and Try Outs built from the Bank Soal, in the app's builder (T-059). */
 @Composable
 private fun OwnTryouts(
     page: SessionsPage,
     actions: SessionsActions,
 ) {
-    PortalSectionHeader(
-        title = stringResource(R.string.sessions_own_title),
-        text = stringResource(R.string.content_on_web),
-    )
+    PortalSectionHeader(title = stringResource(R.string.sessions_own_title))
     page.drafts.forEach { draft ->
         PortalItemCard(
             title = draft.name,
@@ -200,9 +202,10 @@ private fun OwnTryoutCard(
 ) {
     val line = stringResource(R.string.sessions_own_line, pack.questionCount, pack.sections, pack.durationMinutes)
     val people = pack.people?.let { stringResource(R.string.content_people, countText(it)) }
+    val community = pack.community
     PortalItemCard(
         title = pack.name,
-        lines = listOf(listOfNotNull(line, people).joinToString(" · ")),
+        lines = listOfNotNull(listOfNotNull(line, people).joinToString(" · "), community?.let { communityLine(it) }),
         actions =
             listOfNotNull(
                 CardAction(
@@ -212,11 +215,23 @@ private fun OwnTryoutCard(
                 ),
                 CardAction(stringResource(R.string.content_edit), { actions.onOpenWeb(packagePath(pack.id)) })
                     .takeIf { pack.canManage && !pack.frozen },
-                CardAction(stringResource(R.string.content_copy), { actions.onOpenWeb(LIST_PATH) }, enabled = canCreate)
-                    .takeIf { pack.frozen },
+                CardAction(
+                    stringResource(R.string.content_copy),
+                    { actions.onOpenWeb(copyPath(pack.id)) },
+                    enabled = canCreate,
+                ).takeIf { pack.frozen },
                 // The web list shows the plan's buy link while creating is closed (P-1): Statistik only while open.
-                CardAction(stringResource(R.string.content_stats), { actions.onOpenWeb(LIST_PATH) })
+                CardAction(stringResource(R.string.content_stats), { actions.onOpenWeb(statsPath(pack.id)) })
                     .takeIf { pack.hasStats && canCreate },
+                community?.takeIf { it.canShare }?.let {
+                    val label = if (it.live) R.string.community_new_version else R.string.community_share
+                    CardAction(stringResource(label), { actions.onOpenWeb(communityPath(pack.id, it, share = true)) })
+                },
+                community?.takeIf { it.canWithdraw }?.let {
+                    CardAction(stringResource(R.string.community_withdraw), {
+                        actions.onOpenWeb(communityPath(pack.id, it, share = false))
+                    }, danger = true)
+                },
             ),
     )
 }
@@ -239,14 +254,51 @@ private fun SessionCard(
     )
 }
 
-/** Susun Try Out Sendiri on gotest.id (web `mitra.packages.create` with `jenis=tryout`). */
+/** Susun Try Out Sendiri, the app's builder (web `mitra.packages.create` with `jenis=tryout`). */
 private const val BUILD_PATH = "paket/susun?jenis=tryout"
 
-/** The Try Out list on gotest.id, where Buat Salinan and Statistik of an own Try Out are. */
-private const val LIST_PATH = "simulasi"
-
-/** A package built from the Bank Soal, on gotest.id (web `mitra.packages.edit`). */
+/** A package built from the Bank Soal in the app's builder (web `mitra.packages.edit`). */
 internal fun packagePath(id: Long): String = "paket/$id/susun"
+
+/** Buat Salinan of a built package: the copy opens in the builder. */
+internal fun copyPath(id: Long): String = "paket/$id/salin"
+
+/** Statistik pembuat of a shared package; a Latihan reads it from its own page ([practice]). */
+internal fun statsPath(
+    id: Long,
+    practice: Boolean = false,
+): String = "paket/$id/statistik" + if (practice) "?latihan=1" else ""
+
+/** Bagikan ke Komunitas ([share]) or Tarik dari Komunitas of a package, with what its state allows. */
+internal fun communityPath(
+    id: Long,
+    community: CommunityState,
+    share: Boolean,
+): String {
+    val live = if (community.live) 1 else 0
+    val send = if (share) 1 else 0
+    val withdraw = if (!share && community.canWithdraw) 1 else 0
+    return "paket/$id/komunitas?live=$live&kirim=$send&tarik=$withdraw"
+}
+
+/** The badge line of a shared package (web CommunityBadge), or null when it was never shared. */
+@Composable
+internal fun communityLine(community: CommunityState): String? {
+    val state = community.state ?: return null
+    val badge =
+        when (state) {
+            CommunityState.PENDING -> stringResource(R.string.community_state_pending)
+            CommunityState.NEW_VERSION -> stringResource(R.string.community_state_new_version)
+            CommunityState.APPROVED -> stringResource(R.string.community_state_approved)
+            else -> stringResource(R.string.community_state_rejected)
+        }
+    val reason =
+        community.reason
+            ?.takeIf {
+                state == CommunityState.REJECTED
+            }?.let { stringResource(R.string.community_reason, it) }
+    return listOfNotNull(badge, reason).joinToString(" · ")
+}
 
 @Preview(showBackground = true, heightDp = 900)
 @Composable

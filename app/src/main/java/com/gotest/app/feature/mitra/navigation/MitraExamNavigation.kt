@@ -15,6 +15,8 @@ import com.gotest.app.feature.mitra.ui.exams.ExamPreviewRoute
 import com.gotest.app.feature.mitra.ui.exams.ExamRecapRoute
 import com.gotest.app.feature.mitra.ui.exams.ExamsNavigation
 import com.gotest.app.feature.mitra.ui.exams.ExamsRoute
+import com.gotest.app.navigation.MitraAiDestination
+import com.gotest.app.navigation.MitraBankPickDestination
 import com.gotest.app.navigation.MitraExamAnswersDestination
 import com.gotest.app.navigation.MitraExamDestination
 import com.gotest.app.navigation.MitraExamPreviewDestination
@@ -79,7 +81,7 @@ fun NavGraphBuilder.mitraExamScreens(navController: NavController) {
                     onOpenEditor = { target ->
                         navController.openPaperEditor(PaperPlace(route.code, route.paperId, route.family), target)
                     },
-                ),
+                ).withSources(navController, route),
             notice = notice,
             onNoticeClear = onNoticeClear,
         )
@@ -123,3 +125,13 @@ internal fun NavController.openExamPage(
     }
     return true
 }
+
+/** "Ambil dari Bank Soal" and "Buat dengan AI" of the paper (T-059). */
+private fun ExamPaperNavigation.withSources(
+    navController: NavController,
+    route: MitraExamDestination,
+): ExamPaperNavigation =
+    copy(
+        onOpenBankPick = { navController.navigate(MitraBankPickDestination(route.code, paperId = route.paperId)) },
+        onOpenAi = { navController.navigate(MitraAiDestination(route.code, route.family, route.paperId)) },
+    )

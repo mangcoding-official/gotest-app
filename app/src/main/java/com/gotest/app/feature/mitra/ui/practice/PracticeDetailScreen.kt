@@ -32,6 +32,7 @@ import com.gotest.app.feature.mitra.ui.PortalWords
 import com.gotest.app.feature.mitra.ui.content.ClassPills
 import com.gotest.app.feature.mitra.ui.content.StatTile
 import com.gotest.app.feature.mitra.ui.content.scoreText
+import com.gotest.app.feature.mitra.ui.exams.NoticeEffect
 import com.gotest.app.feature.mitra.ui.people.Body
 import com.gotest.app.feature.mitra.ui.people.FieldError
 import com.gotest.app.feature.mitra.ui.people.PortalConfirm
@@ -43,7 +44,11 @@ import com.gotest.app.feature.mitra.ui.people.PortalPageState
 import com.gotest.app.feature.mitra.ui.people.PortalSectionHeader
 import com.gotest.app.feature.mitra.ui.people.wibDate
 import com.gotest.app.feature.mitra.ui.portalWords
+import com.gotest.app.feature.mitra.ui.sessions.communityLine
+import com.gotest.app.feature.mitra.ui.sessions.communityPath
+import com.gotest.app.feature.mitra.ui.sessions.copyPath
 import com.gotest.app.feature.mitra.ui.sessions.packagePath
+import com.gotest.app.feature.mitra.ui.sessions.statsPath
 import com.gotest.app.feature.ruang.domain.MitraRef
 import com.gotest.app.feature.ruang.ui.components.NoticeBox
 
@@ -68,12 +73,15 @@ fun PracticeDetailRoute(
     onOpenProgress: (userId: Long) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: PracticeDetailViewModel = hiltViewModel(),
+    notice: String? = null,
+    onNoticeClear: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val targets by viewModel.targets.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
+    NoticeEffect(notice, snackbar, onNoticeClear)
     PortalEffectsHandler(viewModel.effects, snackbar, onOpenWeb = onOpenWeb)
-    // Back from gotest.id (Ubah Soal, Statistik): the Latihan again.
+    // Back from Ubah Soal, Komunitas, or gotest.id: the Latihan again.
     LifecycleResumeEffect(viewModel) {
         viewModel.refresh()
         onPauseOrDispose { }
@@ -187,8 +195,8 @@ private fun factsText(detail: PracticeDetail): String {
 private const val SECONDS_PER_MINUTE = 60
 
 /**
- * Ubah Soal and Buat Salinan of a Latihan from the Bank Soal, Statistik, and the community actions are on gotest.id;
- * Buat Salinan of a Latihan from Gotest topics opens the rule form here (N2a).
+ * Ubah Soal and Buat Salinan of a Latihan from the Bank Soal open the builder, Statistik and the community actions
+ * their own screens (T-059); Buat Salinan of a Latihan from Gotest topics opens the rule form here (N2a).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -198,14 +206,36 @@ private fun DetailButtons(
 ) {
     val detail = page.practice
     val built = detail.built
-    val webPage = "latihan/${detail.id}"
+    val community = built?.community
+    community?.let { communityLine(it) }?.let { Body(it) }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(GotestTheme.spacing.sm)) {
         if (built != null && detail.editable && !built.frozen) {
-            PlainButton(stringResource(R.string.practice_edit_questions)) { actions.onOpenWeb(packagePath(detail.id)) }
+            PlainButton(stringResource(R.string.practice_edit_questions)) {
+                actions.onOpenWeb(packagePath(detail.id) + "?langkah=soal")
+            }
         }
-        if (built?.canCopy == true) PlainButton(stringResource(R.string.content_copy)) { actions.onOpenWeb(webPage) }
+        if (built?.canCopy ==
+            true
+        ) {
+            PlainButton(stringResource(R.string.content_copy)) { actions.onOpenWeb(copyPath(detail.id)) }
+        }
         if (built == null && page.canCreate) PlainButton(stringResource(R.string.content_copy), actions.onCopy)
-        if (detail.stats != null) PlainButton(stringResource(R.string.content_stats)) { actions.onOpenWeb(webPage) }
+        if (detail.stats !=
+            null
+        ) {
+            PlainButton(
+                stringResource(R.string.content_stats),
+            ) { actions.onOpenWeb(statsPath(detail.id, practice = true)) }
+        }
+        if (community?.canShare == true) {
+            val label = if (community.live) R.string.community_new_version else R.string.community_share
+            PlainButton(stringResource(label)) { actions.onOpenWeb(communityPath(detail.id, community, share = true)) }
+        }
+        if (community?.canWithdraw == true) {
+            PlainButton(stringResource(R.string.community_withdraw)) {
+                actions.onOpenWeb(communityPath(detail.id, community, share = false))
+            }
+        }
         if (detail.editable) {
             GotestButton(
                 text = stringResource(R.string.practice_archive),

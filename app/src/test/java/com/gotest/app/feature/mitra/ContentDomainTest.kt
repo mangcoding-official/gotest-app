@@ -34,9 +34,11 @@ class ContentDomainTest {
         assertEquals(PortalAppPage.Practice, portalAppPage("latihan"))
         assertEquals(PortalAppPage.PracticePackage(812), portalAppPage("latihan/812"))
         assertEquals(PortalAppPage.Discover, portalAppPage("temukan-soal"))
-        // Building from the Bank Soal stays on gotest.id.
-        assertNull(portalAppPage("paket/susun?jenis=latihan"))
-        assertNull(portalAppPage("paket/952/susun"))
+        // Building from the Bank Soal opens the app's builder (T-059).
+        assertEquals(PortalAppPage.Build(tryout = false), portalAppPage("paket/susun?jenis=latihan"))
+        assertEquals(PortalAppPage.Build(tryout = true), portalAppPage("paket/susun?jenis=tryout"))
+        assertEquals(PortalAppPage.Package(952), portalAppPage("paket/952/susun"))
+        assertEquals(PortalAppPage.Package(952, "salin"), portalAppPage("paket/952/salin"))
         assertNull(portalAppPage("latihan/abc"))
     }
 

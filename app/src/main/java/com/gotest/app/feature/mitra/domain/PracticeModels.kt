@@ -133,7 +133,7 @@ data class PracticeDetail(
     @SerialName("rules") val rules: List<PracticeRule> = emptyList(),
     /** A Latihan built from the Bank Soal; its questions are changed on gotest.id. */
     @SerialName("built") val built: BuiltPractice? = null,
-    /** Statistik pembuat for the pengelola (F6-5); shown on gotest.id, so only whether it exists is read. */
+    /** Statistik pembuat for the pengelola (F6-5); its screen reads it again from this page (T-059). */
     @SerialName("stats") val stats: JsonElement? = null,
 ) {
     val editable: Boolean get() = canManage && !archived
@@ -153,6 +153,8 @@ data class BuiltPractice(
     @SerialName("questions") val questions: List<BuiltQuestion> = emptyList(),
     @SerialName("frozen") val frozen: Boolean = false,
     @SerialName("canCopy") val canCopy: Boolean = false,
+    /** Bagikan ke Komunitas (F6-4): the state for everyone, the actions for the pengelola. */
+    @SerialName("community") val community: CommunityState? = null,
 )
 
 /** One question of the Bank Soal in a built Latihan (BankPortal::pickRows): its prompt (HTML) and type. */

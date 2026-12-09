@@ -22,6 +22,52 @@ private fun RichField.withImage(
     media: MediaReply,
 ): RichField = with(doc.insertImage(at, RichHtml.imageTag(media.url)))
 
+/** [this] question with an uploaded picture in [target]: in a field's text, the question's own, or an option's. */
+fun QuestionDraft.placed(
+    target: ImageTarget,
+    media: MediaReply,
+): QuestionDraft =
+    when (target) {
+        is ImageTarget.Inline -> {
+            val field = field(target.field)
+            if (field == null) this else withField(target.field, field.withImage(target.at, media))
+        }
+
+        ImageTarget.Question -> {
+            copy(mediaPath = media.path, mediaUrl = media.url)
+        }
+
+        is ImageTarget.Option -> {
+            copy(
+                options =
+                    options.map {
+                        if (it.id ==
+                            target.id
+                        ) {
+                            it.copy(mediaPath = media.path, mediaUrl = media.url)
+                        } else {
+                            it
+                        }
+                    },
+            )
+        }
+
+        ImageTarget.Passage -> {
+            this
+        }
+    }
+
+/** [this] passage with an uploaded picture in its text or as its own picture. */
+fun GroupDraft.placed(
+    target: ImageTarget,
+    media: MediaReply,
+): GroupDraft =
+    when (target) {
+        is ImageTarget.Inline -> copy(passage = passage.withImage(target.at, media))
+        ImageTarget.Passage -> copy(mediaPath = media.path, mediaUrl = media.url)
+        else -> this
+    }
+
 /** Tambah Soal (no question id, in a passage when a group id is given) or Ubah Soal (web ExamQuestionForm). */
 @HiltViewModel
 class QuestionEditorViewModel
@@ -68,30 +114,7 @@ class QuestionEditorViewModel
             draft: QuestionDraft,
             target: ImageTarget,
             media: MediaReply,
-        ): QuestionDraft =
-            when (target) {
-                is ImageTarget.Inline -> {
-                    val field = draft.field(target.field)
-                    if (field == null) draft else draft.withField(target.field, field.withImage(target.at, media))
-                }
-
-                ImageTarget.Question -> {
-                    draft.copy(mediaPath = media.path, mediaUrl = media.url)
-                }
-
-                is ImageTarget.Option -> {
-                    draft.copy(
-                        options =
-                            draft.options.map {
-                                if (it.id == target.id) it.copy(mediaPath = media.path, mediaUrl = media.url) else it
-                            },
-                    )
-                }
-
-                ImageTarget.Passage -> {
-                    draft
-                }
-            }
+        ): QuestionDraft = draft.placed(target, media)
     }
 
 /** Tambah Naratif (no group id) or Ubah Naratif (web ExamGroupForm). */
@@ -129,12 +152,7 @@ class GroupEditorViewModel
             draft: GroupDraft,
             target: ImageTarget,
             media: MediaReply,
-        ): GroupDraft =
-            when (target) {
-                is ImageTarget.Inline -> draft.copy(passage = draft.passage.withImage(target.at, media))
-                ImageTarget.Passage -> draft.copy(mediaPath = media.path, mediaUrl = media.url)
-                else -> draft
-            }
+        ): GroupDraft = draft.placed(target, media)
     }
 
 /**

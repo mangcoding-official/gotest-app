@@ -9,6 +9,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -28,6 +29,7 @@ import com.gotest.app.feature.mitra.domain.ExamEditorPage
 import com.gotest.app.feature.mitra.domain.ExamPaperInfo
 import com.gotest.app.feature.mitra.domain.ExamScheduleDraft
 import com.gotest.app.feature.mitra.ui.PortalWords
+import com.gotest.app.feature.mitra.ui.bank.PaperSourcesViewModel
 import com.gotest.app.feature.mitra.ui.people.Body
 import com.gotest.app.feature.mitra.ui.people.CardAction
 import com.gotest.app.feature.mitra.ui.people.DialogHeading
@@ -54,6 +56,10 @@ data class ExamPaperNavigation(
     val onOpenWeb: (path: String) -> Unit,
     val onOpenSettings: () -> Unit,
     val onOpenEditor: (PaperEditorTarget) -> Unit = {},
+    /** Ambil dari Bank Soal into this paper (T-059). */
+    val onOpenBankPick: () -> Unit = {},
+    /** Buat dengan AI for this paper (T-059). */
+    val onOpenAi: () -> Unit = {},
 )
 
 /** Everything a paper's page does. */
@@ -83,8 +89,11 @@ fun ExamPaperRoute(
     viewModel: ExamPaperViewModel = hiltViewModel(),
     notice: String? = null,
     onNoticeClear: () -> Unit = {},
+    sourcesViewModel: PaperSourcesViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val sources by sourcesViewModel.sources.collectAsStateWithLifecycle()
+    LaunchedEffect(viewModel.code, viewModel.paperId) { sourcesViewModel.load(viewModel.code, viewModel.paperId) }
     val snackbar = remember { SnackbarHostState() }
     NoticeEffect(notice, snackbar, onNoticeClear)
     PortalEffectsHandler(
@@ -120,7 +129,11 @@ fun ExamPaperRoute(
                         onOpenWeb = viewModel::openWeb,
                         onMove = viewModel::move,
                         onMoveInGroup = viewModel::moveInGroup,
-                    ).actions(),
+                    ).actions()
+                        .copy(
+                            onFromBank = navigation.onOpenBankPick.takeIf { sources?.bank != null },
+                            onAi = navigation.onOpenAi.takeIf { sources?.ai != null },
+                        ),
                 onRemove = viewModel::remove,
                 onOpenList = {
                     viewModel.open(null)

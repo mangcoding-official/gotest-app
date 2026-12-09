@@ -148,10 +148,7 @@ fun PracticeScreen(
             )
         }
         if (loaded.drafts.isNotEmpty()) {
-            PortalSectionHeader(
-                title = stringResource(R.string.practice_drafts),
-                text = stringResource(R.string.content_on_web),
-            )
+            PortalSectionHeader(title = stringResource(R.string.practice_drafts))
             loaded.drafts.forEach { draft ->
                 PortalItemCard(
                     title = draft.name,

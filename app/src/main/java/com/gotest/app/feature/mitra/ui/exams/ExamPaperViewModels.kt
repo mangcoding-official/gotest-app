@@ -72,7 +72,7 @@ class ExamPaperViewModel
          */
         private val picksTargets: Boolean get() = !manager && pages.classes
         val manager: Boolean = savedStateHandle[ARG_MANAGER] ?: true
-        private val paperId: Long = checkNotNull(savedStateHandle[ARG_PAPER])
+        val paperId: Long = checkNotNull(savedStateHandle[ARG_PAPER])
 
         /** The web editor of this paper, where questions and passages are written. */
         val webPath: String get() = "ujian/$paperId"

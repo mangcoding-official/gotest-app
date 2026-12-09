@@ -105,4 +105,5 @@ internal fun paperNotice(entry: NavBackStackEntry): Pair<String?, () -> Unit> {
     return notice to { entry.savedStateHandle[PAPER_NOTICE] = null }
 }
 
-private const val PAPER_NOTICE = "paper_notice"
+/** The saved-state key of a sentence left for the page under an editor. */
+internal const val PAPER_NOTICE = "paper_notice"

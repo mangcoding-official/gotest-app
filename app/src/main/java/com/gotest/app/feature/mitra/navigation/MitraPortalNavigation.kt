@@ -36,6 +36,8 @@ import com.gotest.app.feature.mitra.ui.teachers.TeachersRoute
 import com.gotest.app.feature.ruang.domain.PortalPages
 import com.gotest.app.navigation.HelpDestination
 import com.gotest.app.navigation.MitraActivityDestination
+import com.gotest.app.navigation.MitraAiDestination
+import com.gotest.app.navigation.MitraBankPickDestination
 import com.gotest.app.navigation.MitraClassDestination
 import com.gotest.app.navigation.MitraClassesDestination
 import com.gotest.app.navigation.MitraGuideDestination
@@ -54,8 +56,8 @@ import com.gotest.app.navigation.RuangDestination
 
 /**
  * The Mitra portal (T-058): Beranda, Siswa/Anak, Pengajar, Kelas, Rencana Belajar, Progres, Perkembangan, Catatan
- * Aktivitas, Pengaturan, Panduan, Try Out, Latihan, Temukan Soal, and Ujian in the app; the Bank Soal and the question
- * editor of Ujian open on gotest.id.
+ * Aktivitas, Pengaturan, Panduan, Try Out, Latihan, Temukan Soal, Ujian, and the Bank Soal with Buat dengan AI and
+ * Susun paket (T-059) in the app.
  */
 fun NavGraphBuilder.mitraPortalScreens(navController: NavController) {
     composable<MitraPortalDestination> {
@@ -120,6 +122,7 @@ fun NavGraphBuilder.mitraPortalScreens(navController: NavController) {
     mitraContentScreens(navController)
     mitraExamScreens(navController)
     mitraPaperEditorScreens(navController)
+    mitraBankScreens(navController)
     composable<MitraStudentProgressDestination> { entry ->
         val route = entry.toRoute<MitraStudentProgressDestination>()
         StudentProgressRoute(
@@ -135,7 +138,21 @@ private fun NavController.openPortalPage(
     args: PortalPageArgs,
     page: PortalAppPage,
 ) {
-    if (openContentPage(args, page) || openExamPage(args, page)) return
+    openAnyPortalPage(args, page)
+}
+
+/** Opens the app's screen of [page]; false for a page the app does not have. */
+internal fun NavController.openAnyPortalPage(
+    args: PortalPageArgs,
+    page: PortalAppPage,
+): Boolean =
+    openContentPage(args, page) || openExamPage(args, page) || openBankPage(args, page) || openPeoplePage(args, page)
+
+/** Opens [page] when it is one of the people, settings, or plan pages; false for any other page. */
+private fun NavController.openPeoplePage(
+    args: PortalPageArgs,
+    page: PortalAppPage,
+): Boolean {
     val code = args.code
     val closed = args.closed
     when (page) {
@@ -180,9 +197,10 @@ private fun NavController.openPortalPage(
         }
 
         else -> {
-            Unit
+            return false
         }
     }
+    return true
 }
 
 /** Kelas and one class; a link to them in a Mitra without Kelas (`pages.classes`, a keluarga) says so. */
@@ -285,6 +303,12 @@ private fun NavGraphBuilder.mitraPlanScreens(navController: NavController) {
                     onOpenEditor = { paperId, target ->
                         val place = PaperPlace(route.code, paperId, route.family, route.planId, route.taskId)
                         navController.openPaperEditor(place, target)
+                    },
+                    onOpenBankPick = { paperId ->
+                        navController.navigate(MitraBankPickDestination(route.code, paperId = paperId))
+                    },
+                    onOpenAi = { paperId ->
+                        navController.navigate(MitraAiDestination(route.code, route.family, paperId))
                     },
                 ),
             notice = notice,

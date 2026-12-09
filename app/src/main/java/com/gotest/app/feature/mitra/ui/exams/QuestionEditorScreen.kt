@@ -221,8 +221,9 @@ private fun TypeSection(
     }
 }
 
+/** Pertanyaan: the question's text, and the picture an older question was saved with. */
 @Composable
-private fun PromptSection(form: QuestionForm) {
+internal fun PromptSection(form: QuestionForm) {
     val draft = form.draft
     EditorSection(
         title = stringResource(R.string.editor_prompt),
@@ -252,7 +253,7 @@ private fun PromptSection(form: QuestionForm) {
 
 /** Penilaian: the points, and Cara menilai for the three types that may count per part. */
 @Composable
-private fun ScoringSection(form: QuestionForm) {
+internal fun ScoringSection(form: QuestionForm) {
     val draft = form.draft
     EditorSection(title = stringResource(R.string.editor_scoring)) {
         GotestTextField(

@@ -70,12 +70,15 @@ private fun ChoiceSection(form: QuestionForm) {
             AddButton(stringResource(R.string.editor_option_add)) { form.onChange(draft.addOption()) }
         }
         form.errors.under("content.options", "answerKey.correct").forEach { FieldError(it) }
-        PlanCheckRow(
-            label = stringResource(R.string.editor_fixed_order),
-            checked = draft.fixedOptionOrder,
-            onToggle = { form.onChange(draft.copy(fixedOptionOrder = !draft.fixedOptionOrder)) },
-            hint = stringResource(R.string.editor_fixed_order_hint, form.words.student),
-        )
+        // The order of the options belongs to an Ujian paper; the Bank Soal has none (web `bank`).
+        if (!draft.bank) {
+            PlanCheckRow(
+                label = stringResource(R.string.editor_fixed_order),
+                checked = draft.fixedOptionOrder,
+                onToggle = { form.onChange(draft.copy(fixedOptionOrder = !draft.fixedOptionOrder)) },
+                hint = stringResource(R.string.editor_fixed_order_hint, form.words.student),
+            )
+        }
     }
 }
 

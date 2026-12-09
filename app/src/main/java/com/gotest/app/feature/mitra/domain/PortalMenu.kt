@@ -110,8 +110,8 @@ fun portalWebPath(
 ): String = if (path.isEmpty()) "/mitra/$code" else "/mitra/$code/$path"
 
 /**
- * The portal pages the app has its own screen for (T-058 A4-2, A4-3, A4-4a); every other page, such as the Bank Soal
- * and the question editor of Ujian, still opens on gotest.id.
+ * The portal pages the app has its own screen for (T-058 A4-2, A4-3, A4-4a; T-059 Bank Soal, Buat dengan AI, Susun
+ * paket); every other page still opens on gotest.id.
  */
 sealed interface PortalAppPage {
     data object Students : PortalAppPage
@@ -169,6 +169,38 @@ sealed interface PortalAppPage {
     data class Exam(
         val id: Long,
     ) : PortalAppPage
+
+    /** Bank Soal (T-059). */
+    data object Bank : PortalAppPage
+
+    /** Tulis Soal of the Bank Soal. */
+    data object BankWrite : PortalAppPage
+
+    /** One question of the Bank Soal, by id. */
+    data class BankQuestion(
+        val id: Long,
+    ) : PortalAppPage
+
+    data object BankTopics : PortalAppPage
+
+    data object BankPassages : PortalAppPage
+
+    /** Buat dengan AI of the Bank Soal. */
+    data object BankAi : PortalAppPage
+
+    data object BankFromExam : PortalAppPage
+
+    /** Susun paket: a new Latihan "Pilih soal sendiri" or a new Try Out ([tryout]). */
+    data class Build(
+        val tryout: Boolean,
+    ) : PortalAppPage
+
+    /** A built package: its builder ([part] null), `salin` (a copy), `statistik`, or `komunitas`. */
+    data class Package(
+        val id: Long,
+        val part: String? = null,
+        val query: Map<String, String> = emptyMap(),
+    ) : PortalAppPage
 }
 
 /**
@@ -178,8 +210,48 @@ sealed interface PortalAppPage {
 fun portalAppPage(path: String): PortalAppPage? {
     val page = path.substringBefore('#')
     val anchor = path.substringAfter('#', "").ifEmpty { null }
-    return FIXED_PAGES[page] ?: if (page == "panduan") PortalAppPage.Guide(anchor) else itemPage(page)
+    return FIXED_PAGES[page] ?: if (page == "panduan") PortalAppPage.Guide(anchor) else bankPage(page) ?: itemPage(page)
 }
+
+/**
+ * The pages of T-059: `paket/susun?jenis=latihan|tryout`, `paket/{p}/susun`, `paket/{p}/salin`, `paket/{p}/statistik`,
+ * `paket/{p}/komunitas?…`, and `bank-soal/{q}`.
+ */
+private fun bankPage(page: String): PortalAppPage? {
+    val path = page.substringBefore('?')
+    val query =
+        page
+            .substringAfter('?', "")
+            .split('&')
+            .filter { it.contains('=') }
+            .associate { it.substringBefore('=') to it.substringAfter('=') }
+    val parts = path.split('/')
+    val id = parts.getOrNull(1)?.toLongOrNull()
+    return when {
+        path == "paket/susun" -> {
+            PortalAppPage.Build(tryout = query["jenis"] == "tryout")
+        }
+
+        id == null -> {
+            null
+        }
+
+        parts.first() == "bank-soal" && parts.size == ITEM_PARTS -> {
+            PortalAppPage.BankQuestion(id)
+        }
+
+        parts.first() == "paket" && parts.size <= PACKAGE_PARTS -> {
+            PortalAppPage.Package(id, parts.getOrNull(ITEM_PARTS)?.takeIf { it != "susun" }, query)
+        }
+
+        else -> {
+            null
+        }
+    }
+}
+
+private const val ITEM_PARTS = 2
+private const val PACKAGE_PARTS = 3
 
 /**
  * A page of one item: `perkembangan/{user}`, `rencana/{plan}`, `simulasi/{session}`, `latihan/{package}`, or
@@ -204,6 +276,12 @@ private val FIXED_PAGES: Map<String, PortalAppPage> =
         "latihan" to PortalAppPage.Practice,
         "temukan-soal" to PortalAppPage.Discover,
         "ujian" to PortalAppPage.Exams,
+        "bank-soal" to PortalAppPage.Bank,
+        "bank-soal/tulis" to PortalAppPage.BankWrite,
+        "bank-soal/topik" to PortalAppPage.BankTopics,
+        "bank-soal/naratif" to PortalAppPage.BankPassages,
+        "bank-soal/ai" to PortalAppPage.BankAi,
+        "bank-soal/ambil-ujian" to PortalAppPage.BankFromExam,
     )
 
 private val ITEM_PAGES: Map<String, (Long) -> PortalAppPage> =

@@ -83,6 +83,11 @@ data class QuestionDraft(
     /** The pembahasan of a quiz question (K-RB7); an Ujian paper has none. */
     val explanation: RichField = RichField.EMPTY,
     val quiz: Boolean = false,
+    /**
+     * A question of the Bank Soal Mitra (F6-2): no points, scoring, or option order, and its pembahasan may stay
+     * empty; the topic and passage are sent next to [body].
+     */
+    val bank: Boolean = false,
 ) {
     val choice: Boolean get() = type == ExamItemType.SINGLE || type == ExamItemType.MULTIPLE
 
@@ -92,7 +97,7 @@ data class QuestionDraft(
     /** The body of `POST …/soal` and `PUT …/soal/{q}`, as the web's `payload`. */
     fun body(): JsonObject =
         buildJsonObject {
-            if (quiz) put("explanation", explanation.html)
+            if (quiz || bank) put("explanation", explanation.html)
             put("groupId", groupId?.let(::JsonPrimitive) ?: JsonNull)
             put("type", type)
             put("prompt", prompt.html)

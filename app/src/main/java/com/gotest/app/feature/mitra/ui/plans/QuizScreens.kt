@@ -9,6 +9,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -25,6 +26,7 @@ import com.gotest.app.core.designsystem.theme.GotestTheme
 import com.gotest.app.feature.mitra.domain.QuizPage
 import com.gotest.app.feature.mitra.domain.QuizPreviewPage
 import com.gotest.app.feature.mitra.ui.PortalWords
+import com.gotest.app.feature.mitra.ui.bank.PaperSourcesViewModel
 import com.gotest.app.feature.mitra.ui.exams.NoticeEffect
 import com.gotest.app.feature.mitra.ui.exams.PaperContent
 import com.gotest.app.feature.mitra.ui.exams.PaperEditorTarget
@@ -56,6 +58,9 @@ data class QuizNavigation(
     val onOpenWeb: (path: String) -> Unit,
     /** An editor of the quiz's own paper [paperId]. */
     val onOpenEditor: (paperId: Long, target: PaperEditorTarget) -> Unit = { _, _ -> },
+    /** Ambil dari Bank Soal or Buat dengan AI for the quiz's own paper (T-059). */
+    val onOpenBankPick: (paperId: Long) -> Unit = {},
+    val onOpenAi: (paperId: Long) -> Unit = {},
 )
 
 @Composable
@@ -65,8 +70,12 @@ fun QuizRoute(
     viewModel: QuizViewModel = hiltViewModel(),
     notice: String? = null,
     onNoticeClear: () -> Unit = {},
+    sourcesViewModel: PaperSourcesViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val sources by sourcesViewModel.sources.collectAsStateWithLifecycle()
+    val quizPaper = state.page?.assessment?.id ?: 0L
+    LaunchedEffect(viewModel.code, quizPaper) { sourcesViewModel.load(viewModel.code, quizPaper) }
     val snackbar = remember { SnackbarHostState() }
     PortalEffectsHandler(viewModel.effects, snackbar, onOpenWeb = navigation.onOpenWeb)
     NoticeEffect(notice, snackbar, onNoticeClear)
@@ -96,7 +105,11 @@ fun QuizRoute(
                         onOpenWeb = viewModel::openWeb,
                         onMove = viewModel::move,
                         onMoveInGroup = viewModel::moveInGroup,
-                    ).actions(),
+                    ).actions()
+                        .copy(
+                            onFromBank = { navigation.onOpenBankPick(quizPaper) }.takeIf { sources?.bank != null },
+                            onAi = { navigation.onOpenAi(quizPaper) }.takeIf { sources?.ai != null },
+                        ),
             ),
         snackbar = snackbar,
         modifier = modifier,

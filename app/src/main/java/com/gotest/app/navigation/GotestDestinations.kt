@@ -542,3 +542,93 @@ import kotlinx.serialization.Serializable
     val attemptId: Long,
     val family: Boolean = false,
 )
+
+/** Bank Soal Mitra (web Mitra/Bank/Index, T-059); [manager] words the read-only line after the plan ended. */
+@Serializable data class MitraBankDestination(
+    val code: String,
+    val family: Boolean = false,
+    val manager: Boolean = true,
+    val closed: Int = 0,
+)
+
+/**
+ * Tulis Soal ([questionId] 0) or one question of the Bank Soal (web Mitra/Bank/Edit); "Tulis soal baru" of the builder
+ * names its draft and section ([packageId], [section]).
+ */
+@Serializable data class MitraBankQuestionDestination(
+    val code: String,
+    val family: Boolean = false,
+    val manager: Boolean = true,
+    val questionId: Long = 0,
+    val packageId: Long = 0,
+    val section: Int = 0,
+)
+
+/** Naratif of the Bank Soal (web Mitra/Bank/Passages); [pick] picks one for the question editor. */
+@Serializable data class MitraBankPassagesDestination(
+    val code: String,
+    val manager: Boolean = true,
+    val pick: Boolean = false,
+)
+
+/** Kategori & Topik of the Bank Soal (web Mitra/Bank/Topics). */
+@Serializable data class MitraBankTopicsDestination(
+    val code: String,
+    val manager: Boolean = true,
+)
+
+/** Ambil dari Ujian (web Mitra/Bank/FromExam). */
+@Serializable data class MitraBankFromExamDestination(
+    val code: String,
+)
+
+/** Buat dengan AI of the Bank Soal ([paperId] 0) or of an Ujian paper or quiz (web AiGeneratePanel). */
+@Serializable data class MitraAiDestination(
+    val code: String,
+    val family: Boolean = false,
+    val paperId: Long = 0,
+)
+
+/**
+ * Pilih soal from the Bank Soal (web QuestionPicker): for the builder ([whole] for a Try Out, [exclude] the ids in the
+ * package), or "Ambil dari Bank Soal" into the paper [paperId].
+ */
+@Serializable data class MitraBankPickDestination(
+    val code: String,
+    val paperId: Long = 0,
+    val whole: Boolean = false,
+    val exclude: String = "",
+)
+
+/**
+ * Susun paket (web Mitra/Packages/Build): a new Latihan or Try Out ([tryout], with [questions] chosen in the Bank
+ * Soal), a draft [packageId] ([atQuestions] opens at the Soal step), or a copy of [copyOf].
+ */
+@Serializable data class MitraPackageBuildDestination(
+    val code: String,
+    val family: Boolean = false,
+    val manager: Boolean = true,
+    val packageId: Long = 0,
+    val tryout: Boolean = false,
+    val questions: String = "",
+    val atQuestions: Boolean = false,
+    val copyOf: Long = 0,
+    val closed: Int = 0,
+)
+
+/** Bagikan ke Komunitas and Tarik dari Komunitas of a package (web CommunityShare). */
+@Serializable data class MitraCommunityDestination(
+    val code: String,
+    val packageId: Long,
+    val live: Boolean = false,
+    val canShare: Boolean = true,
+    val canWithdraw: Boolean = false,
+)
+
+/** Statistik pembuat of a package (web CreatorStats); a Latihan reads it from its page ([fromPractice]). */
+@Serializable data class MitraPackageStatsDestination(
+    val code: String,
+    val packageId: Long,
+    val fromPractice: Boolean = false,
+    val name: String = "",
+)

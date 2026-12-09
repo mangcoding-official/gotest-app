@@ -74,7 +74,7 @@ class PracticeViewModel
             open(PracticeDialog.Form(PracticeDraft.of(page.categories, classes(page))))
         }
 
-        /** "Dari soal saya": picking questions from the Bank Soal is on gotest.id. */
+        /** "Dari soal saya": the app's builder picks questions from the Bank Soal (T-059). */
         fun chooseBank() {
             open(null)
             emit(PortalEffect.OpenWeb(BUILD_PATH))
@@ -95,7 +95,7 @@ class PracticeViewModel
             }
         }
 
-        /** A draft from the Bank Soal, continued on gotest.id. */
+        /** A draft from the Bank Soal, continued in the builder (the path opens the app's screen). */
         fun openWeb(path: String) = emit(PortalEffect.OpenWeb(path))
 
         companion object {
@@ -104,7 +104,7 @@ class PracticeViewModel
             const val ARG_MANAGER = "manager"
             const val ARG_COPY = "copyFrom"
 
-            /** "Dari soal saya" on gotest.id (web `mitra.packages.create` with `jenis=latihan`). */
+            /** "Dari soal saya": the builder (web `mitra.packages.create` with `jenis=latihan`). */
             const val BUILD_PATH = "paket/susun?jenis=latihan"
 
             private val FORM_FIELDS =

@@ -91,39 +91,11 @@ fun GroupEditorScreen(
         val draft = editor.draft
         EditorNotice(editor, actions.onOpenWeb)
         if (draft != null) {
-            EditorSection(title = stringResource(R.string.editor_passage)) {
-                GotestTextField(
-                    value = draft.title,
-                    onValueChange = { actions.onChange(draft.copy(title = it.take(TITLE_MAX))) },
-                    label = stringResource(R.string.editor_group_title),
-                    placeholder = stringResource(R.string.editor_group_title_placeholder),
-                    supportingText = state.error("title"),
-                    isError = state.error("title") != null,
-                )
-                RichTextField(
-                    field = draft.passage,
-                    onChange = { actions.onChange(draft.copy(passage = it)) },
-                    spec = RichFieldSpec(placeholder = stringResource(R.string.editor_passage_placeholder)),
-                    onPickImage = { at -> actions.onPick(ImageTarget.Inline(PASSAGE, at)) },
-                    uploading = editor.uploading is ImageTarget.Inline,
-                )
-                Body(stringResource(R.string.editor_formula_hint))
-                EditorImageField(
-                    image =
-                        ImageSlot(
-                            draft.mediaPath,
-                            draft.mediaUrl,
-                            stringResource(R.string.editor_passage_picture),
-                            editor.uploading == ImageTarget.Passage,
-                        ),
-                    actions =
-                        ImageSlotActions(
-                            onPick = { actions.onPick(ImageTarget.Passage) },
-                            onRemove = { actions.onChange(draft.copy(mediaPath = null, mediaUrl = null)) },
-                        ),
-                )
-                state.errors.under("passage", "mediaPath").forEach { FieldError(it) }
-            }
+            PassageFields(
+                PassageForm(draft, state.errors, editor.uploading),
+                onChange = actions.onChange,
+                onPick = actions.onPick,
+            )
             EditorButtons(
                 submitText = stringResource(if (isNew) R.string.editor_add_group else R.string.editor_save_group),
                 state = state,
@@ -211,10 +183,11 @@ fun KeyEditorScreen(
     }
 }
 
+/** The key picked or the accepted answers, the note, and Simpan Kunci (web ExamKeyForm); the Bank Soal shares it. */
 @Composable
-private fun KeyForm(
+internal fun KeyForm(
     draft: KeyDraft,
-    state: PortalPageState<PaperSource, EditorConfirm>,
+    state: PortalPageState<*, *>,
     actions: PartEditorActions<KeyDraft>,
 ) {
     val question = draft.question
@@ -271,3 +244,53 @@ private fun KeyForm(
 private const val PASSAGE = "passage"
 private const val TITLE_MAX = 255
 private const val NOTE_MAX = 500
+
+/** A passage as typed with what its form shows: the server's messages and the picture on its way. */
+data class PassageForm(
+    val draft: GroupDraft,
+    val errors: Map<String, String>,
+    val uploading: ImageTarget?,
+)
+
+/** The fields of a reading passage (web ExamGroupForm): title, text, and its own picture; the Bank Soal shares it. */
+@Composable
+fun PassageFields(
+    form: PassageForm,
+    onChange: (GroupDraft) -> Unit,
+    onPick: (ImageTarget) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    EditorSection(title = stringResource(R.string.editor_passage), modifier = modifier) {
+        GotestTextField(
+            value = form.draft.title,
+            onValueChange = { onChange(form.draft.copy(title = it.take(TITLE_MAX))) },
+            label = stringResource(R.string.editor_group_title),
+            placeholder = stringResource(R.string.editor_group_title_placeholder),
+            supportingText = form.errors["title"],
+            isError = form.errors["title"] != null,
+        )
+        RichTextField(
+            field = form.draft.passage,
+            onChange = { onChange(form.draft.copy(passage = it)) },
+            spec = RichFieldSpec(placeholder = stringResource(R.string.editor_passage_placeholder)),
+            onPickImage = { at -> onPick(ImageTarget.Inline(PASSAGE, at)) },
+            uploading = form.uploading is ImageTarget.Inline,
+        )
+        Body(stringResource(R.string.editor_formula_hint))
+        EditorImageField(
+            image =
+                ImageSlot(
+                    form.draft.mediaPath,
+                    form.draft.mediaUrl,
+                    stringResource(R.string.editor_passage_picture),
+                    form.uploading == ImageTarget.Passage,
+                ),
+            actions =
+                ImageSlotActions(
+                    onPick = { onPick(ImageTarget.Passage) },
+                    onRemove = { onChange(form.draft.copy(mediaPath = null, mediaUrl = null)) },
+                ),
+        )
+        form.errors.under("passage", "mediaPath").forEach { FieldError(it) }
+    }
+}

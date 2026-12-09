@@ -46,7 +46,11 @@ class ExamDomainTest {
         assertEquals(PortalAppPage.Exams, portalAppPage("ujian"))
         assertEquals(PortalAppPage.Exam(801), portalAppPage("ujian/801"))
         assertNull(portalAppPage("ujian/abc"))
-        assertNull(portalAppPage("bank-soal"))
+        // The Bank Soal has its own screens since T-059.
+        assertEquals(PortalAppPage.Bank, portalAppPage("bank-soal"))
+        assertEquals(PortalAppPage.BankWrite, portalAppPage("bank-soal/tulis"))
+        assertEquals(PortalAppPage.BankQuestion(77), portalAppPage("bank-soal/77"))
+        assertNull(portalAppPage("bank-soal/abc"))
     }
 
     @Test

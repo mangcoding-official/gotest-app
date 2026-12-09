@@ -295,6 +295,7 @@ class PortalMenuTest {
         assertEquals(PortalAppPage.Plans, portalAppPage(checkNotNull(Plans.webPath)))
         assertEquals(PortalAppPage.Plan(31), portalAppPage("rencana/31"))
         assertNull(portalAppPage("rencana/31/tugas/5/kuis"))
-        assertNull(portalAppPage(checkNotNull(Bank.webPath)))
+        // The Bank Soal is the app's since T-059.
+        assertEquals(PortalAppPage.Bank, portalAppPage(checkNotNull(Bank.webPath)))
     }
 }

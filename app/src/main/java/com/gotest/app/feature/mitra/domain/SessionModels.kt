@@ -72,7 +72,7 @@ data class SourceLabel(
     }
 }
 
-/** A draft of a package built from the Bank Soal (MitraPackages::draftRows), continued on gotest.id. */
+/** A draft of a package built from the Bank Soal (MitraPackages::draftRows), continued in the builder. */
 @Serializable
 data class PackageDraftRow(
     @SerialName("id") val id: Long,
@@ -81,7 +81,7 @@ data class PackageDraftRow(
     @SerialName("updatedAt") val updatedAt: String? = null,
 )
 
-/** A Try Out this Mitra built from its Bank Soal (F6-3); building and sharing it stay on gotest.id. */
+/** A Try Out this Mitra built from its Bank Soal (F6-3), built and shared in the app's builder (T-059). */
 @Serializable
 data class OwnTryout(
     @SerialName("id") val id: Long,
@@ -92,6 +92,7 @@ data class OwnTryout(
     /** Worked or scheduled: its questions no longer change, Buat Salinan instead of Ubah. */
     @SerialName("frozen") val frozen: Boolean = false,
     @SerialName("canManage") val canManage: Boolean = false,
+    @SerialName("community") val community: CommunityState? = null,
     /** "Dipakai 312 orang" once shared to the community. */
     @SerialName("people") val people: Int? = null,
     @SerialName("hasStats") val hasStats: Boolean = false,

@@ -5,7 +5,6 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.gotest.app.core.network.ApiError
 import com.gotest.app.feature.mitra.data.PortalUploads
-import com.gotest.app.feature.mitra.data.RosterTooLarge
 import com.gotest.app.feature.mitra.domain.ExamQuestion
 import com.gotest.app.feature.mitra.domain.MediaReply
 import com.gotest.app.feature.mitra.domain.MitraExamEditorRepository
@@ -190,29 +189,13 @@ abstract class PaperPartViewModel<D : Any>(
         editing.update { it.copy(uploading = target, imageError = null) }
         viewModelScope.launch {
             val problem =
-                picked(uri).fold(
+                uploads.image(uri).fold(
                     onSuccess = { file -> send(file, target) },
-                    onFailure = { error -> if (error is ImageProblem) error.kind else ImageError.Failed },
+                    onFailure = ::imageError,
                 )
             editing.update { it.copy(uploading = null, imageError = problem) }
         }
     }
-
-    /** The picked file, checked as the web checks it before uploading: JPG, PNG, or WebP up to 2 MB. */
-    private suspend fun picked(uri: String): Result<RosterUpload> =
-        uploads.read(uri, MAX_IMAGE_BYTES).fold(
-            onSuccess = { file ->
-                val type = uploads.type(uri) ?: typeOf(file.fileName)
-                val extension = IMAGE_TYPES[type]
-                val name = if (file.fileName.contains('.')) file.fileName else "gambar.$extension"
-                if (extension == null) {
-                    Result.failure(ImageProblem(ImageError.Format))
-                } else {
-                    Result.success(RosterUpload(file.bytes, name, type))
-                }
-            },
-            onFailure = { error -> Result.failure(ImageProblem(tooLarge(error))) },
-        )
 
     private suspend fun send(
         file: RosterUpload,
@@ -223,10 +206,7 @@ abstract class PaperPartViewModel<D : Any>(
                 editing.update { state -> state.copy(draft = state.draft?.let { place(it, target, media) }) }
                 null
             },
-            onFailure = { error ->
-                val api = error as? ApiError
-                api?.let { ImageError.Server(it.fieldError("image") ?: it.message) } ?: ImageError.Failed
-            },
+            onFailure = ::imageError,
         )
 
     /**
@@ -273,10 +253,6 @@ abstract class PaperPartViewModel<D : Any>(
         }
     }
 
-    private class ImageProblem(
-        val kind: ImageError,
-    ) : Exception()
-
     companion object {
         const val ARG_CODE = "code"
         const val ARG_FAMILY = "family"
@@ -288,18 +264,5 @@ abstract class PaperPartViewModel<D : Any>(
         const val ARG_NUMBER = "number"
 
         private const val UNPROCESSABLE = 422
-        private const val MAX_IMAGE_BYTES = 2L * 1024 * 1024
-        private val IMAGE_TYPES = mapOf("image/jpeg" to "jpg", "image/png" to "png", "image/webp" to "webp")
-
-        private fun tooLarge(error: Throwable): ImageError =
-            if (error is RosterTooLarge) ImageError.TooLarge else ImageError.Failed
-
-        private fun typeOf(name: String): String =
-            when (name.substringAfterLast('.', "").lowercase()) {
-                "jpg", "jpeg" -> "image/jpeg"
-                "png" -> "image/png"
-                "webp" -> "image/webp"
-                else -> ""
-            }
     }
 }

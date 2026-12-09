@@ -77,6 +77,10 @@ data class PaperListActions(
     val onMoveInGroup: (entry: Int, question: Int, delta: Int) -> Unit = { _, _, _ -> },
     /** The web editor, for a question or passage with a formula or other formatting (API-K11 = B). */
     val onOpenWeb: () -> Unit = {},
+    /** "Ambil dari Bank Soal" when this member may use it (`sumber-soal` `bank`, T-059). */
+    val onFromBank: (() -> Unit)? = null,
+    /** "Buat dengan AI" when it is open for this member (`sumber-soal` `ai`, T-059). */
+    val onAi: (() -> Unit)? = null,
 )
 
 /**
@@ -141,6 +145,24 @@ private fun AddButtons(
             size = GotestButtonSize.Small,
             enabled = !full,
         )
+        actions.onFromBank?.let { open ->
+            GotestButton(
+                text = stringResource(R.string.paper_from_bank),
+                onClick = open,
+                variant = GotestButtonVariant.Plain,
+                size = GotestButtonSize.Small,
+                enabled = !full,
+            )
+        }
+        actions.onAi?.let { open ->
+            GotestButton(
+                text = stringResource(R.string.bank_ai),
+                onClick = open,
+                variant = GotestButtonVariant.Plain,
+                size = GotestButtonSize.Small,
+                enabled = !full,
+            )
+        }
     }
 }
 
