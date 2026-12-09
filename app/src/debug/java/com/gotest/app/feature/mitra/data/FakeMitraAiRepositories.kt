@@ -100,6 +100,7 @@ class FakeMitraAiRepository
                 withExplanation = true,
                 mixHint = "Campur: 30% mudah, 50% sedang, 20% sulit.",
                 remainingToday = TODAY,
+                historyUrl = "https://gotest.id/api/v1/mitra/${FakeNoticeStore.SEED_CODE}/bank-soal/ai/riwayat",
             )
 
         override suspend fun bankPage(code: String): Result<AiPage> {

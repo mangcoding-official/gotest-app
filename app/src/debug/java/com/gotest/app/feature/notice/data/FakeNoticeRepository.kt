@@ -72,6 +72,7 @@ class FakeNoticeStore
                 assessmentId = paperId.takeIf { it > 0 },
                 mitraBank = paperId == 0L,
                 statusUrl = "$base/ai/$id",
+                historyUrl = "$base/ai/riwayat",
             )
 
             private fun seedDone() =

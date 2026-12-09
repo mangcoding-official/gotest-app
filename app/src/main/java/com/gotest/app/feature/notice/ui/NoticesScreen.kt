@@ -31,6 +31,9 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gotest.app.R
 import com.gotest.app.core.designsystem.component.GotestBackButton
+import com.gotest.app.core.designsystem.component.GotestButton
+import com.gotest.app.core.designsystem.component.GotestButtonSize
+import com.gotest.app.core.designsystem.component.GotestButtonVariant
 import com.gotest.app.core.designsystem.component.GotestCard
 import com.gotest.app.core.designsystem.component.GotestEmptyView
 import com.gotest.app.core.designsystem.component.GotestErrorView
@@ -51,6 +54,7 @@ import java.time.format.DateTimeParseException
 fun NoticesRoute(
     onBack: () -> Unit,
     onOpenGeneration: (NoticeGeneration) -> Unit,
+    onOpenHistory: (NoticeGeneration) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: NoticesViewModel = hiltViewModel(),
 ) {
@@ -61,7 +65,7 @@ fun NoticesRoute(
         onPauseOrDispose { }
     }
     ObserveAsEvents(viewModel.opens, onEvent = onOpenGeneration)
-    NoticesScreen(state, onBack, viewModel::retry, viewModel::open, modifier)
+    NoticesScreen(state, onBack, viewModel::retry, viewModel::open, onOpenHistory, modifier)
 }
 
 /** Pemberitahuan: how many are not read, then each one, newest first; a tap opens its drafts. */
@@ -71,6 +75,7 @@ fun NoticesScreen(
     onBack: () -> Unit,
     onRetry: () -> Unit,
     onOpen: (Notice) -> Unit,
+    onOpenHistory: (NoticeGeneration) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val insets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
@@ -100,7 +105,7 @@ fun NoticesScreen(
             }
 
             page != null -> {
-                NoticeList(page, onOpen, fill)
+                NoticeList(page, onOpen, onOpenHistory, fill)
             }
 
             state.failed -> {
@@ -118,6 +123,7 @@ fun NoticesScreen(
 private fun NoticeList(
     page: NoticePage,
     onOpen: (Notice) -> Unit,
+    onOpenHistory: (NoticeGeneration) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val spacing = GotestTheme.spacing
@@ -126,7 +132,9 @@ private fun NoticeList(
         contentPadding = PaddingValues(spacing.screenHorizontal, spacing.lg),
         verticalArrangement = Arrangement.spacedBy(spacing.sm),
     ) {
-        items(page.data, key = { it.id }) { notice -> NoticeCard(notice, onOpen = { onOpen(notice) }) }
+        items(page.data, key = { it.id }) { notice ->
+            NoticeCard(notice, onOpen = { onOpen(notice) }, onOpenHistory = onOpenHistory)
+        }
     }
 }
 
@@ -135,6 +143,7 @@ private fun NoticeList(
 private fun NoticeCard(
     notice: Notice,
     onOpen: () -> Unit,
+    onOpenHistory: (NoticeGeneration) -> Unit,
 ) {
     val colors = GotestTheme.colors
     GotestCard(
@@ -174,11 +183,39 @@ private fun NoticeCard(
                 color = colors.textSecondary,
             )
         }
-        if (notice.generation?.opensInApp == true) {
-            Text(
-                text = stringResource(if (notice.stopped) R.string.notice_see else R.string.notice_check_drafts),
-                style = MaterialTheme.typography.labelLarge,
-                color = colors.textBrandDark,
+        NoticeLinks(notice, onOpenHistory)
+    }
+}
+
+/** Where a tap leads, and Riwayat Buat dengan AI of the bank or the paper. */
+@Composable
+private fun NoticeLinks(
+    notice: Notice,
+    onOpenHistory: (NoticeGeneration) -> Unit,
+) {
+    val generation = notice.generation ?: return
+    if (!generation.opensInApp && !generation.historyInApp) return
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(GotestTheme.spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text =
+                if (generation.opensInApp) {
+                    stringResource(if (notice.stopped) R.string.notice_see else R.string.notice_check_drafts)
+                } else {
+                    ""
+                },
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.labelLarge,
+            color = GotestTheme.colors.textBrandDark,
+        )
+        if (generation.historyInApp) {
+            GotestButton(
+                text = stringResource(R.string.ai_history),
+                onClick = { onOpenHistory(generation) },
+                variant = GotestButtonVariant.Text,
+                size = GotestButtonSize.Small,
             )
         }
     }
@@ -221,5 +258,5 @@ private fun NoticesScreenPreview() {
             ),
             unread = 1,
         )
-    GotestTheme { NoticesScreen(NoticesState(page), onBack = {}, onRetry = {}, onOpen = {}) }
+    GotestTheme { NoticesScreen(NoticesState(page), onBack = {}, onRetry = {}, onOpen = {}, onOpenHistory = {}) }
 }

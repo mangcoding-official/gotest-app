@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -25,6 +26,7 @@ import com.gotest.app.core.designsystem.theme.GotestTheme
 import com.gotest.app.feature.mitra.domain.AiDraft
 import com.gotest.app.feature.mitra.domain.AiGeneration
 import com.gotest.app.feature.mitra.domain.AiTarget
+import com.gotest.app.feature.mitra.domain.asObject
 import com.gotest.app.feature.mitra.domain.keyText
 import com.gotest.app.feature.mitra.ui.exams.AnswerSections
 import com.gotest.app.feature.mitra.ui.exams.DraftField
@@ -35,8 +37,11 @@ import com.gotest.app.feature.mitra.ui.exams.ScoringSection
 import com.gotest.app.feature.mitra.ui.exams.questionTypeLabel
 import com.gotest.app.feature.mitra.ui.people.Body
 import com.gotest.app.feature.mitra.ui.people.FieldError
+import com.gotest.app.feature.ruang.domain.ExamContent
 import com.gotest.app.feature.ruang.ui.components.NoticeBox
 import com.gotest.app.feature.ruang.ui.components.NoticeTone
+import com.gotest.app.feature.ruang.ui.work.ExamAnswerArea
+import kotlinx.serialization.json.JsonElement
 
 /**
  * The steps, "X dari N soal jadi", the time running, what the way of making means, and Batal while it runs from this
@@ -299,6 +304,7 @@ private fun AiDraftCard(
         draft.reasons.forEach { Body("• $it") }
         Body(questionTypeLabel(question.type))
         RichText(content = question.prompt.orEmpty(), isHtml = true, style = MaterialTheme.typography.bodyMedium)
+        DraftChoices(question.type, question.content)
         Body(
             stringResource(
                 R.string.exam_paper_key,
@@ -332,6 +338,16 @@ private fun AiDraftCard(
             )
         }
     }
+}
+
+/** The options, statements, or pairs of a draft, read only, drawn like the question itself (web DraftBody). */
+@Composable
+private fun DraftChoices(
+    type: String,
+    content: JsonElement?,
+) {
+    val parsed = remember(type, content) { ExamContent.of(type, content.asObject()) }
+    if (parsed !is ExamContent.ShortAnswer) ExamAnswerArea(content = parsed, answer = null, onAnswer = null)
 }
 
 @Composable

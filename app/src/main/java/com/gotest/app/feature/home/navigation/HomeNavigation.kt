@@ -17,6 +17,7 @@ import com.gotest.app.navigation.HelpTopicDestination
 import com.gotest.app.navigation.HistoryDetailDestination
 import com.gotest.app.navigation.HomeDestination
 import com.gotest.app.navigation.MitraAiDestination
+import com.gotest.app.navigation.MitraAiHistoryDestination
 import com.gotest.app.navigation.MitraGateDetailsDestination
 import com.gotest.app.navigation.MitraPortalDestination
 import com.gotest.app.navigation.MultiplayerDestination
@@ -85,6 +86,10 @@ fun NavGraphBuilder.homeScreens(navController: NavController) {
                 navController.navigate(
                     MitraAiDestination(code, paperId = generation.paperId, generation = generation.id),
                 )
+            },
+            onOpenHistory = { generation ->
+                val code = generation.organizationCode ?: return@NoticesRoute
+                navController.navigate(MitraAiHistoryDestination(code, paperId = generation.paperId))
             },
         )
     }

@@ -346,4 +346,16 @@
     <string name="stats_per_question">Per soal</string>
     <string name="stats_row">%1$s%% benar · %2$s%% kosong · %3$s jawaban</string>
     <string name="stats_review">Perlu ditinjau</string>
+    <!-- Riwayat Buat dengan AI (web AiHistoryList, Mitra/Bank/AiHistory) -->
+    <string name="ai_history">Riwayat</string>
+    <string name="ai_history_title">Riwayat Buat dengan AI</string>
+    <string name="ai_history_subtitle">Pembuatan soal Anda dalam 30 hari terakhir.</string>
+    <string name="ai_history_empty">Belum ada pembuatan soal dengan AI dalam 30 hari terakhir.</string>
+    <string name="ai_history_running">Sedang dibuat</string>
+    <string name="ai_history_others">Pembuatan lain</string>
+    <string name="ai_history_view_drafts">Lihat draf</string>
+    <string name="ai_history_view_progress">Lihat perkembangan</string>
+    <string name="ai_history_previous">Sebelumnya</string>
+    <string name="ai_history_next">Berikutnya</string>
+    <string name="ai_history_page">Halaman %1$d dari %2$d</string>
 </resources>

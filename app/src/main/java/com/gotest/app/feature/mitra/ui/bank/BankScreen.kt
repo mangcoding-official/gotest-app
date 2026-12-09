@@ -47,6 +47,8 @@ data class BankNavigation(
     val onOpenQuestion: (Long) -> Unit,
     val onWrite: () -> Unit,
     val onOpenAi: () -> Unit,
+    /** Riwayat Buat dengan AI. */
+    val onOpenAiHistory: () -> Unit,
     val onOpenFromExam: () -> Unit,
     val onOpenPassages: () -> Unit,
     val onOpenTopics: () -> Unit,
@@ -187,6 +189,7 @@ private fun pageMenu(
     listOfNotNull(
         CardAction(stringResource(R.string.bank_from_exam), navigation.onOpenFromExam).takeIf { page.hasExams },
         CardAction(stringResource(R.string.bank_ai), navigation.onOpenAi).takeIf { page.aiAvailable },
+        CardAction(stringResource(R.string.ai_history_title), navigation.onOpenAiHistory).takeIf { page.aiAvailable },
         CardAction(stringResource(R.string.bank_passages), navigation.onOpenPassages),
         CardAction(stringResource(R.string.bank_topics), navigation.onOpenTopics),
     )

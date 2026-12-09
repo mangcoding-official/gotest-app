@@ -23,6 +23,9 @@ body {
     -webkit-tap-highlight-color: transparent;
 }
 .rich-content { overflow-wrap: anywhere; word-break: break-word; }
+/* Each paragraph takes its direction from its first letter: Arabic reads right to left, Latin left to right. */
+.rich-content, .rich-content p, .rich-content li, .rich-content h2, .rich-content h3, .rich-content blockquote,
+.rich-content div { unicode-bidi: plaintext; }
 .rich-content p { margin: 0 0 0.5em; }
 .rich-content > :last-child { margin-bottom: 0; }
 .rich-content strong, .rich-content b { font-weight: 600; }

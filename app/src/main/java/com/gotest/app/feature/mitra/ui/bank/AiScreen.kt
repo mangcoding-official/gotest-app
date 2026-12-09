@@ -68,6 +68,8 @@ data class AiActions(
     val onCreateTopic: (TopicFields) -> Unit = {},
     /** Lihat or Lihat perkembangan: follows a generation made in the background. */
     val onFollow: (Long) -> Unit = {},
+    /** Riwayat Buat dengan AI of this bank or paper. */
+    val onOpenHistory: () -> Unit = {},
 )
 
 /** What the AI page shows besides its options. */
@@ -85,6 +87,7 @@ data class AiView(
 @Composable
 fun AiRoute(
     onBack: () -> Unit,
+    onOpenHistory: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: AiViewModel = hiltViewModel(),
 ) {
@@ -134,6 +137,7 @@ fun AiRoute(
                     viewModel.topicMaker.make(fields) { topic -> viewModel.settings { it.copy(topicId = topic.id) } }
                 },
                 onFollow = { id -> viewModel.follower.follow(id, waitFirst = false) },
+                onOpenHistory = onOpenHistory,
             ),
         snackbar = snackbar,
         modifier = modifier,
@@ -161,6 +165,16 @@ fun AiScreen(
         snackbar = snackbar,
         modifier = modifier,
         subtitle = stringResource(subtitle),
+        topActions = {
+            if (state.page?.ai?.historyUrl != null && view.work.editing == null) {
+                GotestButton(
+                    text = stringResource(R.string.ai_history),
+                    onClick = actions.onOpenHistory,
+                    variant = GotestButtonVariant.Text,
+                    size = GotestButtonSize.Small,
+                )
+            }
+        },
     ) { page ->
         if (view.work.editing != null) {
             AiEditForm(view, state.busy, actions)

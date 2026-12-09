@@ -593,6 +593,15 @@ import kotlinx.serialization.Serializable
     val generation: Long = 0,
 )
 
+/**
+ * Riwayat Buat dengan AI of the Bank Soal Mitra ([paperId] 0) or of one Ujian paper or quiz (Ardy, 9 Desember 2026).
+ */
+@Serializable data class MitraAiHistoryDestination(
+    val code: String,
+    val family: Boolean = false,
+    val paperId: Long = 0,
+)
+
 /** Pemberitahuan: Buat di latar belakang finished or stopped (keputusan Ardy 9 Desember 2026). */
 @Serializable data object NoticesDestination
 

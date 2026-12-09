@@ -1,14 +1,17 @@
 package com.gotest.app.feature.mitra.data.di
 
 import com.gotest.app.BuildConfig
+import com.gotest.app.feature.mitra.data.ApiMitraAiHistoryRepository
 import com.gotest.app.feature.mitra.data.ApiMitraAiRepository
 import com.gotest.app.feature.mitra.data.ApiMitraBankLibraryRepository
 import com.gotest.app.feature.mitra.data.ApiMitraBankRepository
 import com.gotest.app.feature.mitra.data.ApiMitraPackagesRepository
+import com.gotest.app.feature.mitra.data.FakeMitraAiHistoryRepository
 import com.gotest.app.feature.mitra.data.FakeMitraAiRepository
 import com.gotest.app.feature.mitra.data.FakeMitraBankLibraryRepository
 import com.gotest.app.feature.mitra.data.FakeMitraBankRepository
 import com.gotest.app.feature.mitra.data.FakeMitraPackagesRepository
+import com.gotest.app.feature.mitra.domain.MitraAiHistoryRepository
 import com.gotest.app.feature.mitra.domain.MitraAiRepository
 import com.gotest.app.feature.mitra.domain.MitraBankLibraryRepository
 import com.gotest.app.feature.mitra.domain.MitraBankRepository
@@ -43,6 +46,12 @@ object MitraBankDataModule {
         fake: Provider<FakeMitraAiRepository>,
         api: Provider<ApiMitraAiRepository>,
     ): MitraAiRepository = if (BuildConfig.USE_API) api.get() else fake.get()
+
+    @Provides
+    fun provideMitraAiHistoryRepository(
+        fake: Provider<FakeMitraAiHistoryRepository>,
+        api: Provider<ApiMitraAiHistoryRepository>,
+    ): MitraAiHistoryRepository = if (BuildConfig.USE_API) api.get() else fake.get()
 
     @Provides
     fun provideMitraPackagesRepository(

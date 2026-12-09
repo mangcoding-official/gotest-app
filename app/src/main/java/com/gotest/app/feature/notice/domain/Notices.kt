@@ -52,12 +52,17 @@ data class NoticeGeneration(
     @SerialName("mitraBank") val mitraBank: Boolean = false,
     /** Null for the Bank Soal Gotest, which the app does not have. */
     @SerialName("statusUrl") val statusUrl: String? = null,
+    /** Riwayat Buat dengan AI of the bank or the paper; null for the Bank Soal Gotest. */
+    @SerialName("historyUrl") val historyUrl: String? = null,
 ) {
     /** The paper of the generation; 0 for the Bank Soal Mitra. */
     val paperId: Long get() = if (mitraBank) 0 else assessmentId ?: 0
 
     /** The app can open it: a Mitra's Bank Soal or paper with an address for its state. */
     val opensInApp: Boolean get() = organizationCode != null && statusUrl != null && (mitraBank || paperId > 0)
+
+    /** Its Riwayat can be opened in the app. */
+    val historyInApp: Boolean get() = organizationCode != null && historyUrl != null && (mitraBank || paperId > 0)
 }
 
 interface NoticeRepository {

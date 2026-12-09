@@ -30,6 +30,7 @@ import com.gotest.app.feature.mitra.ui.build.BuilderRoute
 import com.gotest.app.feature.mitra.ui.build.CommunityRoute
 import com.gotest.app.feature.mitra.ui.build.StatsRoute
 import com.gotest.app.navigation.MitraAiDestination
+import com.gotest.app.navigation.MitraAiHistoryDestination
 import com.gotest.app.navigation.MitraBankDestination
 import com.gotest.app.navigation.MitraBankFromExamDestination
 import com.gotest.app.navigation.MitraBankPassagesDestination
@@ -68,6 +69,7 @@ fun NavGraphBuilder.mitraBankScreens(navController: NavController) {
                         )
                     },
                     onOpenAi = { navController.navigate(MitraAiDestination(route.code, route.family)) },
+                    onOpenAiHistory = { navController.navigate(MitraAiHistoryDestination(route.code, route.family)) },
                     onOpenFromExam = { navController.navigate(MitraBankFromExamDestination(route.code)) },
                     onOpenPassages = {
                         navController.navigate(
@@ -150,9 +152,16 @@ private fun NavGraphBuilder.mitraBankToolScreens(navController: NavController) {
     composable<MitraBankFromExamDestination> {
         FromExamRoute(onBack = navController::navigateUp)
     }
-    composable<MitraAiDestination> {
-        AiRoute(onBack = navController::navigateUp)
+    composable<MitraAiDestination> { entry ->
+        val route = entry.toRoute<MitraAiDestination>()
+        AiRoute(
+            onBack = navController::navigateUp,
+            onOpenHistory = {
+                navController.navigate(MitraAiHistoryDestination(route.code, route.family, route.paperId))
+            },
+        )
     }
+    mitraAiHistoryScreen(navController)
     composable<MitraBankPickDestination> {
         QuestionPickerRoute(
             navigation =

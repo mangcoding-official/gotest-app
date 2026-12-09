@@ -47,6 +47,8 @@ data class AiOptions(
     @SerialName("bankTarget") val bankTarget: Boolean = false,
     /** Buat di latar belakang here (keputusan Ardy 9 Desember 2026); the API leaves `notices` empty. */
     @SerialName("background") val background: AiBackground? = null,
+    /** Riwayat Buat dengan AI of this bank or paper (Ardy, 9 Desember 2026); null when there is none. */
+    @SerialName("historyUrl") val historyUrl: String? = null,
 ) {
     /** Neither a key nor Kredit Gotest: nothing can be made here. */
     val closed: Boolean get() = keys.isEmpty() && !credit.available
