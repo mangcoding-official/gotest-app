@@ -49,7 +49,8 @@ fun GateTypesScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val total = GateSteps.of(uiState.picked ?: GateKind.FAMILY, guest = true).total
+    // Jenis counts for the institutions only; a keluarga's steps start at Akun (T-061).
+    val total = GateSteps.of(INSTITUTION_STEPS, guest = true).total
     AuthFormCard(
         title = stringResource(R.string.gate_types_title),
         subtitle = stringResource(R.string.gate_step, 1, total),
@@ -115,3 +116,6 @@ private fun GateTypesScreenPreview() {
         )
     }
 }
+
+/** Any kind other than keluarga: the Jenis step counts for it. */
+private const val INSTITUTION_STEPS = "guru"

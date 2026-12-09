@@ -24,6 +24,7 @@ import com.gotest.app.core.designsystem.component.GotestPullToRefresh
 import com.gotest.app.core.designsystem.icon.GotestIcons
 import com.gotest.app.core.designsystem.theme.GotestTheme
 import com.gotest.app.feature.mitra.domain.CommunityNews
+import com.gotest.app.feature.mitra.domain.FamilyResults
 import com.gotest.app.feature.mitra.domain.MitraPortalPage
 import com.gotest.app.feature.mitra.domain.PortalAppPage
 import com.gotest.app.feature.mitra.domain.PortalMenu
@@ -106,6 +107,7 @@ fun PortalRoute(
                 onMenuOpenChange = viewModel::setMenuOpen,
                 onStartHiddenChange = viewModel::setStartHidden,
                 onOpenPage = openPage,
+                onRetryFamilyResults = viewModel::retryFamilyResults,
                 onMenuItem = { item ->
                     viewModel.setMenuOpen(false)
                     when {
@@ -135,6 +137,8 @@ data class PortalActions(
     val onOpenRuang: (code: String) -> Unit = {},
     /** Null: no bell. */
     val onOpenNotices: (() -> Unit)? = null,
+    /** Coba Lagi on a parent's "Hasil terbaru anak". */
+    val onRetryFamilyResults: () -> Unit = {},
 )
 
 @Composable
@@ -148,7 +152,7 @@ fun PortalScreen(
     val words = portalWords(beranda?.family == true, beranda?.pages ?: PortalPages())
     RuangScaffold(
         title = beranda?.page?.organization?.name ?: stringResource(R.string.portal_role_manager),
-        subtitle = beranda?.let { portalRoleLabel(it.manager, words) },
+        subtitle = beranda?.let { portalRoleLabel(it.manager, words, it.family) },
         onBack = actions.onBack,
         modifier = modifier,
         actions = {
@@ -193,6 +197,7 @@ fun PortalScreen(
                         words = words,
                         startHidden = uiState.startHidden,
                         actions = actions,
+                        familyResults = uiState.familyResults,
                     )
                 }
             }
@@ -221,6 +226,7 @@ private fun PortalContent(
     words: PortalWords,
     startHidden: Boolean,
     actions: PortalActions,
+    familyResults: FamilyResults? = null,
 ) {
     val spacing = GotestTheme.spacing
     val page = beranda.page
@@ -239,6 +245,14 @@ private fun PortalContent(
         }
         beranda.teacherSeatsFull?.let { message ->
             NoticeBox(text = message, tone = NoticeTone.Danger)
+        }
+        // A parent's first question is how the children are doing (T-061 L6).
+        familyResults?.let { results ->
+            FamilyResultsCard(
+                results = results,
+                onOpenChild = { id -> actions.onOpenPage("perkembangan/$id") },
+                onRetry = actions.onRetryFamilyResults,
+            )
         }
         if (beranda.noClass) {
             NoClassCard(practiceOpen = page.publishedPracticeCount != null, examsOpen = beranda.member.exams)

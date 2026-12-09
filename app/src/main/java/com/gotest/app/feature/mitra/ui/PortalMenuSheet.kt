@@ -72,7 +72,7 @@ fun PortalMenuSheet(
             verticalArrangement = Arrangement.spacedBy(spacing.md),
         ) {
             SheetHeader(
-                role = beranda?.let { portalRoleLabel(it.manager, words) }.orEmpty(),
+                role = beranda?.let { portalRoleLabel(it.manager, words, it.family) }.orEmpty(),
                 name = beranda?.page?.organization?.name ?: title,
                 onClose = actions.onDismiss,
             )

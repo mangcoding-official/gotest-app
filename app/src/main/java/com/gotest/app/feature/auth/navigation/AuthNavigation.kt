@@ -42,6 +42,7 @@ fun NavGraphBuilder.authScreens(navController: NavController) {
         OnboardingRoute(
             onSignIn = { navController.navigate(LoginDestination()) },
             onRegister = { navController.navigate(RegisterDestination()) },
+            onParent = { navController.navigate(RegisterDestination(gateType = GateKind.FAMILY)) },
         )
     }
     accountScreens(navController)

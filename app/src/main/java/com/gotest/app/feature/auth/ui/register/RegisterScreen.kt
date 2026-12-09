@@ -48,6 +48,7 @@ import com.gotest.app.feature.auth.ui.components.InfoProblemView
 import com.gotest.app.feature.auth.ui.components.MitraGateActions
 import com.gotest.app.feature.auth.ui.components.MitraGateRibbonBar
 import com.gotest.app.feature.auth.ui.components.MitraSignUpSection
+import com.gotest.app.feature.auth.ui.components.ParentSignUpCard
 import com.gotest.app.feature.auth.ui.components.registerHeading
 import com.gotest.app.feature.auth.ui.components.rememberGoogleIdToken
 import com.gotest.app.feature.auth.ui.phone.PhoneCodeForm
@@ -130,6 +131,10 @@ fun RegisterScreen(
                 { MitraGateRibbonBar(ribbon = ribbon, onCancel = mitraActions.onCancel) }
             },
     ) {
+        // A parent who opened the student Daftar sees its own way first (T-061 L2).
+        if (uiState.ribbon == null && codeStep == null && uiState.joinNotice == null) {
+            ParentSignUpCard(onParent = mitraActions.onParent)
+        }
         uiState.joinNotice?.let { JoinNoticeBox(it, onDrop = { onEvent(RegisterUiEvent.DropJoinCode) }) }
         // Nomor HP first while WhatsApp codes are available, as on the web.
         var phoneTab by rememberSaveable { mutableStateOf(true) }

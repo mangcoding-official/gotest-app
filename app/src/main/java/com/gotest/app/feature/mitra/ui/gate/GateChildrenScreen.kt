@@ -8,6 +8,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -75,27 +78,45 @@ fun GateChildrenScreen(
         uiState.login?.let { ChildLoginDialog(login = it, onDismiss = actions.onCloseLogin) }
         GateText(stringResource(R.string.gate_children_subtitle))
         uiState.seatsUsed?.let { (used, limit) -> GateText(stringResource(R.string.gate_children_seats, used, limit)) }
+        // After the first child the way on comes first and the next child's form opens on request (T-061 L4).
+        var addMore by rememberSaveable { mutableStateOf(false) }
         if (any) {
             AddedChildren(uiState.added)
             uiState.familyCode?.let { FamilyCodeSummary(it) }
-        }
-        GotestCard(modifier = Modifier.fillMaxWidth()) {
-            Text(
-                text = stringResource(if (any) R.string.gate_children_more else R.string.gate_children_first),
-                style = MaterialTheme.typography.titleSmall,
-                color = GotestTheme.colors.textPrimary,
+            GotestButton(
+                text = stringResource(R.string.gate_children_continue),
+                onClick = actions.onDone,
+                modifier = Modifier.fillMaxWidth(),
             )
-            if (!any) GateText(stringResource(R.string.gate_children_how))
-            ChildFields(uiState = uiState, actions = actions)
+        }
+        if (!any || addMore) {
+            GotestCard(modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    text = stringResource(if (any) R.string.gate_children_more else R.string.gate_children_first),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = GotestTheme.colors.textPrimary,
+                )
+                if (!any) GateText(stringResource(R.string.gate_children_how))
+                ChildFields(uiState = uiState, actions = actions)
+            }
+        } else {
+            GotestButton(
+                text = stringResource(R.string.gate_children_more),
+                onClick = { addMore = true },
+                modifier = Modifier.fillMaxWidth(),
+                variant = GotestButtonVariant.Plain,
+            )
         }
         Column(verticalArrangement = Arrangement.spacedBy(GotestTheme.spacing.sm)) {
             GateText(stringResource(R.string.gate_children_later))
-            GotestButton(
-                text = stringResource(if (any) R.string.gate_children_done else R.string.gate_children_skip),
-                onClick = actions.onDone,
-                modifier = Modifier.fillMaxWidth(),
-                variant = if (any) GotestButtonVariant.Filled else GotestButtonVariant.Plain,
-            )
+            if (!any) {
+                GotestButton(
+                    text = stringResource(R.string.gate_children_skip),
+                    onClick = actions.onDone,
+                    modifier = Modifier.fillMaxWidth(),
+                    variant = GotestButtonVariant.Plain,
+                )
+            }
         }
     }
 }

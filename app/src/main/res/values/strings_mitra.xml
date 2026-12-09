@@ -75,6 +75,18 @@
     <string name="portal_step_children_text">Anak masuk dengan kode keluarga dan PIN yang Anda buat.</string>
     <string name="portal_step_children_done">%1$d anak</string>
     <string name="portal_step_children_action">Tambah Anak</string>
+    <!-- T-061 L6: a parent's third step and the latest results of each child (keputusan Deni) -->
+    <string name="portal_step_results_title">Lihat hasil anak</string>
+    <string name="portal_step_practice_action_family">Buat Latihan</string>
+    <string name="portal_step_results_text">Hasil muncul di Beranda setelah anak menyelesaikan Latihan.</string>
+    <string name="portal_step_results_done">%1$d anak sudah mengerjakan</string>
+    <string name="portal_role_family">Keluarga</string>
+    <string name="portal_stat_teachers_family">Orang tua dan tutor lain</string>
+    <string name="family_results_title">Hasil terbaru anak</string>
+    <string name="family_results_none">Belum mengerjakan Latihan.</string>
+    <string name="family_results_line">%1$s · Nilai %2$s · %3$s</string>
+    <string name="family_results_failed">Hasil anak belum bisa dimuat.</string>
+    <string name="family_results_open">Lihat perkembangan %1$s</string>
     <string name="portal_step_students_title">Ajak %1$s masuk kelas</string>
     <string name="portal_step_students_text">Buka satu kelas, tekan Nyalakan kode kelas, lalu bagikan kodenya, misalnya di grup WhatsApp kelas.</string>
     <string name="portal_step_students_done">%1$d %2$s</string>

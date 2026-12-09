@@ -107,7 +107,14 @@ private fun GateDetailsBody(
             GatePlans(uiState = uiState, details = details, onPick = { onEvent(GateDetailsEvent.PlanPicked(it)) })
             GateFormMessage(uiState.problem)
             GotestButton(
-                text = stringResource(if (uiState.isSubmitting) R.string.auth_processing else R.string.gate_create),
+                text =
+                    stringResource(
+                        when {
+                            uiState.isSubmitting -> R.string.auth_processing
+                            details.type == GateKind.FAMILY -> R.string.gate_create_family
+                            else -> R.string.gate_create
+                        },
+                    ),
                 onClick = { onEvent(GateDetailsEvent.Submit) },
                 modifier = Modifier.fillMaxWidth(),
                 enabled = uiState.canSubmit,

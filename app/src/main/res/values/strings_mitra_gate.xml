@@ -5,7 +5,7 @@
     <!-- Pita langkah di Masuk dan Daftar (OnboardingRibbon) -->
     <string name="gate_ribbon">Daftar Mitra %1$s · Langkah %2$d dari %3$d</string>
     <string name="gate_ribbon_cancel">Batal</string>
-    <string name="gate_family_label">Keluarga</string>
+    <string name="gate_ribbon_family">Daftar keluarga · Langkah %1$d dari %2$d</string>
 
     <!-- Langkah Jenis (Start) -->
     <string name="gate_step">Langkah %1$d dari %2$d</string>
@@ -50,6 +50,8 @@
     <string name="gate_plan_none_used">Masa coba sudah pernah dipakai akun ini. Ajukan paket di Pengaturan setelah Mitra dibuat.</string>
     <string name="gate_plan_none">Ajukan paket di Pengaturan setelah Mitra dibuat.</string>
     <string name="gate_create">Buat Mitra</string>
+    <string name="gate_create_family">Buat keluarga</string>
+    <string name="gate_details_family_hint">Nama ini dilihat anak saat masuk.</string>
 
     <!-- Langkah Tambah anak (Children) -->
     <string name="gate_children_title">Tambah anak</string>
@@ -60,9 +62,9 @@
     <string name="gate_children_how">Anak masuk dengan kode keluarga dan PIN dari Gotest.</string>
     <string name="gate_children_submit">Tambah anak</string>
     <string name="gate_children_later">Anda bisa menambah atau mengubah anak kapan saja di halaman Anak.</string>
-    <string name="gate_children_done">Selesai</string>
+    <string name="gate_children_continue">Lanjut ke Beranda keluarga</string>
     <string name="gate_children_skip">Lewati dulu</string>
-    <string name="gate_children_seats">%1$d dari %2$d kursi anak terpakai</string>
+    <string name="gate_children_seats">%1$d dari %2$d anak sudah ditambahkan</string>
     <string name="gate_children_code">Kode keluarga: %1$s</string>
     <string name="gate_children_code_hint">Anak masuk di aplikasi Gotest lewat Masuk dengan kode keluarga, lalu memasukkan PIN masing-masing.</string>
 

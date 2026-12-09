@@ -220,7 +220,7 @@ fun LoginScreen(
 
 /**
  * Masuk under the form. As on the web, the code form leaves out the password button, Google, and Daftar;
- * "Masuk dengan kode keluarga" always stays at the bottom (Aturan 11.25).
+ * "Masuk dengan kode keluarga" sits right under Masuk (T-061 L9; Aturan 11.28 only asks for it on Masuk).
  */
 @Composable
 private fun LoginActions(
@@ -253,6 +253,13 @@ private fun LoginActions(
                 )
             }
         }
+        // A child finds its way in right under Masuk, before Google and Daftar (T-061 L9, Aturan 11.28).
+        GotestButton(
+            text = stringResource(R.string.child_login_link),
+            onClick = onChildSignIn,
+            modifier = Modifier.fillMaxWidth(),
+            variant = GotestButtonVariant.Plain,
+        )
         if (!codeMode) {
             if (uiState.showGoogle) {
                 GotestButton(
@@ -269,12 +276,6 @@ private fun LoginActions(
                 onLinkClick = onRegister,
             )
         }
-        GotestButton(
-            text = stringResource(R.string.child_login_link),
-            onClick = onChildSignIn,
-            modifier = Modifier.fillMaxWidth(),
-            variant = GotestButtonVariant.Text,
-        )
         // Inside the gate the ways in are left out, as on the web.
         if (!codeMode && mitraActions != null) MitraSignUpSection(actions = mitraActions)
     }

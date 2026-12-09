@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.gotest.app.R
 import com.gotest.app.core.model.EducationLevel
 import com.gotest.app.core.network.ApiError
+import com.gotest.app.feature.auth.data.RegisterFormMemory
 import com.gotest.app.feature.auth.domain.AuthFlowError
 import com.gotest.app.feature.auth.domain.AuthFlowRepository
 import com.gotest.app.feature.auth.domain.CredentialValidator
@@ -43,16 +44,18 @@ class RegisterViewModel
         private val validator: CredentialValidator,
         private val options: SignInOptionsRepository,
         private val savedState: SavedStateHandle,
+        private val memory: RegisterFormMemory,
     ) : ViewModel() {
         // In the Mitra gate a parent is not asked the jenjang: the account is made as `umum` (web, 8 Desember 2026).
         private val ribbon = MitraGateRibbon.of(savedState[ARG_GATE_TYPE], savedState[ARG_GATE_LABEL] ?: "")
+        private val formKey = ribbon?.type.orEmpty()
 
         // The form comes back after Android closed the app (T-026 required 10); the password never is kept.
         private val _uiState =
             MutableStateFlow(
                 RegisterUiState(
-                    fullName = savedState[KEY_NAME] ?: "",
-                    email = savedState[KEY_EMAIL] ?: "",
+                    fullName = savedState[KEY_NAME] ?: memory.name(formKey),
+                    email = savedState[KEY_EMAIL] ?: memory.email(formKey),
                     level =
                         if (ribbon != null) {
                             EducationLevel.Graduated
@@ -278,10 +281,12 @@ class RegisterViewModel
         private suspend fun handle(result: SignUpResult) {
             when (result) {
                 SignUpResult.SignedIn -> {
+                    memory.forget(formKey)
                     _effects.send(RegisterEffect.Registered)
                 }
 
                 SignUpResult.AwaitingConsent -> {
+                    memory.forget(formKey)
                     _effects.send(RegisterEffect.AwaitingConsent)
                 }
 
@@ -330,6 +335,7 @@ class RegisterViewModel
             savedState[KEY_NAME] = state.fullName
             savedState[KEY_EMAIL] = state.email
             savedState[KEY_LEVEL] = state.level?.name
+            memory.keep(formKey, state.fullName, state.email)
         }
 
         private fun leaveCodeStep() {

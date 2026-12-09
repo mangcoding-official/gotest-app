@@ -108,7 +108,10 @@ fun MitraSignUpSection(
     }
 }
 
-/** "Daftar Mitra Keluarga · Langkah 2 dari 4" with Batal, on Masuk and Daftar while a guest is in the gate. */
+/**
+ * "Daftar keluarga · Langkah 1 dari 3" (or "Daftar Mitra Sekolah · Langkah 2 dari 3") with Batal, on Masuk and Daftar
+ * while a guest is in the gate.
+ */
 @Composable
 fun MitraGateRibbonBar(
     ribbon: MitraGateRibbon,
@@ -127,12 +130,11 @@ fun MitraGateRibbonBar(
         ) {
             Text(
                 text =
-                    stringResource(
-                        R.string.gate_ribbon,
-                        ribbon.label.ifBlank { stringResource(R.string.gate_family_label) },
-                        steps.account ?: 1,
-                        steps.total,
-                    ),
+                    if (ribbon.family) {
+                        stringResource(R.string.gate_ribbon_family, steps.account ?: 1, steps.total)
+                    } else {
+                        stringResource(R.string.gate_ribbon, ribbon.label, steps.account ?: 1, steps.total)
+                    },
                 modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.labelMedium,
                 color = GotestTheme.colors.textPrimary,
@@ -155,5 +157,35 @@ private fun MitraSignUpSectionPreview() {
             MitraGateRibbonBar(ribbon = MitraGateRibbon.Parent, onCancel = {})
             MitraSignUpSection(actions = MitraGateActions())
         }
+    }
+}
+
+/**
+ * "Daftar sebagai orang tua?" at the top of the student Daftar, so a parent does not fill in the student form
+ * (T-061 L2).
+ */
+@Composable
+fun ParentSignUpCard(
+    onParent: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    GotestCard(modifier = modifier.fillMaxWidth(), containerColor = GotestTheme.colors.bgBrandSoft) {
+        Text(
+            text = stringResource(R.string.register_parent_card_title),
+            style = MaterialTheme.typography.titleSmall,
+            color = GotestTheme.colors.textBrandDark,
+        )
+        Text(
+            text = stringResource(R.string.register_parent_card_body),
+            style = MaterialTheme.typography.bodySmall,
+            color = GotestTheme.colors.textSecondary,
+        )
+        GotestButton(
+            text = stringResource(R.string.auth_mitra_sign_up_parent),
+            onClick = onParent,
+            modifier = Modifier.fillMaxWidth(),
+            variant = GotestButtonVariant.Plain,
+            size = GotestButtonSize.Medium,
+        )
     }
 }

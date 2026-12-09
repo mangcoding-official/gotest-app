@@ -122,6 +122,8 @@ sealed interface HomeUiState {
         val isRefreshing: Boolean = false,
         /** Codes of the Mitra without Try Out sekolah (a keluarga): their card does not mention Try Out (T-12). */
         val noSessionSpaces: Set<String> = emptySet(),
+        /** A child's "Latihan dari keluarga" (T-061 L10); null when the account is in no keluarga as a child. */
+        val familyPractice: FamilyPracticeLoad? = null,
         /** A Mitra gate left half-way on this phone, offered again after signing in. */
         val pendingGate: GateProgress? = null,
     ) : HomeUiState {
@@ -162,6 +164,9 @@ sealed interface HomeUiEvent {
 
     /** Pulled down: reload with the pull indicator, keeping the page shown. */
     data object PullRefresh : HomeUiEvent
+
+    /** Coba Lagi on "Latihan dari keluarga". */
+    data object RetryFamilyPractice : HomeUiEvent
 
     /** Batal on "Pendaftaran Mitra belum selesai". */
     data object DismissMitraGate : HomeUiEvent

@@ -3,19 +3,30 @@ package com.gotest.app.feature.mitra
 import androidx.lifecycle.SavedStateHandle
 import com.gotest.app.core.network.ApiError
 import com.gotest.app.feature.mitra.data.PortalStartStore
+import com.gotest.app.feature.mitra.domain.ActionReply
+import com.gotest.app.feature.mitra.domain.FamilyResults
 import com.gotest.app.feature.mitra.domain.MitraPortalPage
 import com.gotest.app.feature.mitra.domain.MitraPortalRepository
+import com.gotest.app.feature.mitra.domain.MitraProgressRepository
 import com.gotest.app.feature.mitra.domain.PortalMenuItem
 import com.gotest.app.feature.mitra.domain.PortalSeats
 import com.gotest.app.feature.mitra.domain.PortalSubscription
 import com.gotest.app.feature.mitra.domain.PortalTeachers
+import com.gotest.app.feature.mitra.domain.ProgressListPage
+import com.gotest.app.feature.mitra.domain.ProgressStudent
+import com.gotest.app.feature.mitra.domain.ProgressStudentRow
+import com.gotest.app.feature.mitra.domain.StartStepKey
+import com.gotest.app.feature.mitra.domain.StudentProgressPage
+import com.gotest.app.feature.mitra.domain.SuggestionReply
 import com.gotest.app.feature.mitra.ui.PortalViewModel
 import com.gotest.app.feature.ruang.MemoryKeyValueStore
 import com.gotest.app.feature.ruang.domain.InvitationPage
 import com.gotest.app.feature.ruang.domain.JoinCodePage
 import com.gotest.app.feature.ruang.domain.JoinedMitra
 import com.gotest.app.feature.ruang.domain.MitraMembership
+import com.gotest.app.feature.ruang.domain.MitraProgress
 import com.gotest.app.feature.ruang.domain.MitraRef
+import com.gotest.app.feature.ruang.domain.ProgressAttempt
 import com.gotest.app.feature.ruang.domain.RuangPage
 import com.gotest.app.feature.ruang.domain.RuangRepository
 import kotlinx.coroutines.Dispatchers
@@ -69,6 +80,97 @@ class PortalViewModelTest {
         override suspend fun dashboard(code: String): Result<MitraPortalPage> = reply
     }
 
+    /** Raka finished one Latihan, Nadia none; [list] null fails like offline. */
+    private class Progress(
+        val list: Result<ProgressListPage>? = null,
+    ) : MitraProgressRepository {
+        override suspend fun progressList(code: String): Result<ProgressListPage> =
+            list ?: Result.failure(IOException())
+
+        override suspend fun studentProgress(
+            code: String,
+            studentId: Long,
+            planId: Long?,
+        ): Result<StudentProgressPage> =
+            Result.success(
+                StudentProgressPage(
+                    organization = MitraRef("Keluarga Ayu", code),
+                    student = ProgressStudent(studentId, "anak"),
+                    progress =
+                        MitraProgress(
+                            attempts =
+                                if (studentId == RAKA) {
+                                    listOf(
+                                        ProgressAttempt(1, "latihan", "Latihan Lama", "2026-12-01T03:00:00+00:00"),
+                                        ProgressAttempt(2, "latihan", "Latihan Baru", "2026-12-10T03:00:00+00:00"),
+                                    )
+                                } else {
+                                    emptyList()
+                                },
+                        ),
+                ),
+            )
+
+        override suspend fun setPrimaryPlan(
+            code: String,
+            studentId: Long,
+            planId: Long,
+        ): Result<ActionReply> = Result.failure(IOException())
+
+        override suspend fun suggest(
+            code: String,
+            studentId: Long,
+            topicKey: String,
+            planId: Long,
+        ): Result<SuggestionReply> = Result.failure(IOException())
+    }
+
+    @Test
+    fun aParentSeesEachChildsLatestResultAndTheResultsStep() =
+        runTest(dispatcher) {
+            val family =
+                MEMBERS.map { if (it.code == CODE) it.copy(type = MitraMembership.TYPE_FAMILY) else it }
+            val list =
+                ProgressListPage(
+                    organization = MitraRef("Keluarga Ayu", CODE),
+                    students = listOf(ProgressStudentRow(RAKA, "Raka"), ProgressStudentRow(NADIA, "Nadia")),
+                )
+            val vm =
+                viewModel(
+                    Portal(Result.success(PAGE)),
+                    Result.success(family),
+                    progress = Progress(Result.success(list)),
+                )
+            dispatcher.scheduler.advanceUntilIdle()
+
+            val results = vm.uiState.value.familyResults as FamilyResults.Loaded
+            assertEquals(
+                "Latihan Baru",
+                results.children
+                    .first { it.id == RAKA }
+                    .latest
+                    ?.title,
+            )
+            assertNull(results.children.first { it.id == NADIA }.latest)
+            val step = checkNotNull(vm.uiState.value.beranda).checklist.steps.last()
+            assertEquals(StartStepKey.Results, step.key)
+            assertEquals(1, step.count)
+        }
+
+    @Test
+    fun aParentsResultsFailWithCobaLagiAndOtherMitraHaveNone() =
+        runTest(dispatcher) {
+            val family =
+                MEMBERS.map { if (it.code == CODE) it.copy(type = MitraMembership.TYPE_FAMILY) else it }
+            val vm = viewModel(Portal(Result.success(PAGE)), Result.success(family))
+            dispatcher.scheduler.advanceUntilIdle()
+            assertEquals(FamilyResults.Failed, vm.uiState.value.familyResults)
+
+            val school = viewModel(Portal(Result.success(PAGE)))
+            dispatcher.scheduler.advanceUntilIdle()
+            assertNull(school.uiState.value.familyResults)
+        }
+
     @Before
     fun setUp() = Dispatchers.setMain(dispatcher)
 
@@ -79,7 +181,14 @@ class PortalViewModelTest {
         portal: Portal,
         members: Result<List<MitraMembership>> = Result.success(MEMBERS),
         store: PortalStartStore = PortalStartStore(MemoryKeyValueStore()),
-    ) = PortalViewModel(SavedStateHandle(mapOf(PortalViewModel.ARG_CODE to CODE)), portal, Members(members), store)
+        progress: MitraProgressRepository = Progress(),
+    ) = PortalViewModel(
+        SavedStateHandle(mapOf(PortalViewModel.ARG_CODE to CODE)),
+        portal,
+        Members(members),
+        store,
+        progress,
+    )
 
     @Test
     fun berandaListsTheOtherMitraAndTheMenuOfThisOne() =
@@ -162,7 +271,14 @@ class PortalViewModelTest {
             val members = Members(Result.success(MEMBERS))
             val portal = Portal(Result.success(PAGE))
             val store = PortalStartStore(MemoryKeyValueStore())
-            val vm = PortalViewModel(SavedStateHandle(mapOf(PortalViewModel.ARG_CODE to CODE)), portal, members, store)
+            val vm =
+                PortalViewModel(
+                    SavedStateHandle(mapOf(PortalViewModel.ARG_CODE to CODE)),
+                    portal,
+                    members,
+                    store,
+                    Progress(),
+                )
             dispatcher.scheduler.advanceUntilIdle()
             vm.setMenuOpen(true)
             val opened = checkNotNull(vm.uiState.value.menu).menu
@@ -194,6 +310,7 @@ class PortalViewModelTest {
                     Portal(Result.success(PAGE)),
                     members,
                     store,
+                    Progress(),
                 )
             dispatcher.scheduler.runCurrent()
             assertFalse(checkNotNull(vm.uiState.value.beranda).memberKnown)
@@ -211,6 +328,8 @@ class PortalViewModelTest {
 
     private companion object {
         const val CODE = "SMANUS"
+        const val RAKA = 11L
+        const val NADIA = 12L
 
         val MEMBERS =
             listOf(

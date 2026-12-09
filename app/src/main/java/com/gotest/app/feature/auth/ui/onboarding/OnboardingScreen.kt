@@ -4,6 +4,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,6 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import com.gotest.app.R
 import com.gotest.app.core.designsystem.component.GotestButton
+import com.gotest.app.core.designsystem.component.GotestButtonSize
 import com.gotest.app.core.designsystem.component.GotestButtonVariant
 import com.gotest.app.core.designsystem.component.GotestCard
 import com.gotest.app.core.designsystem.theme.GotestTheme
@@ -34,15 +36,17 @@ import com.gotest.app.feature.auth.ui.components.AuthLogo
 fun OnboardingRoute(
     onSignIn: () -> Unit,
     onRegister: () -> Unit,
+    onParent: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    OnboardingScreen(onSignIn = onSignIn, onRegister = onRegister, modifier = modifier)
+    OnboardingScreen(onSignIn = onSignIn, onRegister = onRegister, onParent = onParent, modifier = modifier)
 }
 
 @Composable
 fun OnboardingScreen(
     onSignIn: () -> Unit,
     onRegister: () -> Unit,
+    onParent: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val spacing = GotestTheme.spacing
@@ -87,6 +91,24 @@ fun OnboardingScreen(
                     modifier = Modifier.fillMaxWidth(),
                     variant = GotestButtonVariant.Plain,
                 )
+                // A parent has its own way in from the first screen (T-061 L1).
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(R.string.onboarding_parent_prompt),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = GotestTheme.colors.textSecondary,
+                    )
+                    GotestButton(
+                        text = stringResource(R.string.onboarding_parent_action),
+                        onClick = onParent,
+                        variant = GotestButtonVariant.Text,
+                        size = GotestButtonSize.Medium,
+                    )
+                }
             }
             AuthCopyright()
         }
@@ -97,6 +119,6 @@ fun OnboardingScreen(
 @Composable
 private fun OnboardingScreenPreview() {
     GotestTheme {
-        OnboardingScreen(onSignIn = {}, onRegister = {})
+        OnboardingScreen(onSignIn = {}, onRegister = {}, onParent = {})
     }
 }
