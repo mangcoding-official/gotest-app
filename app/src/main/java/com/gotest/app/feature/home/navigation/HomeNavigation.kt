@@ -12,12 +12,15 @@ import com.gotest.app.feature.home.ui.notification.NotificationRoute
 import com.gotest.app.feature.home.ui.search.SearchActions
 import com.gotest.app.feature.home.ui.search.SearchRoute
 import com.gotest.app.feature.multiplayer.ui.MainBarengViewModel
+import com.gotest.app.feature.notice.ui.NoticesRoute
 import com.gotest.app.navigation.HelpTopicDestination
 import com.gotest.app.navigation.HistoryDetailDestination
 import com.gotest.app.navigation.HomeDestination
+import com.gotest.app.navigation.MitraAiDestination
 import com.gotest.app.navigation.MitraGateDetailsDestination
 import com.gotest.app.navigation.MitraPortalDestination
 import com.gotest.app.navigation.MultiplayerDestination
+import com.gotest.app.navigation.NoticesDestination
 import com.gotest.app.navigation.NotificationDestination
 import com.gotest.app.navigation.PracticeDetailDestination
 import com.gotest.app.navigation.PracticeResultDestination
@@ -31,7 +34,7 @@ import com.gotest.app.navigation.TryoutRunnerDestination
 import com.gotest.app.navigation.UpgradePlanDestination
 import com.gotest.app.navigation.navigateToTab
 
-/** Beranda (Dashboard tab), Pencarian and Notifikasi. */
+/** Beranda (Dashboard tab), Pencarian, Pemberitahuan, and the hidden Notifikasi. */
 fun NavGraphBuilder.homeScreens(navController: NavController) {
     composable<HomeDestination> {
         val openWeb = rememberWebOpener()
@@ -39,8 +42,7 @@ fun NavGraphBuilder.homeScreens(navController: NavController) {
             actions =
                 HomeActions(
                     onSearch = { navController.navigate(SearchDestination) },
-                    onNotifications =
-                        { navController.navigate(NotificationDestination) }.takeIf { AppFeatures.NOTIFICATION_INBOX },
+                    onNotifications = { navController.navigate(NoticesDestination) },
                     onBrowsePackages = { navController.openTab(TopLevelDestination.StudyPackage) },
                     onSeeAllActivity = { navController.openTab(TopLevelDestination.History) },
                     onOpenPracticeRunner = { id, name -> navController.navigate(PracticeRunnerDestination(id, name)) },
@@ -75,6 +77,17 @@ fun NavGraphBuilder.homeScreens(navController: NavController) {
         )
     }
     if (AppFeatures.NOTIFICATION_INBOX) notificationScreen(navController)
+    composable<NoticesDestination> {
+        NoticesRoute(
+            onBack = navController::navigateUp,
+            onOpenGeneration = { generation ->
+                val code = generation.organizationCode ?: return@NoticesRoute
+                navController.navigate(
+                    MitraAiDestination(code, paperId = generation.paperId, generation = generation.id),
+                )
+            },
+        )
+    }
 }
 
 private fun NavGraphBuilder.notificationScreen(navController: NavController) {

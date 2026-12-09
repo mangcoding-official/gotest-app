@@ -33,6 +33,7 @@ import com.gotest.app.feature.mitra.domain.PackageBody
 import com.gotest.app.feature.mitra.domain.PublishBody
 import com.gotest.app.feature.mitra.domain.PublishReply
 import com.gotest.app.feature.mitra.domain.StatsSummary
+import com.gotest.app.feature.notice.data.FakeNoticeStore
 import com.gotest.app.feature.ruang.domain.ExamItemType
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -43,14 +44,23 @@ import kotlinx.serialization.json.putJsonObject
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** Debug Buat dengan AI (debug builds only): every request makes its drafts at once, one of them "perlu dicek". */
+/**
+ * Debug Buat dengan AI (debug builds only): Buat cepat makes its drafts at once, one of them "perlu dicek"; Buat di
+ * latar belakang makes [GROUP] more each time its state is read, then leaves a Pemberitahuan. One finished background
+ * generation of the Bank Soal waits for its notice.
+ */
 @Singleton
 class FakeMitraAiRepository
     @Inject
     constructor(
         private val store: FakeMitraBankStore,
+        private val notices: FakeNoticeStore,
     ) : MitraAiRepository {
-        private val generations = mutableMapOf<Long, AiGeneration>()
+        private val generations =
+            mutableMapOf(FakeNoticeStore.SEED_GENERATION to seeded(FakeNoticeStore.SEED_GENERATION))
+
+        /** Background generations still made: their code and paper, for the notice. */
+        private val background = mutableMapOf<Long, Pair<String, Long>>()
 
         fun options(): AiOptions =
             AiOptions(
@@ -106,6 +116,7 @@ class FakeMitraAiRepository
             if (body.text("topic").isNullOrBlank()) return refused("topic", "Tulis topik soalnya.")
             val count = body.long("count")?.toInt() ?: 1
             val id = store.nextId()
+            if (body.text("run_mode") == AiGeneration.MODE_BACKGROUND) return startBackground(code, target, id, count)
             val items = (1..count).map { draft(store.nextId(), it, body.text("topic").orEmpty()) }
             val generation =
                 AiGeneration(
@@ -121,11 +132,69 @@ class FakeMitraAiRepository
             return Result.success(generation)
         }
 
+        private fun startBackground(
+            code: String,
+            target: AiTarget,
+            id: Long,
+            count: Int,
+        ): Result<AiGeneration> {
+            val generation =
+                AiGeneration(
+                    id = id,
+                    status = AiGeneration.STATUS_RUNNING,
+                    progress = "0 dari $count soal jadi.",
+                    requested = count,
+                    remaining = count,
+                    mode = AiGeneration.MODE_BACKGROUND,
+                    statusUrl = "https://gotest.id/api/v1/mitra/$code/${target.place()}/ai/$id",
+                )
+            generations[id] = generation
+            background[id] = code to ((target as? AiTarget.Paper)?.paperId ?: 0L)
+            return Result.success(generation)
+        }
+
         override suspend fun generation(
             code: String,
             target: AiTarget,
             id: Long,
-        ): Result<AiGeneration> = generations[id]?.let { Result.success(it) } ?: notFound()
+        ): Result<AiGeneration> {
+            simulateLatency()
+            val now = generations[id] ?: return notFound()
+            notices.seen(id)
+            val next = if (now.inBackground) madeMore(now) else now
+            generations[id] = next
+            return Result.success(next)
+        }
+
+        /** One more group of a background generation; a notice when it is done. */
+        private fun madeMore(now: AiGeneration): AiGeneration {
+            val produced = minOf(now.requested, now.produced + GROUP)
+            val items = now.items + (now.produced + 1..produced).map { draft(store.nextId(), it, "latar belakang") }
+            val done = produced == now.requested
+            if (done) {
+                background.remove(now.id)?.let { (code, paper) ->
+                    notices.add(code, paper, now.id, "$produced soal selesai dibuat. Periksa draf.", stopped = false)
+                }
+            }
+            return now.copy(
+                status = if (done) AiGeneration.STATUS_DONE else AiGeneration.STATUS_RUNNING,
+                progress = "$produced dari ${now.requested} soal jadi.",
+                produced = produced,
+                remaining = now.requested - produced,
+                items = items,
+            )
+        }
+
+        private fun seeded(id: Long): AiGeneration =
+            AiGeneration(
+                id = id,
+                status = AiGeneration.STATUS_DONE,
+                progress = "2 dari 2 soal jadi.",
+                requested = 2,
+                produced = 2,
+                mode = AiGeneration.MODE_BACKGROUND,
+                items = (1..2).map { draft(id + it, it, "pecahan") },
+            )
 
         override suspend fun proceed(
             code: String,
@@ -231,8 +300,9 @@ class FakeMitraAiRepository
             const val KEY = 41L
             const val PER_QUESTION = 50L
             const val BALANCE = 12_000L
-            const val MAX = 10
+            const val MAX = 30
             const val TODAY = 40
+            const val GROUP = 5
         }
     }
 

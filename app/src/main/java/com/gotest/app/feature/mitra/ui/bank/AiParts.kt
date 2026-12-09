@@ -38,10 +38,14 @@ import com.gotest.app.feature.mitra.ui.people.FieldError
 import com.gotest.app.feature.ruang.ui.components.NoticeBox
 import com.gotest.app.feature.ruang.ui.components.NoticeTone
 
-/** The steps, "X dari N soal jadi", and the time running, with Batal while it runs (web AiProgressView). */
+/**
+ * The steps, "X dari N soal jadi", the time running, what the way of making means, and Batal while it runs from this
+ * screen (web AiProgressView); [retryNote] once a group was asked again.
+ */
 @Composable
 internal fun AiProgress(
     run: AiRunState,
+    retryNote: String,
     onCancel: () -> Unit,
 ) {
     GotestCard(modifier = Modifier.fillMaxWidth(), verticalSpacing = GotestTheme.spacing.sm) {
@@ -78,15 +82,28 @@ internal fun AiProgress(
                     },
             )
         }
-        if (run.running) {
-            GotestButton(
-                text = stringResource(R.string.people_cancel),
-                onClick = onCancel,
-                variant = GotestButtonVariant.Text,
-                size = GotestButtonSize.Small,
-                contentColor = GotestTheme.colors.statusDanger,
-            )
-        }
+        AiProgressEnd(run, retryNote, onCancel)
+    }
+}
+
+/** What the way of making means while it runs, the retry note, and Batal for Buat cepat. */
+@Composable
+private fun AiProgressEnd(
+    run: AiRunState,
+    retryNote: String,
+    onCancel: () -> Unit,
+) {
+    val modeNote = if (run.watching) R.string.ai_run_background_note else R.string.ai_run_quick_note
+    if (run.running) Body(stringResource(modeNote))
+    if (run.retried && !run.watching) Body(retryNote)
+    if (run.running && !run.watching) {
+        GotestButton(
+            text = stringResource(R.string.people_cancel),
+            onClick = onCancel,
+            variant = GotestButtonVariant.Text,
+            size = GotestButtonSize.Small,
+            contentColor = GotestTheme.colors.statusDanger,
+        )
     }
 }
 
@@ -110,15 +127,7 @@ internal fun AiDrafts(
                 color = GotestTheme.colors.textPrimary,
             )
             generation.message?.let { Body(it) }
-            if (generation.canContinue) {
-                GotestButton(
-                    text = stringResource(R.string.ai_continue, generation.remaining),
-                    onClick = actions.onProceed,
-                    variant = GotestButtonVariant.Plain,
-                    size = GotestButtonSize.Small,
-                    enabled = !busy,
-                )
-            }
+            ContinueButton(generation, view.work.error != null, busy, actions)
         }
         view.work.error?.let { FieldError(it) }
         val items = generation.items
@@ -152,6 +161,44 @@ internal fun AiDrafts(
             enabled = !busy,
         )
     }
+}
+
+/**
+ * Lihat perkembangan of a generation still made in the background, else Lanjutkan, or Coba lagi after a failure (the
+ * drafts already made stay above).
+ */
+@Composable
+private fun ContinueButton(
+    generation: AiGeneration,
+    failed: Boolean,
+    busy: Boolean,
+    actions: AiActions,
+) {
+    val text =
+        when {
+            generation.inBackground -> {
+                stringResource(R.string.ai_background_follow)
+            }
+
+            !generation.canContinue -> {
+                return
+            }
+
+            failed || generation.status == AiGeneration.STATUS_FAILED -> {
+                stringResource(R.string.ai_try_again_n, generation.remaining)
+            }
+
+            else -> {
+                stringResource(R.string.ai_continue, generation.remaining)
+            }
+        }
+    GotestButton(
+        text = text,
+        onClick = { if (generation.inBackground) actions.onFollow(generation.id) else actions.onProceed() },
+        variant = GotestButtonVariant.Plain,
+        size = GotestButtonSize.Small,
+        enabled = !busy,
+    )
 }
 
 /** Lolos pemeriksaan and Belum lolos with Perbaiki semua and Buat ulang semua, then the saves of many. */

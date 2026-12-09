@@ -17,6 +17,8 @@ data class HomeProfileSummary(
     /** Coil model for the avatar. */
     val avatarUrl: String?,
     val hasUnreadNotifications: Boolean,
+    /** Pemberitahuan not read yet, said by the bell. */
+    val unreadNotices: Int = 0,
 )
 
 /** A "Paket Untukmu" card: the catalog's row of its mode, whose start sheet it opens (web SuggestedPackages). */

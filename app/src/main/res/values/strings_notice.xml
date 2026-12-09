@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Pemberitahuan (keputusan Ardy 9 Desember 2026): Buat di latar belakang selesai atau berhenti -->
+    <string name="notice_title">Pemberitahuan</string>
+    <string name="notice_unread">%1$d belum dibaca</string>
+    <string name="notice_not_read">Belum dibaca</string>
+    <string name="notice_empty_title">Belum ada pemberitahuan</string>
+    <string name="notice_empty_body">Kami beri tahu di sini saat soal yang dibuat di latar belakang selesai.</string>
+    <string name="notice_check_drafts">Periksa draf</string>
+    <string name="notice_see">Lihat</string>
+    <string name="notice_bell">Pemberitahuan</string>
+    <string name="notice_bell_unread">Pemberitahuan, %1$d belum dibaca</string>
+</resources>

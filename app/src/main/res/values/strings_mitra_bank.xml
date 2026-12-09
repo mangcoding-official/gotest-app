@@ -182,10 +182,11 @@
     <string name="ai_difficulty">Tingkat kesulitan</string>
     <string name="ai_count">Jumlah soal (paling banyak %1$d)</string>
     <string name="ai_note">Catatan tambahan (opsional)</string>
-    <string name="ai_check">Periksa dengan AI</string>
-    <string name="ai_check_hint">AI kedua mengerjakan soal tanpa kunci untuk mencari kunci yang salah.</string>
-    <string name="ai_check_none">Belum ada pemeriksa: pasang kunci AI sendiri di Pengaturan, atau minta Gotest mengizinkan pemeriksa Gotest.</string>
-    <string name="ai_check_none_gotest">Belum ada pemeriksa yang dipasang Gotest.</string>
+    <string name="ai_check">Tambah pemeriksaan kualitas</string>
+    <string name="ai_check_hint_key">Soal diperiksa ulang oleh AI dengan rubrik. Lebih teliti, tapi lebih lama dan memakai lebih banyak kuota kunci Anda.</string>
+    <string name="ai_check_hint_credit">Soal diperiksa ulang oleh AI dengan rubrik. Lebih teliti, tapi lebih lama dan memakai lebih banyak jatah AI harian.</string>
+    <string name="ai_check_none">Belum bisa dipakai: pasang kunci AI sendiri di Pengaturan, atau minta Gotest mengizinkan pemeriksa Gotest.</string>
+    <string name="ai_check_none_gotest">Belum bisa dipakai karena Gotest belum memasang pemeriksa.</string>
     <string name="ai_checker_gotest">Pemeriksa Gotest</string>
     <string name="ai_checked_by">Diperiksa oleh %1$s.</string>
     <string name="ai_checker_model">Model pemeriksa</string>
@@ -200,6 +201,19 @@
     <string name="ai_progress">%1$d dari %2$d soal jadi</string>
     <string name="ai_starting">Memulai…</string>
     <string name="ai_continue">Lanjutkan %1$d soal lagi</string>
+    <string name="ai_try_again_n">Coba lagi (%1$d soal)</string>
+    <string name="ai_try_again">Coba lagi</string>
+    <!-- Buat cepat dan Buat di latar belakang (keputusan Ardy 9 Desember 2026, web AiRunModeChoice) -->
+    <string name="ai_run_mode">Cara membuat</string>
+    <string name="ai_run_quick">Buat cepat</string>
+    <string name="ai_run_background">Buat di latar belakang</string>
+    <string name="ai_run_quick_note">Jangan tutup halaman sampai selesai.</string>
+    <string name="ai_run_background_note">Anda boleh menutup halaman atau pindah layar. Kami beri tahu saat selesai.</string>
+    <string name="ai_retry_note_credit">Soal yang gagal diulang otomatis. Kredit hanya dipotong untuk soal yang jadi.</string>
+    <string name="ai_retry_note_key">Soal yang gagal diulang otomatis. Pengulangan memakai token kunci Anda lagi.</string>
+    <string name="ai_background_follow">Lihat perkembangan</string>
+    <string name="ai_background_running">Soal sedang dibuat di latar belakang. Tunggu sampai selesai, lalu buat lagi.</string>
+    <string name="ai_background_see">Lihat</string>
     <string name="ai_no_drafts">Tidak ada draf yang menunggu.</string>
     <string name="ai_passed">Lolos pemeriksaan (%1$d)</string>
     <string name="ai_not_passed">Belum lolos (%1$d)</string>

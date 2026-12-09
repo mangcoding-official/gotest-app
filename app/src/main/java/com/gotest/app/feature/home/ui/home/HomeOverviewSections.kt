@@ -95,13 +95,11 @@ internal fun HomeTopBar(
                 GotestIconButton(
                     icon = GotestIcons.Linear.Notification,
                     contentDescription =
-                        stringResource(
-                            if (profile.hasUnreadNotifications) {
-                                R.string.home_cd_notifications_unread
-                            } else {
-                                R.string.home_cd_notifications
-                            },
-                        ),
+                        if (profile.unreadNotices > 0) {
+                            stringResource(R.string.notice_bell_unread, profile.unreadNotices)
+                        } else {
+                            stringResource(R.string.notice_bell)
+                        },
                     onClick = onNotifications,
                     showBadge = profile.hasUnreadNotifications,
                 )

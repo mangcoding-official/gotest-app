@@ -32,8 +32,16 @@ data class AiForm(
     val checker: String = CHECKER_OWN,
     val checkerModel: String = "",
     val creditCheck: Boolean = false,
+    /** Buat cepat or Buat di latar belakang as chosen; null follows the count ([runModeOf]). */
+    val runMode: String? = null,
 ) {
     val countValue: Int get() = count.trim().toIntOrNull() ?: 0
+
+    /** The way it is made: the one chosen, else in the background for more than 10 questions (web defaultRunMode). */
+    fun runModeOf(): String =
+        runMode ?: if (countValue > BACKGROUND_FROM) AiGeneration.MODE_BACKGROUND else AiGeneration.MODE_QUICK
+
+    val inBackground: Boolean get() = runModeOf() == AiGeneration.MODE_BACKGROUND
 
     /** Both ways to pay exist, so the form offers the choice. */
     fun choosesSource(options: AiOptions): Boolean = options.keys.isNotEmpty() && options.credit.available
@@ -114,6 +122,7 @@ data class AiForm(
             put("count", count)
             put("topic", topic.trim())
             put("note", note)
+            put("run_mode", runModeOf())
             if (credit) {
                 val chosen = creditModelOf(options)
                 put("provider", chosen?.provider?.let(::JsonPrimitive) ?: JsonNull)
@@ -137,6 +146,7 @@ data class AiForm(
         const val CHECKER_OWN = "sendiri"
         const val CHECKER_GOTEST = "gotest"
         private const val DEFAULT_COUNT = 20
+        private const val BACKGROUND_FROM = 10
 
         /** The form as it opens (web `useState` of `form`): the first key and model, the remembered way to pay. */
         fun start(

@@ -5,6 +5,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.gotest.app.core.network.ApiError
 import com.gotest.app.feature.mitra.data.PortalUploads
+import com.gotest.app.feature.mitra.domain.AiBackgroundRun
 import com.gotest.app.feature.mitra.domain.AiDraft
 import com.gotest.app.feature.mitra.domain.AiForm
 import com.gotest.app.feature.mitra.domain.AiGeneration
@@ -47,7 +48,10 @@ data class AiWorkPage(
     val ai: AiOptions,
     val topics: List<TopicPath>,
     val remainingSlots: Int,
-)
+) {
+    /** A generation still made in the background here: no new one starts until it is done. */
+    val runningInBackground: AiBackgroundRun? get() = ai.background?.current?.takeIf { it.running }
+}
 
 /** The form, where the drafts go (a topic; a paper's drafts may go to the Bank Soal), and the balances shown. */
 @Immutable
@@ -72,9 +76,9 @@ data class AiWork(
 
 /**
  * Buat dengan AI of the Bank Soal (web Mitra/Bank/Ai) or of an Ujian paper or quiz (web AiGeneratePanel in the editor,
- * through `GET ujian/{a}/sumber-soal`), T-059: the request form, the drafts made one group per request, then each draft
- * saved as it came or after "Ubah dulu", several at once, fixed, made again, or thrown away. No price or link to buy
- * credit (API-K12).
+ * through `GET ujian/{a}/sumber-soal`), T-059: the request form, the drafts made one group per request (Buat cepat) or
+ * by the server ([follower], Buat di latar belakang), then each draft saved as it came or after "Ubah dulu", several at
+ * once, fixed, made again, or thrown away. No price or link to buy credit (API-K12).
  */
 @HiltViewModel
 class AiViewModel
@@ -96,6 +100,7 @@ class AiViewModel
         private val workState = MutableStateFlow(AiWork())
         val work: StateFlow<AiWork> = workState.asStateFlow()
         val runner = AiRunner(viewModelScope)
+        val follower = AiFollower(viewModelScope, runner, { ai.generation(code, target, it) }, ::show, ::failed)
         val topicMaker = TopicMaker(viewModelScope) { c, s, t -> library.createTopic(code, c, s, t) }
 
         /** The drafts go to the Bank Soal: the bank's own page, or a paper's with "Ke Bank Soal". */
@@ -137,10 +142,18 @@ class AiViewModel
                     pools = page.ai.credit.pools,
                 )
             }
-            val reopened = savedStateHandle.get<Long>(KEY_GENERATION) ?: return
+            // Opened again, from a notice, or a generation made in the background that finished and is not opened yet.
+            val reopened =
+                savedStateHandle.get<Long>(KEY_GENERATION)?.takeIf { it > 0 }
+                    ?: page.ai.background
+                        ?.current
+                        ?.takeIf { !it.running }
+                        ?.id
+                    ?: return
             viewModelScope.launch {
                 ai.generation(code, target, reopened).onSuccess { generation ->
-                    workState.update { it.copy(generation = generation) }
+                    show(generation)
+                    if (generation.inBackground) follower.follow(generation.id, waitFirst = true)
                 }
             }
         }
@@ -155,7 +168,25 @@ class AiViewModel
             if (count != null) settingState.update { it.copy(form = form.copy(count = count.toString())) }
             val body = form.body(page.ai, count ?: form.countValue)
             key = form.credentialId.takeIf { form.sourceFor(page.ai) == AiSource.Key }
-            steps(FIRST_STEP) { ai.start(code, target, JsonObject(body + ("step" to JsonPrimitive(true)))) }
+            if (form.inBackground) {
+                startBackground(body)
+            } else {
+                steps(FIRST_STEP) { ai.start(code, target, JsonObject(body + ("step" to JsonPrimitive(true)))) }
+            }
+        }
+
+        /** Buat di latar belakang: the server makes every group; this screen only follows it. */
+        private fun startBackground(body: JsonObject) {
+            if (runner.state.value.running || state.value.busy) return
+            workState.update { it.copy(error = null, allowed = null) }
+            busyWhile {
+                ai
+                    .start(code, target, body)
+                    .onSuccess { generation ->
+                        show(generation)
+                        follower.follow(generation.id, waitFirst = true)
+                    }.onFailure(::failed)
+            }
         }
 
         /** The key that pays, kept for Lanjutkan and Perbaiki (a reopened generation says 0). */
@@ -403,6 +434,7 @@ class AiViewModel
         /** Buat lagi: the form again. */
         fun again() {
             savedStateHandle.remove<Long>(KEY_GENERATION)
+            follower.stop()
             runner.reset()
             workState.value = AiWork()
         }
@@ -411,7 +443,9 @@ class AiViewModel
             const val ARG_CODE = "code"
             const val ARG_FAMILY = "family"
             const val ARG_PAPER = "paperId"
-            private const val KEY_GENERATION = "generation"
+
+            /** The generation to open (a notice): also where the one on screen is kept. */
+            const val KEY_GENERATION = "generation"
             private const val NOT_FOUND = 404
             private const val UNAVAILABLE = "Pembuatan soal dengan AI belum tersedia untuk akun Anda."
             private const val FIRST_STEP = "Menyiapkan kisi-kisi dan contoh soal"

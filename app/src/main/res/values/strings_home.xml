@@ -4,8 +4,6 @@
     <string name="home_greeting">Halo, %1$s</string>
     <string name="home_greeting_subtitle">Yuk lanjutkan belajarmu hari ini!</string>
     <string name="home_cd_search">Cari</string>
-    <string name="home_cd_notifications">Notifikasi</string>
-    <string name="home_cd_notifications_unread">Notifikasi, ada yang belum dibaca</string>
     <string name="home_cd_promo">Promo Semangat Merdeka, raih masa depanmu. Lihat promo</string>
 
     <!-- Beranda / stats -->

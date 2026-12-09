@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gotest.app.R
 import com.gotest.app.core.designsystem.component.GotestButton
@@ -24,6 +25,7 @@ import com.gotest.app.core.designsystem.component.GotestTextField
 import com.gotest.app.core.designsystem.theme.GotestTheme
 import com.gotest.app.feature.mitra.domain.AiDraft
 import com.gotest.app.feature.mitra.domain.AiForm
+import com.gotest.app.feature.mitra.domain.AiGeneration
 import com.gotest.app.feature.mitra.domain.AiOptions
 import com.gotest.app.feature.mitra.domain.AiSource
 import com.gotest.app.feature.mitra.domain.AiTarget
@@ -64,6 +66,8 @@ data class AiActions(
     val onPick: (ImageTarget) -> Unit = {},
     val onAgain: () -> Unit = {},
     val onCreateTopic: (TopicFields) -> Unit = {},
+    /** Lihat or Lihat perkembangan: follows a generation made in the background. */
+    val onFollow: (Long) -> Unit = {},
 )
 
 /** What the AI page shows besides its options. */
@@ -93,6 +97,11 @@ fun AiRoute(
     PortalEffectsHandler(viewModel.effects, snackbar)
     ImageErrorEffect(work.editor.imageError, snackbar, viewModel::clearImageError)
     val pick = rememberImagePicker { target, uri -> viewModel.upload(uri, target) }
+    // Buat di latar belakang: its state is asked only while this screen is shown.
+    LifecycleResumeEffect(viewModel) {
+        viewModel.follower.setShown(true)
+        onPauseOrDispose { viewModel.follower.setShown(false) }
+    }
     AiScreen(
         state = state,
         view = AiView(settings, work, run, maker, viewModel.target, portalWords(viewModel.family)),
@@ -124,6 +133,7 @@ fun AiRoute(
                 onCreateTopic = { fields ->
                     viewModel.topicMaker.make(fields) { topic -> viewModel.settings { it.copy(topicId = topic.id) } }
                 },
+                onFollow = { id -> viewModel.follower.follow(id, waitFirst = false) },
             ),
         snackbar = snackbar,
         modifier = modifier,
@@ -214,7 +224,8 @@ private fun AiWorkArea(
         val place = stringResource(if (view.toBank) R.string.bank_title else R.string.ai_place_paper)
         val explained = page.ai.withExplanation || view.toBank
         Body(stringResource(if (explained) R.string.ai_intro_explained else R.string.ai_intro, place))
-        if (view.run.running || view.run.steps.isNotEmpty()) AiProgress(view.run, actions.onCancel)
+        val retryNote = stringResource(retryNote(view.settings.form.sourceFor(page.ai)))
+        if (view.run.running || view.run.steps.isNotEmpty()) AiProgress(view.run, retryNote, actions.onCancel)
         val generation = view.work.generation
         when {
             view.run.running -> Unit
@@ -250,7 +261,10 @@ private fun AiRequestForm(
             label = stringResource(R.string.ai_model),
             options =
                 options.credit.models.mapIndexed { index, model ->
-                    SelectOption(model.key, model.label ?: stringResource(R.string.ai_choice_n, index + 1))
+                    SelectOption(
+                        model.key,
+                        model.label ?: model.choiceLabel ?: stringResource(R.string.ai_choice_n, index + 1),
+                    )
                 },
             selected = form.creditModelOf(options)?.key,
             onSelect = { edit(form.copy(creditModel = it)) },
@@ -285,12 +299,42 @@ private fun AiRequestForm(
     }
     AiQuestionFields(page, form, edit)
     AiCheckFields(page, view, source, edit)
+    AiRunModeChoice(form, edit)
     Body(stringResource(R.string.ai_today, options.remainingToday))
+    AiFormEnd(page, view, actions)
+}
+
+/** The error with Coba lagi or "Buat N soal saja", the generation still made in the background, and Buat soal. */
+@Composable
+private fun AiFormEnd(
+    page: AiWorkPage,
+    view: AiView,
+    actions: AiActions,
+) {
+    val allowed = view.work.allowed
     view.work.error?.let { FieldError(it) }
-    view.work.allowed?.takeIf { it > 0 }?.let { allowed ->
+    if (view.work.error != null && allowed == null) {
         GotestButton(
-            text = stringResource(R.string.ai_only, allowed),
-            onClick = { actions.onGenerate(allowed) },
+            text = stringResource(R.string.ai_try_again),
+            onClick = { actions.onGenerate(null) },
+            variant = GotestButtonVariant.Plain,
+            size = GotestButtonSize.Small,
+        )
+    }
+    allowed?.takeIf { it > 0 }?.let {
+        GotestButton(
+            text = stringResource(R.string.ai_only, it),
+            onClick = { actions.onGenerate(it) },
+            variant = GotestButtonVariant.Plain,
+            size = GotestButtonSize.Small,
+        )
+    }
+    val running = page.runningInBackground
+    if (running != null) {
+        NoticeBox(text = stringResource(R.string.ai_background_running), tone = NoticeTone.Info)
+        GotestButton(
+            text = stringResource(R.string.ai_background_see),
+            onClick = { actions.onFollow(running.id) },
             variant = GotestButtonVariant.Plain,
             size = GotestButtonSize.Small,
         )
@@ -299,8 +343,24 @@ private fun AiRequestForm(
         text = stringResource(R.string.ai_generate),
         onClick = { actions.onGenerate(null) },
         size = GotestButtonSize.Medium,
-        enabled = form.ready(options, view.settings.pools),
+        enabled = running == null && view.settings.form.ready(page.ai, view.settings.pools),
     )
+}
+
+/** Cara membuat: Buat cepat or Buat di latar belakang, with what each one means (web AiRunModeChoice). */
+@Composable
+private fun AiRunModeChoice(
+    form: AiForm,
+    edit: (AiForm) -> Unit,
+) {
+    val modes = listOf(AiGeneration.MODE_QUICK, AiGeneration.MODE_BACKGROUND)
+    Body(stringResource(R.string.ai_run_mode))
+    GotestSegmentedControl(
+        options = listOf(stringResource(R.string.ai_run_quick), stringResource(R.string.ai_run_background)),
+        selectedIndex = if (form.inBackground) 1 else 0,
+        onSelect = { edit(form.copy(runMode = modes[it])) },
+    )
+    Body(stringResource(if (form.inBackground) R.string.ai_run_background_note else R.string.ai_run_quick_note))
 }
 
 /** Topik, Tipe soal, Gaya soal, Tingkat kesulitan, Jumlah soal, and Catatan tambahan. */
@@ -386,7 +446,7 @@ private fun KeyCheckFields(
         label = stringResource(R.string.ai_check),
         checked = form.check && available,
         onToggle = { if (available) edit(form.copy(check = !form.check)) },
-        hint = stringResource(if (available) R.string.ai_check_hint else R.string.ai_check_none),
+        hint = stringResource(if (available) R.string.ai_check_hint_key else R.string.ai_check_none),
     )
     if (!form.check) return
     if (checkers.own.available && checkers.gotest.available) {
@@ -425,19 +485,14 @@ private fun CreditCheckFields(
         label = stringResource(R.string.ai_check),
         checked = form.creditCheck && checker.available,
         onToggle = { if (checker.available) edit(form.copy(creditCheck = !form.creditCheck)) },
-        hint =
-            if (checker.available) {
-                stringResource(R.string.ai_checked_by, checker.label.orEmpty())
-            } else {
-                stringResource(R.string.ai_check_none_gotest)
-            },
+        hint = stringResource(if (checker.available) R.string.ai_check_hint_credit else R.string.ai_check_none_gotest),
     )
     val model = form.creditModelOf(options)
     val index =
         options.credit.models
             .indexOf(model)
             .coerceAtLeast(0) + 1
-    val name = model?.choiceLabel ?: model?.label ?: stringResource(R.string.ai_choice_n, index)
+    val name = model?.label ?: model?.choiceLabel ?: stringResource(R.string.ai_choice_n, index)
     Body(stringResource(R.string.ai_cost, form.countValue, name, creditText(form.estimate(options))))
     val pool = form.pool(options, settings.pools)
     pool?.let { Body(stringResource(R.string.ai_balance, it.label, creditText(it.balance))) }
@@ -446,6 +501,10 @@ private fun CreditCheckFields(
         FieldError(stringResource(R.string.ai_short) + who)
     }
 }
+
+/** What the steps say once a group was asked again (web `retryNote`). */
+private fun retryNote(source: AiSource): Int =
+    if (source == AiSource.Credit) R.string.ai_retry_note_credit else R.string.ai_retry_note_key
 
 private const val TOPIC_MAX = 200
 private const val NOTE_MAX = 1000

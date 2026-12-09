@@ -582,12 +582,19 @@ import kotlinx.serialization.Serializable
     val code: String,
 )
 
-/** Buat dengan AI of the Bank Soal ([paperId] 0) or of an Ujian paper or quiz (web AiGeneratePanel). */
+/**
+ * Buat dengan AI of the Bank Soal ([paperId] 0) or of an Ujian paper or quiz (web AiGeneratePanel); [generation] opens
+ * that generation (a Pemberitahuan), 0 the form.
+ */
 @Serializable data class MitraAiDestination(
     val code: String,
     val family: Boolean = false,
     val paperId: Long = 0,
+    val generation: Long = 0,
 )
+
+/** Pemberitahuan: Buat di latar belakang finished or stopped (keputusan Ardy 9 Desember 2026). */
+@Serializable data object NoticesDestination
 
 /**
  * Pilih soal from the Bank Soal (web QuestionPicker): for the builder ([whole] for a Try Out, [exclude] the ids in the

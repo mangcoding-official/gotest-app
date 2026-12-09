@@ -221,6 +221,13 @@ class AiDouble(
     var start: Result<AiGeneration> = offline()
     val proceeds = mutableListOf<JsonObject>()
     var proceed: Result<AiGeneration> = offline()
+
+    /** Answers of `lanjut` used first, one per request; then [proceed]. */
+    val proceedQueue = ArrayDeque<Result<AiGeneration>>()
+
+    /** Answers of `GET …/ai/{id}`, one per request; offline when empty. */
+    val statuses = ArrayDeque<Result<AiGeneration>>()
+    var statusReads = 0
     val saves = mutableListOf<Pair<AiItemRef, JsonObject>>()
     var save: Result<CreatedReply> = offline()
 
@@ -239,7 +246,10 @@ class AiDouble(
         code: String,
         target: AiTarget,
         id: Long,
-    ): Result<AiGeneration> = offline()
+    ): Result<AiGeneration> {
+        statusReads++
+        return statuses.removeFirstOrNull() ?: offline()
+    }
 
     override suspend fun proceed(
         code: String,
@@ -248,7 +258,7 @@ class AiDouble(
         body: JsonObject,
     ): Result<AiGeneration> {
         proceeds += body
-        return proceed
+        return proceedQueue.removeFirstOrNull() ?: proceed
     }
 
     override suspend fun revise(

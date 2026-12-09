@@ -45,6 +45,8 @@ data class AiOptions(
     @SerialName("checkerAvailable") val checkerAvailable: Boolean = false,
     /** The Ujian or quiz editor may also save drafts into the Bank Soal (spesifikasi 3.4). */
     @SerialName("bankTarget") val bankTarget: Boolean = false,
+    /** Buat di latar belakang here (keputusan Ardy 9 Desember 2026); the API leaves `notices` empty. */
+    @SerialName("background") val background: AiBackground? = null,
 ) {
     /** Neither a key nor Kredit Gotest: nothing can be made here. */
     val closed: Boolean get() = keys.isEmpty() && !credit.available
@@ -64,6 +66,23 @@ data class AiOptions(
         (element as? JsonObject)?.mapNotNull { (key, value) ->
             (value as? JsonPrimitive)?.contentOrNull?.let { key to it }
         } ?: emptyList()
+}
+
+/** `background` of the options: the generation made in the background to show again, or null. */
+@Serializable
+data class AiBackground(
+    @SerialName("current") val current: AiBackgroundRun? = null,
+)
+
+/** One generation of Buat di latar belakang, read again at [statusUrl] (`GET …/ai/{id}`). */
+@Serializable
+data class AiBackgroundRun(
+    @SerialName("id") val id: Long,
+    @SerialName("status") val status: String = "",
+    @SerialName("statusUrl") val statusUrl: String? = null,
+) {
+    /** Still being made: no new generation starts in this place (422 from the server). */
+    val running: Boolean get() = status == AiGeneration.STATUS_RUNNING || status == AiGeneration.STATUS_PAUSED
 }
 
 data class AiModelOption(
@@ -152,6 +171,12 @@ data class AiGeneration(
     @SerialName("message") val message: String? = null,
     @SerialName("permanent") val permanent: Boolean = false,
     @SerialName("retryAt") val retryAt: String? = null,
+    /** Why it paused or stopped: `rate_limited`, `time`, `invalid_key`, … or null. */
+    @SerialName("code") val code: String? = null,
+    /** `cepat` (made from this screen) or `latar` (made by the server). */
+    @SerialName("mode") val mode: String? = null,
+    /** Where the state and drafts are read again (`GET …/ai/{id}`). */
+    @SerialName("statusUrl") val statusUrl: String? = null,
     /** 0 when opened again: the app keeps the key it chose. */
     @SerialName("credentialId") val credentialId: Long = 0,
     @SerialName("credit") val credit: AiCharge? = null,
@@ -164,10 +189,21 @@ data class AiGeneration(
     val stops: Boolean
         get() = remaining == 0 || permanent || status == STATUS_DONE || status == STATUS_FAILED
 
+    /** Made by the server and not done yet: the screen asks its state every few seconds. */
+    val inBackground: Boolean
+        get() = mode == MODE_BACKGROUND && (status == STATUS_RUNNING || status == STATUS_PAUSED) && remaining > 0
+
+    /** A pause that is no failure (the request's time was used, or the group was made smaller): go on at once. */
+    val goesOnAtOnce: Boolean get() = status == STATUS_PAUSED && code in GO_ON_CODES
+
     companion object {
         const val STATUS_DONE = "done"
         const val STATUS_FAILED = "failed"
         const val STATUS_PAUSED = "paused"
+        const val STATUS_RUNNING = "running"
+        const val MODE_QUICK = "cepat"
+        const val MODE_BACKGROUND = "latar"
+        private val GO_ON_CODES = setOf("time", "truncated")
     }
 }
 

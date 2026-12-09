@@ -52,6 +52,7 @@ import com.gotest.app.navigation.MitraStudentProgressDestination
 import com.gotest.app.navigation.MitraStudentsDestination
 import com.gotest.app.navigation.MitraTeachersDestination
 import com.gotest.app.navigation.MultiplayerDestination
+import com.gotest.app.navigation.NoticesDestination
 import com.gotest.app.navigation.RuangDestination
 
 /**
@@ -76,6 +77,7 @@ fun NavGraphBuilder.mitraPortalScreens(navController: NavController) {
                         }
                     },
                     onOpenRuang = { code -> navController.navigate(RuangDestination(code)) },
+                    onOpenNotices = { navController.navigate(NoticesDestination) },
                 ),
         )
     }

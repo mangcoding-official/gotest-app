@@ -34,6 +34,8 @@ import com.gotest.app.feature.mitra.domain.PortalTeachers
 import com.gotest.app.feature.mitra.domain.StartChecklist
 import com.gotest.app.feature.mitra.domain.portalAppPage
 import com.gotest.app.feature.mitra.domain.portalWebPath
+import com.gotest.app.feature.notice.ui.NoticeBell
+import com.gotest.app.feature.notice.ui.NoticeBellViewModel
 import com.gotest.app.feature.ruang.domain.MitraMembership
 import com.gotest.app.feature.ruang.domain.MitraRef
 import com.gotest.app.feature.ruang.domain.PortalPages
@@ -64,6 +66,8 @@ data class PortalNavigation(
     val onOpenMainBareng: (code: String) -> Unit,
     val onOpenPortal: (code: String) -> Unit,
     val onOpenRuang: (code: String) -> Unit,
+    /** Pemberitahuan (Buat di latar belakang finished or stopped). */
+    val onOpenNotices: () -> Unit = {},
 )
 
 @Composable
@@ -71,11 +75,14 @@ fun PortalRoute(
     navigation: PortalNavigation,
     modifier: Modifier = Modifier,
     viewModel: PortalViewModel = hiltViewModel(),
+    bell: NoticeBellViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    // Back from a page on gotest.id: the numbers again, as the web reloads Beranda.
+    val unread by bell.unread.collectAsStateWithLifecycle()
+    // Back from a page on gotest.id: the numbers again, as the web reloads Beranda; the Pemberitahuan not read too.
     LifecycleResumeEffect(viewModel) {
         viewModel.refresh()
+        bell.refresh()
         onPauseOrDispose { }
     }
     val code = viewModel.code
@@ -108,8 +115,10 @@ fun PortalRoute(
                 },
                 onOpenPortal = navigation.onOpenPortal,
                 onOpenRuang = navigation.onOpenRuang,
+                onOpenNotices = navigation.onOpenNotices,
             ),
         modifier = modifier,
+        unreadNotices = unread,
     )
 }
 
@@ -124,6 +133,8 @@ data class PortalActions(
     val onMenuItem: (PortalMenuItem) -> Unit = {},
     val onOpenPortal: (code: String) -> Unit = {},
     val onOpenRuang: (code: String) -> Unit = {},
+    /** Null: no bell. */
+    val onOpenNotices: (() -> Unit)? = null,
 )
 
 @Composable
@@ -131,6 +142,7 @@ fun PortalScreen(
     uiState: PortalUiState,
     actions: PortalActions,
     modifier: Modifier = Modifier,
+    unreadNotices: Int = 0,
 ) {
     val beranda = uiState.beranda
     val words = portalWords(beranda?.family == true, beranda?.pages ?: PortalPages())
@@ -140,6 +152,7 @@ fun PortalScreen(
         onBack = actions.onBack,
         modifier = modifier,
         actions = {
+            actions.onOpenNotices?.let { NoticeBell(unreadNotices, it) }
             if (beranda != null) {
                 GotestIconButton(
                     icon = GotestIcons.Linear.Menu,

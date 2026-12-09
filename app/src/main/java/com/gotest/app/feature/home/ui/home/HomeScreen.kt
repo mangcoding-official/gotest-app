@@ -41,6 +41,7 @@ import com.gotest.app.core.model.PackageType
 import com.gotest.app.feature.home.domain.ContinueAttempt
 import com.gotest.app.feature.home.domain.DashboardAttempt
 import com.gotest.app.feature.mitra.domain.GateProgress
+import com.gotest.app.feature.notice.ui.NoticeBellViewModel
 import com.gotest.app.feature.practice.ui.catalog.PracticeStartElsewhere
 import com.gotest.app.feature.tryout.ui.catalog.TryoutStartElsewhere
 
@@ -49,11 +50,16 @@ fun HomeRoute(
     actions: HomeActions,
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = hiltViewModel(),
+    bell: NoticeBellViewModel = hiltViewModel(),
 ) {
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    // Back from a Latihan, a Try Out, or Ruang: progress, tasks, and buttons as the server has them now.
+    val loaded by viewModel.uiState.collectAsStateWithLifecycle()
+    val unread by bell.unread.collectAsStateWithLifecycle()
+    val uiState = loaded.withUnreadNotices(unread)
+    // Back from a Latihan, a Try Out, or Ruang: progress, tasks, and buttons as the server has them now; the
+    // Pemberitahuan not read yet too.
     LifecycleResumeEffect(Unit) {
         viewModel.onEvent(HomeUiEvent.Refresh)
+        bell.refresh()
         onPauseOrDispose { }
     }
     // The web's flash after verifying the email when the sign-up's Mitra link was dropped (DEC-154).
@@ -74,6 +80,14 @@ fun HomeRoute(
     )
     HomeStartSheet(item = starting, actions = actions, onClose = { starting = null })
 }
+
+/** The bell's dot and the number in its description: Pemberitahuan not read yet. */
+private fun HomeUiState.withUnreadNotices(unread: Int): HomeUiState =
+    if (this is HomeUiState.Ready) {
+        copy(profile = profile.copy(hasUnreadNotifications = unread > 0, unreadNotices = unread))
+    } else {
+        this
+    }
 
 /** A "Paket Untukmu" card opens the catalog's start sheet of its mode, as the web opens its start modal. */
 @Composable
@@ -111,7 +125,7 @@ private fun HomeStartSheet(
 @Immutable
 data class HomeActions(
     val onSearch: () -> Unit,
-    /** Null while the Notifikasi inbox is hidden (AppFeatures): no bell. */
+    /** Pemberitahuan; null: no bell. */
     val onNotifications: (() -> Unit)?,
     /** "Lihat Selengkapnya" of Paket Untukmu and "Lihat Paket Latihan": the Paket tab. */
     val onBrowsePackages: () -> Unit,
