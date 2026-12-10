@@ -591,6 +591,8 @@ import kotlinx.serialization.Serializable
     val family: Boolean = false,
     val paperId: Long = 0,
     val generation: Long = 0,
+    /** Lanjutkan from the Riwayat (T-069): the quick [generation] goes on with its next groups once opened. */
+    val resume: Boolean = false,
 )
 
 /**

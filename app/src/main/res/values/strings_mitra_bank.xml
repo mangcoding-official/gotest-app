@@ -358,4 +358,14 @@
     <string name="ai_history_previous">Sebelumnya</string>
     <string name="ai_history_next">Berikutnya</string>
     <string name="ai_history_page">Halaman %1$d dari %2$d</string>
+    <string name="ai_history_resume">Lanjutkan</string>
+    <string name="ai_history_remaining">Buat sisanya, %1$d soal.</string>
+    <string name="ai_history_delete">Hapus</string>
+    <string name="ai_history_delete_title">Hapus riwayat ini?</string>
+    <string name="ai_history_delete_drafts">%1$d draf yang belum disimpan ikut terhapus. %2$s</string>
+    <string name="ai_history_delete_kept_bank">Soal yang sudah disimpan ke Bank Soal tidak terhapus.</string>
+    <string name="ai_history_delete_kept_paper">Soal yang sudah disimpan ke naskah tidak terhapus.</string>
+    <string name="ai_history_clear">Hapus yang sudah selesai</string>
+    <string name="ai_history_clear_title">Hapus yang sudah selesai?</string>
+    <string name="ai_history_clear_text">%1$d riwayat dihapus: yang tidak sedang berjalan dan tidak punya draf menunggu. Soal yang sudah disimpan tidak terhapus.</string>
 </resources>

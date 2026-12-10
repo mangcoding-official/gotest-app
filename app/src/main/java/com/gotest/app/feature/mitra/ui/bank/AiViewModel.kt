@@ -142,9 +142,16 @@ class AiViewModel
                     pools = page.ai.credit.pools,
                 )
             }
+            val asked = savedStateHandle.get<Long>(KEY_GENERATION)?.takeIf { it > 0 }
+            // Lanjutkan from the Riwayat (T-069): the server made the next group; the rest goes on as Buat cepat does.
+            if (asked != null && savedStateHandle.get<Boolean>(KEY_RESUME) == true) {
+                savedStateHandle[KEY_RESUME] = false
+                steps(CONTINUE_STEP) { ai.generation(code, target, asked) }
+                return
+            }
             // Opened again, from a notice, or a generation made in the background that finished and is not opened yet.
             val reopened =
-                savedStateHandle.get<Long>(KEY_GENERATION)?.takeIf { it > 0 }
+                asked
                     ?: page.ai.background
                         ?.current
                         ?.takeIf { !it.running }
@@ -446,6 +453,9 @@ class AiViewModel
 
             /** The generation to open (a notice): also where the one on screen is kept. */
             const val KEY_GENERATION = "generation"
+
+            /** Lanjutkan from the Riwayat: [KEY_GENERATION] goes on with its next groups once (T-069). */
+            const val KEY_RESUME = "resume"
             private const val NOT_FOUND = 404
             private const val UNAVAILABLE = "Pembuatan soal dengan AI belum tersedia untuk akun Anda."
             private const val FIRST_STEP = "Menyiapkan kisi-kisi dan contoh soal"

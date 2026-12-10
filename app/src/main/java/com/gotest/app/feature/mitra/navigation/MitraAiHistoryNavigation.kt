@@ -12,7 +12,8 @@ import com.gotest.app.navigation.MitraAiHistoryDestination
 
 /**
  * Riwayat Buat dengan AI (Ardy, 9 Desember 2026): a row with an address opens the same review of drafts or progress as
- * a Pemberitahuan does; Buat dengan AI of the empty list goes back to the AI screen it came from, or opens it.
+ * a Pemberitahuan does, and Lanjutkan of a quick generation opens that review going on (T-069); Buat dengan AI of the
+ * empty list goes back to the AI screen it came from, or opens it.
  */
 fun NavGraphBuilder.mitraAiHistoryScreen(navController: NavController) {
     composable<MitraAiHistoryDestination> { entry ->
@@ -20,6 +21,7 @@ fun NavGraphBuilder.mitraAiHistoryScreen(navController: NavController) {
         AiHistoryRoute(
             onBack = navController::navigateUp,
             onOpen = { row -> historyRowDestination(route, row)?.let(navController::navigate) },
+            onResumeQuick = { generation -> navController.navigate(resumeDestination(route, generation)) },
             onOpenAi = {
                 if (navController.previousBackStackEntry?.destination?.hasRoute<MitraAiDestination>() == true) {
                     navController.navigateUp()
@@ -37,3 +39,9 @@ fun historyRowDestination(
     row: AiHistoryRow,
 ): MitraAiDestination? =
     if (row.opens) MitraAiDestination(route.code, route.family, route.paperId, generation = row.id) else null
+
+/** Lanjutkan of a quick generation (T-069): its review in the place of [route], making the next groups. */
+fun resumeDestination(
+    route: MitraAiHistoryDestination,
+    generation: Long,
+): MitraAiDestination = MitraAiDestination(route.code, route.family, route.paperId, generation, resume = true)

@@ -5,8 +5,10 @@ import com.gotest.app.core.network.ApiError
 import com.gotest.app.core.network.NetworkModule
 import com.gotest.app.feature.mitra.data.ApiMitraAiHistoryRepository
 import com.gotest.app.feature.mitra.domain.AiGeneration
+import com.gotest.app.feature.mitra.domain.AiHistoryCleared
 import com.gotest.app.feature.mitra.domain.AiHistoryPage
 import com.gotest.app.feature.mitra.domain.AiHistoryPaging
+import com.gotest.app.feature.mitra.domain.AiHistoryRemoved
 import com.gotest.app.feature.mitra.domain.AiHistoryRow
 import com.gotest.app.feature.mitra.domain.AiTarget
 import com.gotest.app.feature.mitra.domain.MitraAiHistoryRepository
@@ -212,6 +214,23 @@ class AiHistoryTest {
             val next = if (pages.size > 1) pages.removeFirst() else pages.first()
             return Result.success(next.copy(page = next.page.copy(current = page)))
         }
+
+        override suspend fun resume(
+            code: String,
+            target: AiTarget,
+            generation: Long,
+        ): Result<AiGeneration> = Result.failure(UnsupportedOperationException())
+
+        override suspend fun delete(
+            code: String,
+            target: AiTarget,
+            generation: Long,
+        ): Result<AiHistoryRemoved> = Result.failure(UnsupportedOperationException())
+
+        override suspend fun clear(
+            code: String,
+            target: AiTarget,
+        ): Result<AiHistoryCleared> = Result.failure(UnsupportedOperationException())
     }
 
     private companion object {
