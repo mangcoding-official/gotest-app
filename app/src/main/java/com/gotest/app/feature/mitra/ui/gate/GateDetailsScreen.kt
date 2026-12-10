@@ -18,6 +18,7 @@ import com.gotest.app.core.designsystem.component.GotestLoadingView
 import com.gotest.app.core.designsystem.theme.GotestTheme
 import com.gotest.app.core.ui.ObserveAsEvents
 import com.gotest.app.feature.auth.ui.components.AuthFormCard
+import com.gotest.app.feature.auth.ui.components.GateStepper
 import com.gotest.app.feature.mitra.domain.GateDetails
 import com.gotest.app.feature.mitra.domain.GateKind
 import com.gotest.app.feature.mitra.domain.GateOwned
@@ -58,6 +59,13 @@ fun GateDetailsScreen(
         subtitle = stringResource(R.string.gate_step, steps.details, steps.total),
         onBack = navigation.onBack,
         modifier = modifier,
+        // The steps as circles on a line for a keluarga (design 10 December).
+        pinned =
+            if (uiState.type == GateKind.FAMILY) {
+                { GateStepper(current = steps.details, total = steps.total) }
+            } else {
+                null
+            },
     ) {
         val details = uiState.details
         val viaTeam = uiState.viaTeam

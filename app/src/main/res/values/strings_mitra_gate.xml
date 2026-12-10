@@ -5,7 +5,6 @@
     <!-- Pita langkah di Masuk dan Daftar (OnboardingRibbon) -->
     <string name="gate_ribbon">Daftar Mitra %1$s · Langkah %2$d dari %3$d</string>
     <string name="gate_ribbon_cancel">Batal</string>
-    <string name="gate_ribbon_family">Daftar keluarga · Langkah %1$d dari %2$d</string>
 
     <!-- Langkah Jenis (Start) -->
     <string name="gate_step">Langkah %1$d dari %2$d</string>

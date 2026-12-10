@@ -37,9 +37,12 @@ import com.gotest.app.core.ui.ObserveAsEvents
 import com.gotest.app.feature.auth.domain.GuardianChannel
 import com.gotest.app.feature.auth.domain.GuardianQuestion
 import com.gotest.app.feature.auth.domain.JoinNotice
+import com.gotest.app.feature.auth.ui.components.AuthAudience
+import com.gotest.app.feature.auth.ui.components.AuthAudienceTabs
 import com.gotest.app.feature.auth.ui.components.AuthCopyright
 import com.gotest.app.feature.auth.ui.components.AuthFormCard
 import com.gotest.app.feature.auth.ui.components.AuthMethodTabs
+import com.gotest.app.feature.auth.ui.components.AuthOrDivider
 import com.gotest.app.feature.auth.ui.components.AuthSwitchPrompt
 import com.gotest.app.feature.auth.ui.components.EducationLevelPicker
 import com.gotest.app.feature.auth.ui.components.GuardianFields
@@ -48,7 +51,6 @@ import com.gotest.app.feature.auth.ui.components.InfoProblemView
 import com.gotest.app.feature.auth.ui.components.MitraGateActions
 import com.gotest.app.feature.auth.ui.components.MitraGateRibbonBar
 import com.gotest.app.feature.auth.ui.components.MitraSignUpSection
-import com.gotest.app.feature.auth.ui.components.ParentSignUpCard
 import com.gotest.app.feature.auth.ui.components.registerHeading
 import com.gotest.app.feature.auth.ui.components.rememberGoogleIdToken
 import com.gotest.app.feature.auth.ui.phone.PhoneCodeForm
@@ -67,6 +69,8 @@ fun RegisterRoute(
     onAwaitConsent: () -> Unit,
     modifier: Modifier = Modifier,
     mitraActions: MitraGateActions = MitraGateActions(),
+    /** The "Lembaga & Orang Tua" tab: the Jenis choices (T-061, design 10 December). */
+    partnerContent: (@Composable () -> Unit)? = null,
     viewModel: RegisterViewModel = hiltViewModel(),
     phoneViewModel: PhoneSignInViewModel = hiltViewModel(),
 ) {
@@ -105,6 +109,7 @@ fun RegisterRoute(
         phoneState = phoneState,
         onPhoneEvent = phoneViewModel::onEvent,
         mitraActions = mitraActions,
+        partnerContent = partnerContent,
     )
 }
 
@@ -118,9 +123,19 @@ fun RegisterScreen(
     phoneState: PhoneSignInUiState = PhoneSignInUiState(),
     onPhoneEvent: (PhoneSignInUiEvent) -> Unit = {},
     mitraActions: MitraGateActions = MitraGateActions(),
+    partnerContent: (@Composable () -> Unit)? = null,
 ) {
     val codeStep = uiState.codeStep
-    val (title, subtitle) = uiState.ribbon.registerHeading(codeStep = codeStep != null)
+    // "Siswa" and "Lembaga & Orang Tua" tabs outside the gate (design 10 December); the gate's own steps have none.
+    val showTabs = partnerContent != null && uiState.ribbon == null && codeStep == null
+    var audience by rememberSaveable { mutableStateOf(AuthAudience.Student) }
+    val partner = showTabs && audience == AuthAudience.Partner
+    val (title, subtitle) =
+        if (partner) {
+            R.string.gate_types_title to R.string.gate_types_question
+        } else {
+            uiState.ribbon.registerHeading(codeStep = codeStep != null)
+        }
     AuthFormCard(
         title = stringResource(title),
         subtitle = stringResource(subtitle),
@@ -131,39 +146,60 @@ fun RegisterScreen(
                 { MitraGateRibbonBar(ribbon = ribbon, onCancel = mitraActions.onCancel) }
             },
     ) {
-        // A parent who opened the student Daftar sees its own way first (T-061 L2).
-        if (uiState.ribbon == null && codeStep == null && uiState.joinNotice == null) {
-            ParentSignUpCard(onParent = mitraActions.onParent)
+        if (showTabs) AuthAudienceTabs(selected = audience, onSelect = { audience = it })
+        if (partner && partnerContent != null) {
+            partnerContent()
+            AuthCopyright()
+            return@AuthFormCard
         }
-        uiState.joinNotice?.let { JoinNoticeBox(it, onDrop = { onEvent(RegisterUiEvent.DropJoinCode) }) }
-        // Nomor HP first while WhatsApp codes are available, as on the web.
-        var phoneTab by rememberSaveable { mutableStateOf(true) }
-        val showPhone = phoneState.isAvailable && phoneTab && codeStep == null
-        if (phoneState.isAvailable &&
-            codeStep == null
-        ) {
-            AuthMethodTabs(phoneSelected = phoneTab, onSelectPhone = { phoneTab = it })
-        }
-        RegisterBody(
+        StudentRegister(
             uiState = uiState,
-            showPhone = showPhone,
-            phoneState = phoneState,
             onEvent = onEvent,
+            onSignIn = onSignIn,
+            phoneState = phoneState,
             onPhoneEvent = onPhoneEvent,
+            // Outside the tabs (no Jenis here) the older ways in stay; inside the gate they are left out.
+            mitraActions = mitraActions.takeIf { uiState.ribbon == null && !showTabs },
         )
-        if (codeStep == null) {
-            RegisterActions(
-                showSubmit = !showPhone && uiState.infoProblem == null,
-                showGoogle = uiState.showGoogle,
-                isSubmitting = uiState.isSubmitting,
-                onEvent = onEvent,
-                onSignIn = onSignIn,
-            )
-            // Inside the gate the ways in are left out, as on the web.
-            if (uiState.ribbon == null) MitraSignUpSection(actions = mitraActions)
-        }
         TermsNotice()
         AuthCopyright()
+    }
+}
+
+/** The Siswa side of Daftar: the email or Nomor HP form, or the email code step, with its buttons. */
+@Composable
+private fun StudentRegister(
+    uiState: RegisterUiState,
+    onEvent: (RegisterUiEvent) -> Unit,
+    onSignIn: () -> Unit,
+    phoneState: PhoneSignInUiState,
+    onPhoneEvent: (PhoneSignInUiEvent) -> Unit,
+    mitraActions: MitraGateActions?,
+) {
+    val codeStep = uiState.codeStep
+    uiState.joinNotice?.let { JoinNoticeBox(it, onDrop = { onEvent(RegisterUiEvent.DropJoinCode) }) }
+    // Nomor HP first while WhatsApp codes are available, as on the web.
+    var phoneTab by rememberSaveable { mutableStateOf(true) }
+    val showPhone = phoneState.isAvailable && phoneTab && codeStep == null
+    if (phoneState.isAvailable && codeStep == null) {
+        AuthMethodTabs(phoneSelected = phoneTab, onSelectPhone = { phoneTab = it })
+    }
+    RegisterBody(
+        uiState = uiState,
+        showPhone = showPhone,
+        phoneState = phoneState,
+        onEvent = onEvent,
+        onPhoneEvent = onPhoneEvent,
+    )
+    if (codeStep == null) {
+        RegisterActions(
+            showSubmit = !showPhone && uiState.infoProblem == null,
+            showGoogle = uiState.showGoogle,
+            isSubmitting = uiState.isSubmitting,
+            onEvent = onEvent,
+            onSignIn = onSignIn,
+        )
+        if (mitraActions != null) MitraSignUpSection(actions = mitraActions)
     }
 }
 
@@ -219,7 +255,15 @@ private fun RegisterActions(
                 enabled = !isSubmitting,
             )
         }
+        // Design 10 December: Daftar, then Masuk, "Atau", and Google.
+        GotestButton(
+            text = stringResource(R.string.auth_login_button),
+            onClick = onSignIn,
+            modifier = Modifier.fillMaxWidth(),
+            variant = GotestButtonVariant.Plain,
+        )
         if (showGoogle) {
+            AuthOrDivider()
             GotestButton(
                 text = stringResource(R.string.register_google),
                 onClick = { onEvent(RegisterUiEvent.GoogleSignUp) },
@@ -228,11 +272,6 @@ private fun RegisterActions(
                 enabled = !isSubmitting,
             )
         }
-        AuthSwitchPrompt(
-            prompt = stringResource(R.string.register_has_account),
-            linkText = stringResource(R.string.register_login_link),
-            onLinkClick = onSignIn,
-        )
     }
 }
 

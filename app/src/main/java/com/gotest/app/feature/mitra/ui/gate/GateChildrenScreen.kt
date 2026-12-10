@@ -23,6 +23,7 @@ import com.gotest.app.core.designsystem.component.GotestCard
 import com.gotest.app.core.designsystem.component.GotestTextField
 import com.gotest.app.core.designsystem.theme.GotestTheme
 import com.gotest.app.feature.auth.ui.components.AuthFormCard
+import com.gotest.app.feature.auth.ui.components.GateStepper
 import com.gotest.app.feature.mitra.domain.StudentSeats
 import com.gotest.app.feature.mitra.ui.people.LevelPills
 import com.gotest.app.feature.mitra.ui.people.levelLabel
@@ -74,6 +75,7 @@ fun GateChildrenScreen(
         subtitle = stringResource(R.string.gate_step, steps.children ?: steps.total, steps.total),
         onBack = actions.onDone,
         modifier = modifier,
+        pinned = { GateStepper(current = steps.children ?: steps.total, total = steps.total) },
     ) {
         uiState.login?.let { ChildLoginDialog(login = it, onDismiss = actions.onCloseLogin) }
         GateText(stringResource(R.string.gate_children_subtitle))

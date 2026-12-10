@@ -11,9 +11,13 @@
     <string name="onboarding_register">Daftar Akun Baru</string>
     <!-- T-061 alur orang tua (keputusan Deni, didelegasikan Ardy 10 Desember) -->
     <string name="onboarding_parent_prompt">Orang tua?</string>
+    <!-- Desain Masuk dan Daftar baru (Figma BankSoal-new, 10 Desember 2026) -->
+    <string name="auth_tab_student">Siswa</string>
+    <string name="auth_tab_partner">Lembaga &amp; Orang Tua</string>
+    <string name="auth_or">Atau</string>
+    <string name="auth_register_button">Daftar</string>
+    <string name="auth_login_button">Masuk</string>
     <string name="onboarding_parent_action">Daftar untuk anak</string>
-    <string name="register_parent_card_title">Daftar sebagai orang tua?</string>
-    <string name="register_parent_card_body">Buat akun keluarga untuk memberi latihan dan melihat perkembangan anak.</string>
 
     <!-- Auth / Masuk -->
     <string name="login_title">Masuk dan lanjutkan progresmu</string>

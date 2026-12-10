@@ -65,14 +65,49 @@ fun GateTypesScreen(
     }
 }
 
+/**
+ * The Jenis choices as the "Lembaga & Orang Tua" tab of Daftar (T-061, design 10 December): the same view model and
+ * effects as the Jenis page, without its own frame; Daftar shows "Daftarkan Mitra" and the question as its heading.
+ */
+@Composable
+fun GateTypesPanel(
+    onEffect: (GateTypesEffect) -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: GateTypesViewModel = hiltViewModel(),
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    ObserveAsEvents(viewModel.effects, onEvent = onEffect)
+    Column(modifier = modifier) {
+        when {
+            uiState.isLoading -> {
+                GotestLoadingView()
+            }
+
+            uiState.failed -> {
+                GotestErrorView(onRetry = viewModel::load)
+            }
+
+            else -> {
+                GateKinds(
+                    uiState = uiState,
+                    onPick = viewModel::pick,
+                    onNext = viewModel::proceed,
+                    question = false,
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun GateKinds(
     uiState: GateTypesUiState,
     onPick: (String) -> Unit,
     onNext: () -> Unit,
+    question: Boolean = true,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(GotestTheme.spacing.sm)) {
-        GateText(stringResource(R.string.gate_types_question))
+        if (question) GateText(stringResource(R.string.gate_types_question))
         uiState.kinds.forEach { kind ->
             val words = GateWords.of(kind.value)
             GateChoiceCard(

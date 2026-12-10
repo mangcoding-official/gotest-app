@@ -119,6 +119,23 @@ fun MitraGateRibbonBar(
     modifier: Modifier = Modifier,
 ) {
     val steps = ribbon.steps
+    if (ribbon.family) {
+        // A keluarga's steps as circles on a line, with Batal (design 10 December).
+        Row(
+            modifier = modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(GotestTheme.spacing.md),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            GateStepper(current = steps.account ?: 1, total = steps.total, modifier = Modifier.weight(1f))
+            GotestButton(
+                text = stringResource(R.string.gate_ribbon_cancel),
+                onClick = onCancel,
+                variant = GotestButtonVariant.Text,
+                size = GotestButtonSize.Medium,
+            )
+        }
+        return
+    }
     GotestCard(
         modifier = modifier.fillMaxWidth(),
         containerColor = GotestTheme.colors.bgSubtle,
@@ -129,12 +146,7 @@ fun MitraGateRibbonBar(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text =
-                    if (ribbon.family) {
-                        stringResource(R.string.gate_ribbon_family, steps.account ?: 1, steps.total)
-                    } else {
-                        stringResource(R.string.gate_ribbon, ribbon.label, steps.account ?: 1, steps.total)
-                    },
+                text = stringResource(R.string.gate_ribbon, ribbon.label, steps.account ?: 1, steps.total),
                 modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.labelMedium,
                 color = GotestTheme.colors.textPrimary,
@@ -157,35 +169,5 @@ private fun MitraSignUpSectionPreview() {
             MitraGateRibbonBar(ribbon = MitraGateRibbon.Parent, onCancel = {})
             MitraSignUpSection(actions = MitraGateActions())
         }
-    }
-}
-
-/**
- * "Daftar sebagai orang tua?" at the top of the student Daftar, so a parent does not fill in the student form
- * (T-061 L2).
- */
-@Composable
-fun ParentSignUpCard(
-    onParent: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    GotestCard(modifier = modifier.fillMaxWidth(), containerColor = GotestTheme.colors.bgBrandSoft) {
-        Text(
-            text = stringResource(R.string.register_parent_card_title),
-            style = MaterialTheme.typography.titleSmall,
-            color = GotestTheme.colors.textBrandDark,
-        )
-        Text(
-            text = stringResource(R.string.register_parent_card_body),
-            style = MaterialTheme.typography.bodySmall,
-            color = GotestTheme.colors.textSecondary,
-        )
-        GotestButton(
-            text = stringResource(R.string.auth_mitra_sign_up_parent),
-            onClick = onParent,
-            modifier = Modifier.fillMaxWidth(),
-            variant = GotestButtonVariant.Plain,
-            size = GotestButtonSize.Medium,
-        )
     }
 }
