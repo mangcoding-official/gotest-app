@@ -36,6 +36,10 @@
     <string name="home_first_practice_title">Mulai Latihan Pertamamu</string>
     <string name="home_first_practice_body">Pilih paket latihan sesuai jenjang dan materi yang kamu butuhkan, lalu mulai kerjakan soal sekarang.</string>
     <string name="home_first_practice_action">Lihat Paket Latihan</string>
+    <!-- Revisi Beranda dari Ardy, 10 Desember 2026 -->
+    <string name="home_more_packages_action">Lihat Paket Lainnya</string>
+    <string name="home_stats_history">Lihat Riwayat</string>
+    <string name="home_open_profile">Buka Profil</string>
 
     <!-- Beranda / Paket Untukmu -->
     <string name="home_recommended_title">Paket Untukmu</string>

@@ -42,8 +42,6 @@ import com.gotest.app.feature.home.domain.ContinueAttempt
 import com.gotest.app.feature.home.domain.DashboardAttempt
 import com.gotest.app.feature.mitra.domain.GateProgress
 import com.gotest.app.feature.notice.ui.NoticeBellViewModel
-import com.gotest.app.feature.practice.ui.catalog.PracticeStartElsewhere
-import com.gotest.app.feature.tryout.ui.catalog.TryoutStartElsewhere
 
 @Composable
 fun HomeRoute(
@@ -69,16 +67,13 @@ fun HomeRoute(
         // Stays until closed, as the web's flash stays on the page.
         notice?.let { snackbar.showSnackbar(it, withDismissAction = true, duration = SnackbarDuration.Indefinite) }
     }
-    var starting by remember { mutableStateOf<HomePackage?>(null) }
     HomeScreen(
         uiState = uiState,
         onEvent = viewModel::onEvent,
         actions = actions,
-        onOpenPackage = { starting = it },
         modifier = modifier,
         snackbarHostState = snackbar,
     )
-    HomeStartSheet(item = starting, actions = actions, onClose = { starting = null })
 }
 
 /** The bell's dot and the number in its description: Pemberitahuan not read yet. */
@@ -89,47 +84,15 @@ private fun HomeUiState.withUnreadNotices(unread: Int): HomeUiState =
         this
     }
 
-/** A "Paket Untukmu" card opens the catalog's start sheet of its mode, as the web opens its start modal. */
-@Composable
-private fun HomeStartSheet(
-    item: HomePackage?,
-    actions: HomeActions,
-    onClose: () -> Unit,
-) {
-    when (item) {
-        is HomePackage.Practice -> {
-            PracticeStartElsewhere(
-                packageId = item.id,
-                item = item.item,
-                onClose = onClose,
-                onOpenRunner = actions.onOpenPracticeRunner,
-                onOpenResult = actions.onOpenPracticeResult,
-            )
-        }
-
-        is HomePackage.Tryout -> {
-            TryoutStartElsewhere(
-                packageId = item.id,
-                item = item.item,
-                onClose = onClose,
-                onOpenRunner = actions.onOpenTryoutRunner,
-                onOpenResult = actions.onOpenTryoutResult,
-            )
-        }
-
-        null -> {}
-    }
-}
-
 /** Where Beranda leads, grouped so sections take only what they need. */
 @Immutable
 data class HomeActions(
     val onSearch: () -> Unit,
     /** Pemberitahuan; null: no bell. */
     val onNotifications: (() -> Unit)?,
-    /** "Lihat Selengkapnya" of Paket Untukmu and "Lihat Paket Latihan": the Paket tab. */
+    /** "Lihat Paket Latihan" or "Lihat Paket Lainnya": the Paket tab. */
     val onBrowsePackages: () -> Unit,
-    /** "Lihat Selengkapnya" of Aktivitas Terkini: Riwayat. */
+    /** "Lihat Riwayat" under the numbers: Riwayat (Ardy, 10 Desember). */
     val onSeeAllActivity: () -> Unit,
     val onOpenPracticeRunner: (attemptId: Long, packageName: String) -> Unit,
     val onOpenPracticeResult: (attemptId: Long, packageName: String) -> Unit,
@@ -146,6 +109,8 @@ data class HomeActions(
     val onOpenPromo: ((promoId: String) -> Unit)?,
     /** "Lanjutkan pendaftaran": the Mitra gate's Data dan paket step left half-way on this phone. */
     val onContinueMitraGate: (GateProgress) -> Unit = {},
+    /** The photo in the greeting: Profil (Ardy, 10 Desember). */
+    val onOpenProfile: () -> Unit = {},
 )
 
 @Composable
@@ -153,7 +118,6 @@ fun HomeScreen(
     uiState: HomeUiState,
     onEvent: (HomeUiEvent) -> Unit,
     actions: HomeActions,
-    onOpenPackage: (HomePackage) -> Unit,
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
@@ -181,12 +145,7 @@ fun HomeScreen(
                     onRefresh = { onEvent(HomeUiEvent.PullRefresh) },
                     modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars),
                 ) {
-                    HomeDashboard(
-                        uiState = uiState,
-                        onEvent = onEvent,
-                        actions = actions,
-                        onOpenPackage = onOpenPackage,
-                    )
+                    HomeDashboard(uiState = uiState, onEvent = onEvent, actions = actions)
                 }
             }
         }
@@ -203,7 +162,6 @@ private fun HomeDashboard(
     uiState: HomeUiState.Ready,
     onEvent: (HomeUiEvent) -> Unit,
     actions: HomeActions,
-    onOpenPackage: (HomePackage) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val spacing = GotestTheme.spacing
@@ -226,6 +184,7 @@ private fun HomeDashboard(
                 profile = uiState.profile,
                 onSearch = actions.onSearch,
                 onNotifications = actions.onNotifications,
+                onOpenProfile = actions.onOpenProfile,
                 modifier = Modifier.padding(bottom = spacing.sm),
             )
         }
@@ -247,7 +206,9 @@ private fun HomeDashboard(
                 hasSessions = space.code !in uiState.noSessionSpaces,
             )
         }
-        item(key = "stats") { HomeStatsRow(stats = page.stats) }
+        // Ardy, 10 Desember: the numbers lead to Riwayat; Leaderboard goes last; Paket Untukmu (already on Paket)
+        // and Aktivitas Terkini (already on Riwayat) are gone.
+        item(key = "stats") { HomeStatsRow(stats = page.stats, onSeeHistory = actions.onSeeAllActivity) }
         item(key = "continue") {
             HomeContinueOrStart(
                 attempt = page.continueAttempt,
@@ -255,29 +216,10 @@ private fun HomeDashboard(
                 actions = actions,
             )
         }
-        item(key = "leaderboard") { HomeWeeklyLeaderboard(leaderboard = page.leaderboard) }
         item(key = "multiplayer") {
             HomeMultiplayerCard(onJoinGame = actions.onJoinGame, onCreateGame = actions.onCreateGame)
         }
-        item(key = "recommended") {
-            HomeRecommendedSection(
-                selectedType = uiState.packageType,
-                packages = uiState.packages,
-                onSelectType = { onEvent(HomeUiEvent.SelectRecommendedType(it)) },
-                onSeeAll = actions.onBrowsePackages,
-                onOpenPackage = onOpenPackage,
-            )
-        }
-        item(key = "activity") {
-            HomeActivitySection(
-                selectedType = uiState.activityType,
-                attempts = uiState.activity,
-                onSelectType = { onEvent(HomeUiEvent.SelectActivityType(it)) },
-                onSeeAll = actions.onSeeAllActivity,
-                onOpenResult = { attempt -> openResult(attempt, actions) },
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
+        item(key = "leaderboard") { HomeWeeklyLeaderboard(leaderboard = page.leaderboard) }
     }
 }
 
@@ -317,17 +259,6 @@ private fun HomeContinueOrStart(
     }
 }
 
-private fun openResult(
-    attempt: DashboardAttempt,
-    actions: HomeActions,
-) {
-    if (attempt.isTryout) {
-        actions.onOpenTryoutResult(attempt.id)
-    } else {
-        actions.onOpenPracticeResult(attempt.id, attempt.packageName)
-    }
-}
-
 private val previewActions =
     HomeActions(
         onSearch = {},
@@ -350,7 +281,7 @@ private val previewActions =
 @Composable
 private fun HomeScreenReadyPreview() {
     GotestTheme {
-        HomeScreen(uiState = HomePreviewData.ready(), onEvent = {}, actions = previewActions, onOpenPackage = {})
+        HomeScreen(uiState = HomePreviewData.ready(), onEvent = {}, actions = previewActions)
     }
 }
 
@@ -362,7 +293,6 @@ private fun HomeScreenNewStudentPreview() {
             uiState = HomePreviewData.ready(page = HomePreviewData.newStudent, packageType = PackageType.Tryout),
             onEvent = {},
             actions = previewActions,
-            onOpenPackage = {},
         )
     }
 }
@@ -371,7 +301,7 @@ private fun HomeScreenNewStudentPreview() {
 @Composable
 private fun HomeScreenLoadingPreview() {
     GotestTheme {
-        HomeScreen(uiState = HomeUiState.Loading, onEvent = {}, actions = previewActions, onOpenPackage = {})
+        HomeScreen(uiState = HomeUiState.Loading, onEvent = {}, actions = previewActions)
     }
 }
 
@@ -379,6 +309,6 @@ private fun HomeScreenLoadingPreview() {
 @Composable
 private fun HomeScreenErrorPreview() {
     GotestTheme {
-        HomeScreen(uiState = HomeUiState.Error, onEvent = {}, actions = previewActions, onOpenPackage = {})
+        HomeScreen(uiState = HomeUiState.Error, onEvent = {}, actions = previewActions)
     }
 }

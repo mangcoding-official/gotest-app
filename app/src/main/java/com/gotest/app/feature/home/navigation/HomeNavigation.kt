@@ -46,6 +46,7 @@ fun NavGraphBuilder.homeScreens(navController: NavController) {
                     onNotifications = { navController.navigate(NoticesDestination) },
                     onBrowsePackages = { navController.openTab(TopLevelDestination.StudyPackage) },
                     onSeeAllActivity = { navController.openTab(TopLevelDestination.History) },
+                    onOpenProfile = { navController.openTab(TopLevelDestination.Profile) },
                     onOpenPracticeRunner = { id, name -> navController.navigate(PracticeRunnerDestination(id, name)) },
                     onOpenPracticeResult = { id, name -> navController.navigate(PracticeResultDestination(id, name)) },
                     onOpenTryoutRunner = { id, name -> navController.navigate(TryoutRunnerDestination(id, name)) },
