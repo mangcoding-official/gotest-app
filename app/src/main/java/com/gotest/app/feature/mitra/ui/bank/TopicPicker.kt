@@ -125,10 +125,12 @@ fun TopicFieldRow(
     hint: String? = null,
     error: String? = null,
     enabled: Boolean = true,
+    /** Null for "Topik"; Buat dengan AI says "Simpan ke topik" (T-063 B4). */
+    label: String? = null,
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(GotestTheme.spacing.xs)) {
         Text(
-            text = stringResource(R.string.bank_topic),
+            text = label ?: stringResource(R.string.bank_topic),
             style = MaterialTheme.typography.labelLarge,
             color = GotestTheme.colors.textPrimary,
         )

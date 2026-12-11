@@ -28,6 +28,8 @@
     <string name="bank_no_match">Tidak ada soal yang cocok.</string>
     <string name="bank_clear_filters">Hapus saringan</string>
     <string name="bank_empty">Belum ada soal. Tulis soal pertama.</string>
+    <string name="bank_empty_ai">Belum ada soal. Tulis sendiri, atau minta AI membuatkan draf.</string>
+    <string name="bank_empty_exams_ai">Belum ada soal. Tulis sendiri, minta AI membuatkan draf, atau ambil dari Ujian yang sudah Anda buat.</string>
     <string name="bank_empty_exams">Belum ada soal. Tulis soal pertama, atau ambil dari Ujian yang sudah Anda buat.</string>
     <string name="bank_empty_read_only">Belum ada soal.</string>
     <string name="bank_used_in">Dipakai di %1$d paket</string>
@@ -170,7 +172,6 @@
     <string name="ai_intro_explained">Hasilnya draf. Periksa kunci dan pembahasan sebelum disimpan ke %1$s. Nama dan data siswa tidak ikut dikirim.</string>
     <string name="ai_credit">Kredit Gotest</string>
     <string name="ai_key">Kunci sendiri</string>
-    <string name="ai_using_credit">Memakai kredit Gotest.</string>
     <string name="ai_using_key">Memakai kunci sendiri.</string>
     <string name="ai_model">Model</string>
     <string name="ai_choice_n">Pilihan AI %1$d</string>
@@ -184,19 +185,32 @@
     <string name="ai_note">Catatan tambahan (opsional)</string>
     <string name="ai_check">Tambah pemeriksaan kualitas</string>
     <string name="ai_check_hint_key">Soal diperiksa ulang oleh AI dengan rubrik. Lebih teliti, tapi lebih lama dan memakai lebih banyak kuota kunci Anda.</string>
-    <string name="ai_check_hint_credit">Soal diperiksa ulang oleh AI dengan rubrik. Lebih teliti, tapi lebih lama dan memakai lebih banyak jatah AI harian.</string>
+    <string name="ai_check_hint_credit">Soal diperiksa ulang oleh AI. Lebih teliti, tetapi lebih lama.</string>
     <string name="ai_check_none">Belum bisa dipakai: pasang kunci AI sendiri di Pengaturan, atau minta Gotest mengizinkan pemeriksa Gotest.</string>
     <string name="ai_check_none_gotest">Belum bisa dipakai karena Gotest belum memasang pemeriksa.</string>
     <string name="ai_checker_gotest">Pemeriksa Gotest</string>
     <string name="ai_checked_by">Diperiksa oleh %1$s.</string>
     <string name="ai_checker_model">Model pemeriksa</string>
     <string name="ai_checker_quota">Memakai kuota kunci Anda.</string>
-    <string name="ai_cost">%1$d soal · %2$s · ±%3$s kredit</string>
     <string name="ai_balance">%1$s: %2$s</string>
     <string name="ai_short">Kredit tidak cukup.</string>
-    <string name="ai_short_mitra">Minta pengelola menambah kredit Mitra.</string>
     <string name="ai_today">Sisa jatah Anda hari ini: %1$d soal.</string>
     <string name="ai_only">Buat %1$d soal saja</string>
+    <!-- T-063 B2: formulir Buat dengan AI -->
+    <string name="ai_ask">Mau soal tentang apa?</string>
+    <string name="ai_type">Bentuk soal</string>
+    <string name="ai_advanced">Pengaturan lanjutan</string>
+    <string name="ai_model_only">Model: %1$s</string>
+    <string name="ai_enough_for">Cukup untuk sekitar %1$d soal.</string>
+    <string name="ai_out_mitra">Kredit AI Mitra habis. Pengelola Mitra bisa menambah kredit lewat tim Gotest.</string>
+    <string name="ai_out_own">Kreditmu habis.</string>
+    <string name="ai_need_topic">Isi dulu: mau soal tentang apa?</string>
+    <string name="ai_short_some">Kredit cukup untuk sekitar %1$d soal. Kurangi jumlah soal.</string>
+    <string name="ai_cost_about">Memakai sekitar %1$s kredit.</string>
+    <string name="ai_wait_background">Kabari saya saat selesai</string>
+    <string name="ai_wait_here">Tunggu di sini</string>
+    <string name="ai_save_topic">Simpan ke topik</string>
+    <string name="ai_save_topic_hint">Boleh dikosongkan. Topik membantu menyaring soal dan menyusun paket.</string>
     <string name="ai_generate">Buat soal</string>
     <string name="ai_progress">%1$d dari %2$d soal jadi</string>
     <string name="ai_starting">Memulai…</string>
@@ -204,11 +218,9 @@
     <string name="ai_try_again_n">Coba lagi (%1$d soal)</string>
     <string name="ai_try_again">Coba lagi</string>
     <!-- Buat cepat dan Buat di latar belakang (keputusan Ardy 9 Desember 2026, web AiRunModeChoice) -->
-    <string name="ai_run_mode">Cara membuat</string>
-    <string name="ai_run_quick">Buat cepat</string>
-    <string name="ai_run_background">Buat di latar belakang</string>
-    <string name="ai_run_quick_note">Jangan tutup halaman sampai selesai.</string>
-    <string name="ai_run_background_note">Anda boleh menutup halaman atau pindah layar. Kami beri tahu saat selesai.</string>
+    <string name="ai_run_mode">Cara menunggu</string>
+    <string name="ai_run_quick_note">Jangan tutup layar ini sampai selesai.</string>
+    <string name="ai_run_background_note">Boleh pindah layar atau tutup aplikasi. Kabarnya masuk ke Pemberitahuan.</string>
     <string name="ai_retry_note_credit">Soal yang gagal diulang otomatis. Kredit hanya dipotong untuk soal yang jadi.</string>
     <string name="ai_retry_note_key">Soal yang gagal diulang otomatis. Pengulangan memakai token kunci Anda lagi.</string>
     <string name="ai_background_follow">Lihat perkembangan</string>

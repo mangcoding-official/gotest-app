@@ -153,13 +153,7 @@ fun BankScreen(
         },
     ) { loaded ->
         if (loaded.readOnly) BankReadOnlyNotice(manager, actions.navigation.onOpenSettings)
-        if (!loaded.readOnly) {
-            GotestButton(
-                text = stringResource(R.string.bank_write),
-                onClick = actions.navigation.onWrite,
-                size = GotestButtonSize.Small,
-            )
-        }
+        if (!loaded.readOnly) WriteButtons(loaded, actions.navigation)
         SearchRow(loaded.filters, actions)
         FilterChips(loaded, actions)
         if (list.selecting) SelectionBar(loaded, list, actions)
@@ -180,6 +174,31 @@ fun BankScreen(
     if (page != null) BankDialogs(state, list, maker, actions)
 }
 
+/** Tulis Soal, and Buat dengan AI beside it when the Mitra has AI (T-063 B1): no longer hidden in the menu. */
+@Composable
+private fun WriteButtons(
+    page: BankPage,
+    navigation: BankNavigation,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(GotestTheme.spacing.sm)) {
+        GotestButton(
+            text = stringResource(R.string.bank_write),
+            onClick = navigation.onWrite,
+            modifier = Modifier.weight(1f),
+            size = GotestButtonSize.Small,
+        )
+        if (page.aiAvailable) {
+            GotestButton(
+                text = stringResource(R.string.bank_ai),
+                onClick = navigation.onOpenAi,
+                modifier = Modifier.weight(1f),
+                variant = GotestButtonVariant.Plain,
+                size = GotestButtonSize.Small,
+            )
+        }
+    }
+}
+
 /** The menu of the page (web "Menu Bank Soal"). */
 @Composable
 private fun pageMenu(
@@ -188,7 +207,6 @@ private fun pageMenu(
 ): List<CardAction> =
     listOfNotNull(
         CardAction(stringResource(R.string.bank_from_exam), navigation.onOpenFromExam).takeIf { page.hasExams },
-        CardAction(stringResource(R.string.bank_ai), navigation.onOpenAi).takeIf { page.aiAvailable },
         CardAction(stringResource(R.string.ai_history_title), navigation.onOpenAiHistory).takeIf { page.aiAvailable },
         CardAction(stringResource(R.string.bank_passages), navigation.onOpenPassages),
         CardAction(stringResource(R.string.bank_topics), navigation.onOpenTopics),
@@ -302,7 +320,7 @@ private fun EmptyBank(
             }
 
             else -> {
-                Body(stringResource(if (page.hasExams) R.string.bank_empty_exams else R.string.bank_empty))
+                Body(stringResource(emptyText(page)))
                 if (page.hasExams) {
                     GotestButton(
                         text = stringResource(R.string.bank_from_exam),
@@ -400,3 +418,12 @@ private fun SelectionButton(
         enabled = enabled,
     )
 }
+
+/** The empty Bank Soal names every way to get questions that this Mitra has (T-063 B1). */
+private fun emptyText(page: BankPage): Int =
+    when {
+        page.hasExams && page.aiAvailable -> R.string.bank_empty_exams_ai
+        page.hasExams -> R.string.bank_empty_exams
+        page.aiAvailable -> R.string.bank_empty_ai
+        else -> R.string.bank_empty
+    }
