@@ -66,6 +66,7 @@ internal fun HomeTopBar(
     onSearch: () -> Unit,
     onNotifications: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    onOpenProfile: () -> Unit = {},
 ) {
     val spacing = GotestTheme.spacing
     Row(
@@ -73,7 +74,17 @@ internal fun HomeTopBar(
         horizontalArrangement = Arrangement.spacedBy(spacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        GotestAvatar(model = profile.avatarUrl, contentDescription = null, name = profile.firstName)
+        GotestAvatar(
+            model = profile.avatarUrl,
+            contentDescription = null,
+            name = profile.firstName,
+            modifier =
+                Modifier.clickable(
+                    onClickLabel = stringResource(R.string.home_open_profile),
+                    role = Role.Button,
+                    onClick = onOpenProfile,
+                ),
+        )
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
             Text(
                 text = stringResource(R.string.home_greeting, profile.firstName),
@@ -185,6 +196,27 @@ internal fun HomePromoBanner(
 /** Three stat cards; [stats] null shows "-" (new student). */
 @Composable
 internal fun HomeStatsRow(
+    stats: DashboardStats?,
+    modifier: Modifier = Modifier,
+    onSeeHistory: (() -> Unit)? = null,
+) {
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(GotestTheme.spacing.xs)) {
+        HomeStatCards(stats)
+        if (onSeeHistory != null) {
+            GotestButton(
+                text = stringResource(R.string.home_stats_history),
+                onClick = onSeeHistory,
+                modifier = Modifier.align(Alignment.End),
+                variant = GotestButtonVariant.Text,
+                size = GotestButtonSize.Small,
+                trailingIcon = GotestIcons.Linear.ArrowRight,
+            )
+        }
+    }
+}
+
+@Composable
+private fun HomeStatCards(
     stats: DashboardStats?,
     modifier: Modifier = Modifier,
 ) {
@@ -425,7 +457,7 @@ internal fun HomeMeta(
     }
 }
 
-/** B2 "Mulai dari sini": the first Latihan of Paket Untukmu not started yet, two taps from its first question. */
+/** B2 "Mulai dari sini": the first Latihan of the dashboard not started yet, two taps from its first question. */
 @Composable
 internal fun HomeStartPracticeCard(
     item: PracticePackage,
@@ -514,7 +546,11 @@ internal fun HomeFirstPracticeCard(
             )
         }
         GotestButton(
-            text = stringResource(R.string.home_first_practice_action),
+            // Ardy, 10 Desember: with nothing left to continue, "Lihat Paket Lainnya" opens Paket.
+            text =
+                stringResource(
+                    if (hasHistory) R.string.home_more_packages_action else R.string.home_first_practice_action,
+                ),
             onClick = onBrowsePackages,
             modifier = Modifier.fillMaxWidth(),
             trailingIcon = GotestIcons.Linear.ArrowRight,

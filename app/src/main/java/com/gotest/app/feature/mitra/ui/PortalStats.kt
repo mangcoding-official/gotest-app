@@ -63,7 +63,8 @@ fun ManagerStats(
             )
         }
         StatCard(
-            label = words.teacherCap,
+            // The parent who is signed in is not counted here, so a keluarga says "lain" (T-061 P-13).
+            label = if (words.family) stringResource(R.string.portal_stat_teachers_family) else words.teacherCap,
             value = teachers.used.toString(),
             suffix = teachers.limit?.let { stringResource(R.string.portal_stat_limit, it) },
         ) {

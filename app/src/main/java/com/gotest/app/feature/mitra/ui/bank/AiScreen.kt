@@ -2,6 +2,7 @@ package com.gotest.app.feature.mitra.ui.bank
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
@@ -25,12 +26,10 @@ import com.gotest.app.core.designsystem.component.GotestTextField
 import com.gotest.app.core.designsystem.theme.GotestTheme
 import com.gotest.app.feature.mitra.domain.AiDraft
 import com.gotest.app.feature.mitra.domain.AiForm
-import com.gotest.app.feature.mitra.domain.AiGeneration
 import com.gotest.app.feature.mitra.domain.AiOptions
 import com.gotest.app.feature.mitra.domain.AiSource
 import com.gotest.app.feature.mitra.domain.AiTarget
 import com.gotest.app.feature.mitra.domain.QuestionDraft
-import com.gotest.app.feature.mitra.domain.creditText
 import com.gotest.app.feature.mitra.ui.PortalWords
 import com.gotest.app.feature.mitra.ui.exams.ImageErrorEffect
 import com.gotest.app.feature.mitra.ui.exams.ImageTarget
@@ -223,24 +222,23 @@ private fun AiWorkArea(
                 onSelect = { index -> actions.onSettings { it.copy(toBank = index == 1) } },
             )
         }
-        if (view.toBank) {
-            TopicFieldRow(
-                topics = view.maker.with(page.topics),
-                value = view.settings.topicId,
-                onOpen = onPickTopic,
-                hint = stringResource(R.string.bank_topic_hint),
-            )
-        }
         if (page.ai.closed) {
             NoticeBox(text = stringResource(R.string.ai_no_key), tone = NoticeTone.Info)
             return@Column
         }
-        val place = stringResource(if (view.toBank) R.string.bank_title else R.string.ai_place_paper)
-        val explained = page.ai.withExplanation || view.toBank
-        Body(stringResource(if (explained) R.string.ai_intro_explained else R.string.ai_intro, place))
         val retryNote = stringResource(retryNote(view.settings.form.sourceFor(page.ai)))
         if (view.run.running || view.run.steps.isNotEmpty()) AiProgress(view.run, retryNote, actions.onCancel)
         val generation = view.work.generation
+        // The bank topic is only used when saving, so it is chosen with the drafts (T-063 B4, peta A-04).
+        if (view.toBank && generation != null && !view.run.running) {
+            TopicFieldRow(
+                topics = view.maker.with(page.topics),
+                value = view.settings.topicId,
+                onOpen = onPickTopic,
+                label = stringResource(R.string.ai_save_topic),
+                hint = stringResource(R.string.ai_save_topic_hint),
+            )
+        }
         when {
             view.run.running -> Unit
             generation == null -> AiRequestForm(page, view, actions)
@@ -249,7 +247,10 @@ private fun AiWorkArea(
     }
 }
 
-/** The request form (web AiGeneratePanel `form`). */
+/**
+ * The request form (web AiGeneratePanel `form`), in the order of T-063 B2: the credit, what the questions are about,
+ * how many and which form, Pengaturan lanjutan (closed), how to wait, then Buat soal with why it cannot be pressed yet.
+ */
 @Composable
 private fun AiRequestForm(
     page: AiWorkPage,
@@ -260,6 +261,37 @@ private fun AiRequestForm(
     val form = view.settings.form
     val edit = { next: AiForm -> actions.onSettings { it.copy(form = next) } }
     val source = form.sourceFor(options)
+    if (source == AiSource.Credit) AiCreditCard(options, view.settings)
+    GotestTextField(
+        value = form.topic,
+        onValueChange = { edit(form.copy(topic = it.take(TOPIC_MAX))) },
+        label = stringResource(R.string.ai_ask),
+        placeholder = stringResource(R.string.ai_topic_placeholder),
+    )
+    AiAmountFields(page, form, edit)
+    var advanced by rememberSaveable { mutableStateOf(false) }
+    AiAdvancedToggle(open = advanced, onToggle = { advanced = !advanced })
+    if (advanced) {
+        AiSourceFields(options, form, source, edit)
+        AiStyleFields(options, form, edit)
+        AiCheckFields(page, view, source, edit)
+    }
+    AiRunModeChoice(form, edit)
+    if (options.remainingToday < form.countValue) Body(stringResource(R.string.ai_today, options.remainingToday))
+    val place = stringResource(if (view.toBank) R.string.bank_title else R.string.ai_place_paper)
+    val explained = options.withExplanation || view.toBank
+    Body(stringResource(if (explained) R.string.ai_intro_explained else R.string.ai_intro, place))
+    AiFormEnd(page, view, actions)
+}
+
+/** Kredit Gotest or one's own key, and the model or key (inside Pengaturan lanjutan). */
+@Composable
+private fun AiSourceFields(
+    options: AiOptions,
+    form: AiForm,
+    source: AiSource,
+    edit: (AiForm) -> Unit,
+) {
     if (form.choosesSource(options)) {
         val sources = listOf(AiSource.Credit, AiSource.Key)
         GotestSegmentedControl(
@@ -267,10 +299,15 @@ private fun AiRequestForm(
             selectedIndex = sources.indexOf(source),
             onSelect = { edit(form.copy(source = sources[it])) },
         )
-    } else {
-        Body(stringResource(if (source == AiSource.Credit) R.string.ai_using_credit else R.string.ai_using_key))
+    } else if (source == AiSource.Key) {
+        Body(stringResource(R.string.ai_using_key))
     }
-    if (source == AiSource.Credit) {
+    if (source == AiSource.Credit && options.credit.models.size == 1) {
+        // One choice is shown as text, not as a field that opens nothing (peta A-05).
+        val only = options.credit.models.first()
+        val name = only.label ?: only.choiceLabel ?: stringResource(R.string.ai_choice_n, 1)
+        Body(stringResource(R.string.ai_model_only, name))
+    } else if (source == AiSource.Credit) {
         PlanSelectField(
             label = stringResource(R.string.ai_model),
             options =
@@ -311,11 +348,6 @@ private fun AiRequestForm(
             onSelect = { edit(form.copy(model = it)) },
         )
     }
-    AiQuestionFields(page, form, edit)
-    AiCheckFields(page, view, source, edit)
-    AiRunModeChoice(form, edit)
-    Body(stringResource(R.string.ai_today, options.remainingToday))
-    AiFormEnd(page, view, actions)
 }
 
 /** The error with Coba lagi or "Buat N soal saja", the generation still made in the background, and Buat soal. */
@@ -353,50 +385,47 @@ private fun AiFormEnd(
             size = GotestButtonSize.Small,
         )
     }
+    if (running == null) aiBlockReason(page.ai, view.settings)?.let { FieldError(it) }
     GotestButton(
         text = stringResource(R.string.ai_generate),
         onClick = { actions.onGenerate(null) },
+        modifier = Modifier.fillMaxWidth(),
         size = GotestButtonSize.Medium,
         enabled = running == null && view.settings.form.ready(page.ai, view.settings.pools),
     )
+    AiCostLine(page.ai, view.settings.form)
 }
 
-/** Cara membuat: Buat cepat or Buat di latar belakang, with what each one means (web AiRunModeChoice). */
+/** Jumlah soal and Bentuk soal, right under what the questions are about. */
 @Composable
-private fun AiRunModeChoice(
-    form: AiForm,
-    edit: (AiForm) -> Unit,
-) {
-    val modes = listOf(AiGeneration.MODE_QUICK, AiGeneration.MODE_BACKGROUND)
-    Body(stringResource(R.string.ai_run_mode))
-    GotestSegmentedControl(
-        options = listOf(stringResource(R.string.ai_run_quick), stringResource(R.string.ai_run_background)),
-        selectedIndex = if (form.inBackground) 1 else 0,
-        onSelect = { edit(form.copy(runMode = modes[it])) },
-    )
-    Body(stringResource(if (form.inBackground) R.string.ai_run_background_note else R.string.ai_run_quick_note))
-}
-
-/** Topik, Tipe soal, Gaya soal, Tingkat kesulitan, Jumlah soal, and Catatan tambahan. */
-@Composable
-private fun AiQuestionFields(
+private fun AiAmountFields(
     page: AiWorkPage,
     form: AiForm,
     edit: (AiForm) -> Unit,
 ) {
     val options = page.ai
+    val max = maxOf(1, minOf(options.maxPerRequest, page.remainingSlots))
     GotestTextField(
-        value = form.topic,
-        onValueChange = { edit(form.copy(topic = it.take(TOPIC_MAX))) },
-        label = stringResource(R.string.bank_topic),
-        placeholder = stringResource(R.string.ai_topic_placeholder),
+        value = form.count,
+        onValueChange = { typed -> edit(form.copy(count = typed.filter(Char::isDigit).take(COUNT_DIGITS))) },
+        label = stringResource(R.string.ai_count, max),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
     )
     PlanSelectField(
-        label = stringResource(R.string.editor_type),
+        label = stringResource(R.string.ai_type),
         options = options.typeChoices().map { SelectOption(it.first, it.second) },
         selected = form.type,
         onSelect = { edit(form.copy(type = it)) },
     )
+}
+
+/** Gaya soal, Tingkat kesulitan (with the mix only when Campur), and Catatan (inside Pengaturan lanjutan). */
+@Composable
+private fun AiStyleFields(
+    options: AiOptions,
+    form: AiForm,
+    edit: (AiForm) -> Unit,
+) {
     PlanSelectField(
         label = stringResource(R.string.ai_style),
         options =
@@ -415,13 +444,6 @@ private fun AiQuestionFields(
         error = null,
     )
     if (form.difficulty == AiForm.MIXED && options.mixHint.isNotBlank()) Body(options.mixHint)
-    val max = maxOf(1, minOf(options.maxPerRequest, page.remainingSlots))
-    GotestTextField(
-        value = form.count,
-        onValueChange = { typed -> edit(form.copy(count = typed.filter(Char::isDigit).take(COUNT_DIGITS))) },
-        label = stringResource(R.string.ai_count, max),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-    )
     GotestTextField(
         value = form.note,
         onValueChange = { edit(form.copy(note = it.take(NOTE_MAX))) },
@@ -501,19 +523,6 @@ private fun CreditCheckFields(
         onToggle = { if (checker.available) edit(form.copy(creditCheck = !form.creditCheck)) },
         hint = stringResource(if (checker.available) R.string.ai_check_hint_credit else R.string.ai_check_none_gotest),
     )
-    val model = form.creditModelOf(options)
-    val index =
-        options.credit.models
-            .indexOf(model)
-            .coerceAtLeast(0) + 1
-    val name = model?.label ?: model?.choiceLabel ?: stringResource(R.string.ai_choice_n, index)
-    Body(stringResource(R.string.ai_cost, form.countValue, name, creditText(form.estimate(options))))
-    val pool = form.pool(options, settings.pools)
-    pool?.let { Body(stringResource(R.string.ai_balance, it.label, creditText(it.balance))) }
-    if (form.short(options, settings.pools)) {
-        val who = if (pool?.type == POOL_MITRA) " " + stringResource(R.string.ai_short_mitra) else ""
-        FieldError(stringResource(R.string.ai_short) + who)
-    }
 }
 
 /** What the steps say once a group was asked again (web `retryNote`). */
@@ -523,4 +532,3 @@ private fun retryNote(source: AiSource): Int =
 private const val TOPIC_MAX = 200
 private const val NOTE_MAX = 1000
 private const val COUNT_DIGITS = 3
-private const val POOL_MITRA = "mitra"

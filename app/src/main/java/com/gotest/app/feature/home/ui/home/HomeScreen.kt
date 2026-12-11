@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
@@ -39,12 +38,10 @@ import com.gotest.app.core.designsystem.component.GotestPullToRefresh
 import com.gotest.app.core.designsystem.theme.GotestTheme
 import com.gotest.app.core.model.PackageType
 import com.gotest.app.feature.home.domain.ContinueAttempt
-import com.gotest.app.feature.home.domain.DashboardAttempt
 import com.gotest.app.feature.mitra.domain.GateProgress
 import com.gotest.app.feature.notice.ui.NoticeBellViewModel
 import com.gotest.app.feature.practice.domain.PracticePackage
 import com.gotest.app.feature.practice.ui.catalog.PracticeStartElsewhere
-import com.gotest.app.feature.tryout.ui.catalog.TryoutStartElsewhere
 
 @Composable
 fun HomeRoute(
@@ -70,16 +67,25 @@ fun HomeRoute(
         // Stays until closed, as the web's flash stays on the page.
         notice?.let { snackbar.showSnackbar(it, withDismissAction = true, duration = SnackbarDuration.Indefinite) }
     }
-    var starting by remember { mutableStateOf<HomePackage?>(null) }
+    var starting by remember { mutableStateOf<PracticePackage?>(null) }
     HomeScreen(
         uiState = uiState,
         onEvent = viewModel::onEvent,
         actions = actions,
-        onOpenPackage = { starting = it },
         modifier = modifier,
         snackbarHostState = snackbar,
+        onStartPractice = { starting = it },
     )
-    HomeStartSheet(item = starting, actions = actions, onClose = { starting = null })
+    starting?.let { item ->
+        // "Mulai dari sini" (B2) opens the Paket Latihan start sheet, as the package's card in Paket does.
+        PracticeStartElsewhere(
+            packageId = item.id,
+            item = item,
+            onClose = { starting = null },
+            onOpenRunner = actions.onOpenPracticeRunner,
+            onOpenResult = actions.onOpenPracticeResult,
+        )
+    }
 }
 
 /** The bell's dot and the number in its description: Pemberitahuan not read yet. */
@@ -90,47 +96,15 @@ private fun HomeUiState.withUnreadNotices(unread: Int): HomeUiState =
         this
     }
 
-/** A "Paket Untukmu" card opens the catalog's start sheet of its mode, as the web opens its start modal. */
-@Composable
-private fun HomeStartSheet(
-    item: HomePackage?,
-    actions: HomeActions,
-    onClose: () -> Unit,
-) {
-    when (item) {
-        is HomePackage.Practice -> {
-            PracticeStartElsewhere(
-                packageId = item.id,
-                item = item.item,
-                onClose = onClose,
-                onOpenRunner = actions.onOpenPracticeRunner,
-                onOpenResult = actions.onOpenPracticeResult,
-            )
-        }
-
-        is HomePackage.Tryout -> {
-            TryoutStartElsewhere(
-                packageId = item.id,
-                item = item.item,
-                onClose = onClose,
-                onOpenRunner = actions.onOpenTryoutRunner,
-                onOpenResult = actions.onOpenTryoutResult,
-            )
-        }
-
-        null -> {}
-    }
-}
-
 /** Where Beranda leads, grouped so sections take only what they need. */
 @Immutable
 data class HomeActions(
     val onSearch: () -> Unit,
     /** Pemberitahuan; null: no bell. */
     val onNotifications: (() -> Unit)?,
-    /** "Lihat Selengkapnya" of Paket Untukmu and "Lihat Paket Latihan": the Paket tab. */
+    /** "Lihat Paket Latihan" or "Lihat Paket Lainnya": the Paket tab. */
     val onBrowsePackages: () -> Unit,
-    /** "Lihat Selengkapnya" of Aktivitas Terkini: Riwayat. */
+    /** "Lihat Riwayat" under the numbers: Riwayat (Ardy, 10 Desember). */
     val onSeeAllActivity: () -> Unit,
     val onOpenPracticeRunner: (attemptId: Long, packageName: String) -> Unit,
     val onOpenPracticeResult: (attemptId: Long, packageName: String) -> Unit,
@@ -147,7 +121,7 @@ data class HomeActions(
     val onOpenPromo: ((promoId: String) -> Unit)?,
     /** "Lanjutkan pendaftaran": the Mitra gate's Data dan paket step left half-way on this phone. */
     val onContinueMitraGate: (GateProgress) -> Unit = {},
-    /** The access line under the greeting (B1): the Profil tab. */
+    /** The photo in the greeting (Ardy, 10 Desember) and the access line under it (T-065 B1): the Profil tab. */
     val onOpenProfile: () -> Unit = {},
     /** "Peringkat Try Out" (B2): the Peringkat tab. */
     val onOpenLeaderboard: () -> Unit = {},
@@ -158,9 +132,9 @@ fun HomeScreen(
     uiState: HomeUiState,
     onEvent: (HomeUiEvent) -> Unit,
     actions: HomeActions,
-    onOpenPackage: (HomePackage) -> Unit,
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    onStartPractice: (PracticePackage) -> Unit = {},
 ) {
     Box(
         modifier =
@@ -190,7 +164,7 @@ fun HomeScreen(
                         uiState = uiState,
                         onEvent = onEvent,
                         actions = actions,
-                        onOpenPackage = onOpenPackage,
+                        onStartPractice = onStartPractice,
                     )
                 }
             }
@@ -203,15 +177,16 @@ fun HomeScreen(
 }
 
 /**
- * Scrolling Beranda content, drawn under the floating bottom bar. Order of T-065 B2: greeting and Mitra cards,
- * numbers, continue or start, Paket Untukmu, Main Bareng, Peringkat Try Out, Aktivitas Terkini.
+ * Scrolling Beranda content, drawn under the floating bottom bar: greeting, access line (T-065 B1) and Mitra cards,
+ * numbers with "Lihat Riwayat", continue or start (B2), Main Bareng, then Peringkat Try Out last. Paket Untukmu
+ * (already on Paket) and Aktivitas Terkini (already on Riwayat) are gone (Ardy, 10 Desember).
  */
 @Composable
 private fun HomeDashboard(
     uiState: HomeUiState.Ready,
     onEvent: (HomeUiEvent) -> Unit,
     actions: HomeActions,
-    onOpenPackage: (HomePackage) -> Unit,
+    onStartPractice: (PracticePackage) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val spacing = GotestTheme.spacing
@@ -230,23 +205,14 @@ private fun HomeDashboard(
         verticalArrangement = Arrangement.spacedBy(spacing.sm),
     ) {
         homeHeaderItems(uiState, actions, onEvent)
-        item(key = "stats") { HomeStatsRow(stats = page.stats) }
+        item(key = "stats") { HomeStatsRow(stats = page.stats, onSeeHistory = actions.onSeeAllActivity) }
         item(key = "continue") {
             HomeContinueOrStart(
                 attempt = page.continueAttempt,
                 startPackage = uiState.startPackage,
                 hasHistory = page.stats.packagesDone > 0,
                 actions = actions,
-                onOpenPackage = onOpenPackage,
-            )
-        }
-        item(key = "recommended") {
-            HomeRecommendedSection(
-                selectedType = uiState.packageType,
-                packages = uiState.packages,
-                onSelectType = { onEvent(HomeUiEvent.SelectRecommendedType(it)) },
-                onSeeAll = actions.onBrowsePackages,
-                onOpenPackage = onOpenPackage,
+                onStartPractice = onStartPractice,
             )
         }
         item(key = "multiplayer") {
@@ -254,16 +220,6 @@ private fun HomeDashboard(
         }
         item(key = "leaderboard") {
             HomeWeeklyLeaderboard(leaderboard = page.leaderboard, onOpenLeaderboard = actions.onOpenLeaderboard)
-        }
-        item(key = "activity") {
-            HomeActivitySection(
-                selectedType = uiState.activityType,
-                attempts = uiState.activity,
-                onSelectType = { onEvent(HomeUiEvent.SelectActivityType(it)) },
-                onSeeAll = actions.onSeeAllActivity,
-                onOpenResult = { attempt -> openResult(attempt, actions) },
-                modifier = Modifier.fillMaxWidth(),
-            )
         }
     }
 }
@@ -280,6 +236,7 @@ private fun LazyListScope.homeHeaderItems(
             profile = uiState.profile,
             onSearch = actions.onSearch,
             onNotifications = actions.onNotifications,
+            onOpenProfile = actions.onOpenProfile,
             modifier = Modifier.padding(bottom = GotestTheme.spacing.sm),
         )
     }
@@ -293,6 +250,7 @@ private fun LazyListScope.homeHeaderItems(
         item(key = "banner") { HomeBanner(banner = banner, onOpen = actions.onOpenLink) }
     }
     uiState.pendingGate?.let { gate -> homeGateItem(gate, actions, onEvent) }
+    uiState.familyPractice?.let { familyPracticeItem(it, actions, onEvent) }
     items(page.mitraTasks, key = { "tasks-${it.organizationCode}" }) { card ->
         HomeMitraTaskCard(card = card, onOpen = { actions.onOpenRuang(card.organizationCode) })
     }
@@ -320,8 +278,8 @@ private fun LazyListScope.homeGateItem(
 }
 
 /**
- * Web ContinueCard: the attempt in progress; else "Mulai dari sini" with a package of Paket Untukmu (B2), whose
- * "Mulai Latihan" opens the same start sheet as its card; else the way to the Paket tab.
+ * Web ContinueCard: the attempt in progress; else "Mulai dari sini" (B2), whose "Mulai Latihan" opens the Paket
+ * Latihan start sheet; else the way to the Paket tab ("Lihat Paket Latihan" or "Lihat Paket Lainnya").
  */
 @Composable
 private fun HomeContinueOrStart(
@@ -329,12 +287,12 @@ private fun HomeContinueOrStart(
     startPackage: PracticePackage?,
     hasHistory: Boolean,
     actions: HomeActions,
-    onOpenPackage: (HomePackage) -> Unit,
+    onStartPractice: (PracticePackage) -> Unit,
 ) {
     if (attempt == null && startPackage != null) {
         HomeStartPracticeCard(
             item = startPackage,
-            onStart = { onOpenPackage(HomePackage.Practice(startPackage)) },
+            onStart = { onStartPractice(startPackage) },
             onBrowsePackages = actions.onBrowsePackages,
         )
     } else if (attempt == null) {
@@ -350,17 +308,6 @@ private fun HomeContinueOrStart(
                 }
             },
         )
-    }
-}
-
-private fun openResult(
-    attempt: DashboardAttempt,
-    actions: HomeActions,
-) {
-    if (attempt.isTryout) {
-        actions.onOpenTryoutResult(attempt.id)
-    } else {
-        actions.onOpenPracticeResult(attempt.id, attempt.packageName)
     }
 }
 
@@ -386,7 +333,7 @@ private val previewActions =
 @Composable
 private fun HomeScreenReadyPreview() {
     GotestTheme {
-        HomeScreen(uiState = HomePreviewData.ready(), onEvent = {}, actions = previewActions, onOpenPackage = {})
+        HomeScreen(uiState = HomePreviewData.ready(), onEvent = {}, actions = previewActions)
     }
 }
 
@@ -398,7 +345,6 @@ private fun HomeScreenNewStudentPreview() {
             uiState = HomePreviewData.ready(page = HomePreviewData.newStudent, packageType = PackageType.Tryout),
             onEvent = {},
             actions = previewActions,
-            onOpenPackage = {},
         )
     }
 }
@@ -407,7 +353,7 @@ private fun HomeScreenNewStudentPreview() {
 @Composable
 private fun HomeScreenLoadingPreview() {
     GotestTheme {
-        HomeScreen(uiState = HomeUiState.Loading, onEvent = {}, actions = previewActions, onOpenPackage = {})
+        HomeScreen(uiState = HomeUiState.Loading, onEvent = {}, actions = previewActions)
     }
 }
 
@@ -415,6 +361,22 @@ private fun HomeScreenLoadingPreview() {
 @Composable
 private fun HomeScreenErrorPreview() {
     GotestTheme {
-        HomeScreen(uiState = HomeUiState.Error, onEvent = {}, actions = previewActions, onOpenPackage = {})
+        HomeScreen(uiState = HomeUiState.Error, onEvent = {}, actions = previewActions)
+    }
+}
+
+/** A child's "Latihan dari keluarga" at the top of Beranda (T-061 L10). */
+private fun LazyListScope.familyPracticeItem(
+    load: FamilyPracticeLoad,
+    actions: HomeActions,
+    onEvent: (HomeUiEvent) -> Unit,
+) {
+    item(key = "family-practice") {
+        HomeFamilyPracticeCard(
+            load = load,
+            onContinue = actions.onOpenPracticeRunner,
+            onOpenRuang = actions.onOpenRuang,
+            onRetry = { onEvent(HomeUiEvent.RetryFamilyPractice) },
+        )
     }
 }

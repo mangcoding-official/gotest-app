@@ -41,31 +41,21 @@
     <string name="home_start_question_count">%1$d soal</string>
     <string name="home_start_see_all">Lihat semua paket</string>
     <string name="home_access_line">%1$s · aktif sampai %2$s</string>
+    <!-- Revisi Beranda dari Ardy, 10 Desember 2026 -->
+    <string name="home_more_packages_action">Lihat Paket Lainnya</string>
+    <string name="home_stats_history">Lihat Riwayat</string>
+    <string name="home_open_profile">Buka Profil</string>
 
-    <!-- Beranda / Paket Untukmu -->
-    <string name="home_recommended_title">Paket Untukmu</string>
-    <string name="home_recommended_subtitle">Kerjakan latihan atau Try Out di sini.</string>
-    <string name="home_recommended_empty">Belum ada paket latihan yang tersedia saat ini.</string>
-    <string name="home_see_all">Lihat Selengkapnya</string>
-    <string name="home_tab_practice">Paket Latihan</string>
-    <string name="home_tab_tryout">Paket Try Out</string>
+    <!-- Beranda / tombol paket (HomePackage.actionLabel) dan Mulai Latihan -->
     <string name="home_package_start_practice">Mulai Latihan</string>
     <string name="home_package_retry_practice">Latihan Lagi</string>
     <string name="home_package_start_tryout">Mulai Try Out</string>
-    <string name="home_package_score">Skor : %1$s</string>
-    <string name="home_package_score_labelled">%1$s : %2$s</string>
-    <string name="home_recommended_empty_tryout">Belum ada paket tryout yang tersedia saat ini.</string>
     <string name="home_package_continue_practice">Lanjutkan Latihan</string>
     <string name="home_package_continue_tryout">Lanjutkan Try Out</string>
     <string name="home_package_retry_tryout">Kerjakan Lagi</string>
     <string name="home_package_detail">Lihat Detail</string>
     <string name="home_package_review">Lihat Pembahasan</string>
-    <string name="home_package_description_fallback">Kerjakan paket ini untuk mengukur kemampuanmu.</string>
-    <string name="home_package_attempts_label">Dikerjakan</string>
-    <string name="home_package_last_attempt_label">Dikerjakan Pada</string>
-    <string name="home_package_value_empty">-</string>
 
-    <!-- Beranda / Aktivitas Terkini -->
     <!-- Web MitraTasksCard, SchoolSpaceCard (DEC-088), and MiniLeaderboard. -->
     <string name="home_tasks_label">Tugas hari ini</string>
     <string name="home_tasks_today">%1$d tugas hari ini</string>
@@ -78,6 +68,15 @@
     <string name="home_space_no_session">Belum ada Try Out terjadwal.</string>
     <!-- A Mitra without Try Out sekolah, such as a keluarga (review T-12). -->
     <string name="home_space_portal_line">Lihat ringkasan dan kelola Mitra di portal.</string>
+    <!-- T-061 L10: a child of a keluarga (keputusan Deni, didelegasikan Ardy) -->
+    <string name="home_space_family_line">Latihan dan tugas dari %1$s.</string>
+    <string name="home_family_practice_title">Latihan dari keluarga</string>
+    <string name="home_family_practice_empty">Belum ada Latihan dari orang tuamu.</string>
+    <string name="home_family_practice_failed">Latihan belum bisa dimuat.</string>
+    <string name="home_family_practice_count">%1$d soal</string>
+    <string name="home_family_practice_start">Kerjakan</string>
+    <string name="home_family_practice_continue">Lanjutkan</string>
+    <string name="home_family_practice_all">Lihat semua di %1$s</string>
     <!-- A Mitra gate left half-way on this phone -->
     <string name="home_gate_label">Pendaftaran Mitra</string>
     <string name="home_gate_family_title">Pendaftaran Mitra Keluarga belum selesai</string>
@@ -98,13 +97,6 @@
     <string name="home_leaderboard_name">Nama</string>
     <string name="home_leaderboard_points">Poin</string>
     <string name="home_leaderboard_points_value">%1$d pt</string>
-
-    <string name="home_activity_title">Aktivitas Terkini</string>
-    <string name="home_activity_subtitle">Pengerjaan terbaru kamu.</string>
-    <string name="home_activity_completed_on">Diselesaikan %1$s</string>
-    <string name="home_activity_view_result">Lihat Hasil</string>
-    <string name="home_activity_empty_title">Belum ada Aktivitas</string>
-    <string name="home_activity_empty_body">Kerjakan latihan atau Try Out untuk melihat Aktivitas di sini.</string>
 
     <!-- Pencarian -->
     <string name="home_search_placeholder">Cari paket, hasil, atau bantuan</string>

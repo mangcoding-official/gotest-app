@@ -92,6 +92,14 @@ fun GotestApp(
         onHome = currentDestination?.hasRoute<HomeDestination>() == true,
         onJoinedConsume = viewModel::consumeJoined,
     )
+    val familyHome by viewModel.familyHome.collectAsStateWithLifecycle()
+    val onHomeNow = currentDestination?.hasRoute<HomeDestination>() == true
+    LaunchedEffect(familyHome, onHomeNow) {
+        val code = familyHome ?: return@LaunchedEffect
+        if (!onHomeNow) return@LaunchedEffect
+        viewModel.consumeFamilyHome()
+        navController.navigate(MitraPortalDestination(code)) { launchSingleTop = true }
+    }
 
     val isOnline by viewModel.isOnline.collectAsStateWithLifecycle()
     Column(modifier = modifier.fillMaxSize()) {

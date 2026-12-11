@@ -108,7 +108,10 @@ fun MitraSignUpSection(
     }
 }
 
-/** "Daftar Mitra Keluarga · Langkah 2 dari 4" with Batal, on Masuk and Daftar while a guest is in the gate. */
+/**
+ * "Daftar keluarga · Langkah 1 dari 3" (or "Daftar Mitra Sekolah · Langkah 2 dari 3") with Batal, on Masuk and Daftar
+ * while a guest is in the gate.
+ */
 @Composable
 fun MitraGateRibbonBar(
     ribbon: MitraGateRibbon,
@@ -116,6 +119,23 @@ fun MitraGateRibbonBar(
     modifier: Modifier = Modifier,
 ) {
     val steps = ribbon.steps
+    if (ribbon.family) {
+        // A keluarga's steps as circles on a line, with Batal (design 10 December).
+        Row(
+            modifier = modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(GotestTheme.spacing.md),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            GateStepper(current = steps.account ?: 1, total = steps.total, modifier = Modifier.weight(1f))
+            GotestButton(
+                text = stringResource(R.string.gate_ribbon_cancel),
+                onClick = onCancel,
+                variant = GotestButtonVariant.Text,
+                size = GotestButtonSize.Medium,
+            )
+        }
+        return
+    }
     GotestCard(
         modifier = modifier.fillMaxWidth(),
         containerColor = GotestTheme.colors.bgSubtle,
@@ -126,13 +146,7 @@ fun MitraGateRibbonBar(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text =
-                    stringResource(
-                        R.string.gate_ribbon,
-                        ribbon.label.ifBlank { stringResource(R.string.gate_family_label) },
-                        steps.account ?: 1,
-                        steps.total,
-                    ),
+                text = stringResource(R.string.gate_ribbon, ribbon.label, steps.account ?: 1, steps.total),
                 modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.labelMedium,
                 color = GotestTheme.colors.textPrimary,

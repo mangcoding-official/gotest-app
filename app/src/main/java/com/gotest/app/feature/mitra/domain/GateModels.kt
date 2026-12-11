@@ -135,8 +135,8 @@ data class TeamContactReply(
 )
 
 /**
- * The step numbers of the gate, as the web's `PartnerOnboarding::steps`: Jenis is 1, a guest has Akun, and a
- * keluarga ends with Tambah anak.
+ * The step numbers of the gate, as the web's `PartnerOnboarding::steps`: Jenis is 1 and a guest has Akun. A keluarga
+ * skips Jenis and ends with Tambah anak (T-061).
  */
 data class GateSteps(
     val account: Int?,
@@ -150,17 +150,24 @@ data class GateSteps(
             type: String,
             guest: Boolean,
         ): GateSteps {
+            // A keluarga starts from "Daftar sebagai orang tua", which already picks the kind: Akun, Data keluarga,
+            // and Tambah anak are its steps (T-061 L2).
+            if (type == GateKind.FAMILY) {
+                val details = if (guest) FAMILY_GUEST_DETAILS else 1
+                return GateSteps(account = if (guest) 1 else null, details = details, children = details + 1)
+            }
             val details = if (guest) GUEST_DETAILS else DETAILS
             return GateSteps(
                 account = if (guest) ACCOUNT else null,
                 details = details,
-                children = if (type == GateKind.FAMILY) details + 1 else null,
+                children = null,
             )
         }
 
         private const val ACCOUNT = 2
         private const val DETAILS = 2
         private const val GUEST_DETAILS = 3
+        private const val FAMILY_GUEST_DETAILS = 2
     }
 }
 

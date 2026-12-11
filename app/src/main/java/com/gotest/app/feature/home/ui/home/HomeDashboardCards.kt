@@ -105,10 +105,29 @@ internal fun HomeSchoolSpaceCard(
     val next = space.nextSession
     val line =
         when {
-            next == null && !hasSessions -> stringResource(R.string.home_space_portal_line)
-            next == null -> stringResource(R.string.home_space_no_session)
-            next.isRunning -> stringResource(R.string.home_space_running, next.title)
-            else -> stringResource(R.string.home_space_next, next.title, windowInstant(next.startsAt))
+            // A child of a keluarga sees what the space holds for them, not the staff's portal line (T-061 L10).
+            next == null && !hasSessions && space.isStudent -> {
+                stringResource(
+                    R.string.home_space_family_line,
+                    space.name,
+                )
+            }
+
+            next == null && !hasSessions -> {
+                stringResource(R.string.home_space_portal_line)
+            }
+
+            next == null -> {
+                stringResource(R.string.home_space_no_session)
+            }
+
+            next.isRunning -> {
+                stringResource(R.string.home_space_running, next.title)
+            }
+
+            else -> {
+                stringResource(R.string.home_space_next, next.title, windowInstant(next.startsAt))
+            }
         }
     HomeSpaceCard(
         label = stringResource(if (space.isStudent) R.string.home_space_ruang else R.string.home_space_portal),

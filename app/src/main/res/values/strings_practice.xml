@@ -125,8 +125,9 @@
     <string name="runner_skip_confirm">Lewati &amp; Lanjut</string>
     <string name="runner_submit_title">Selesaikan Latihan</string>
     <string name="runner_submit_unanswered_title">Perhatian: Masih ada %1$d soal yang belum dijawab!</string>
+    <!-- T-061 P-20c: halaman siswa memakai "kamu" (ALUR-KERJA 11) -->
     <string name="runner_submit_unanswered">Kamu baru mengisi %1$d dari %2$d soal. Soal yang belum dijawab dihitung kosong.</string>
-    <string name="runner_submit_message">Yakin ingin menyelesaikan latihan ini dan melihat pembahasannya? Semua jawaban yang sudah kamu pilih akan langsung dinilai.</string>
+    <string name="runner_submit_message">Yakin mau menyelesaikan latihan ini dan melihat pembahasannya? Semua jawaban yang sudah kamu pilih langsung dinilai.</string>
     <string name="runner_submit_check">Periksa Kembali</string>
     <string name="runner_submit_cancel">Batal</string>
     <string name="runner_submit_confirm">Ya, Selesaikan</string>

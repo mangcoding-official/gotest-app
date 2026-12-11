@@ -21,6 +21,8 @@ data class PortalWords(
     val teacher: String,
     val teacherCap: String,
     val pages: PortalPages = PortalPages(),
+    /** A Mitra Keluarga: a parent's words in the Latihan form (T-061 L7, L8). */
+    val family: Boolean = false,
 )
 
 @Composable
@@ -35,6 +37,7 @@ fun portalWords(
             teacher = stringResource(R.string.portal_word_teacher_family),
             teacherCap = stringResource(R.string.portal_word_teacher_family_cap),
             pages = pages,
+            family = true,
         )
     } else {
         PortalWords(
@@ -51,11 +54,15 @@ fun portalWords(
 fun portalRoleLabel(
     manager: Boolean,
     words: PortalWords,
+    family: Boolean = false,
 ): String =
-    if (manager) {
-        stringResource(R.string.portal_role_manager)
-    } else {
-        stringResource(R.string.portal_role_teacher, words.teacher)
+    when {
+        // A parent manages a keluarga, not a "portal mitra" (T-061 L6).
+        manager && family -> stringResource(R.string.portal_role_family)
+
+        manager -> stringResource(R.string.portal_role_manager)
+
+        else -> stringResource(R.string.portal_role_teacher, words.teacher)
     }
 
 /** The label of a menu item (MitraShell `labelOf`). */

@@ -121,7 +121,11 @@
     <string name="child_date">Tanggal ujian (boleh kosong)</string>
     <string name="child_login_title">Cara masuk untuk %1$s</string>
     <string name="child_login_text">PIN hanya ditampilkan sekarang. Salin atau kirim ke anak sebelum menutup. PIN bisa diatur ulang kapan saja.</string>
-    <string name="child_login_address">Alamat</string>
+    <!-- T-061 L5: the child's steps in the app (keputusan Deni, didelegasikan Ardy) -->
+    <string name="child_login_step_open">1. Buka aplikasi Gotest, lalu Masuk.</string>
+    <string name="child_login_step_code">2. Pilih Masuk dengan kode keluarga, lalu ketik kode %1$s.</string>
+    <string name="child_login_step_pin">3. Pilih nama %1$s, lalu ketik PIN.</string>
+    <string name="child_login_web">Lewat peramban: %1$s</string>
     <string name="child_login_code">Kode keluarga</string>
     <string name="child_login_pin">PIN</string>
     <string name="child_delete_title">Hapus data %1$s?</string>

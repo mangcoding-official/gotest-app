@@ -71,15 +71,15 @@ data class ChildLogin(
     @SerialName("pin") val pin: String,
     @SerialName("loginUrl") val loginUrl: String,
 ) {
-    /** What a parent sends to the child (web ChildAccounts `loginMessage`). */
+    /** What a parent sends to the child: the app's steps first, the web address last (T-061 L5). */
     fun message(): String =
         listOf(
-            "Halo $name! Ini cara masuk ke Gotest.id:",
-            "Alamat: $loginUrl",
-            "Kode keluarga: $familyCode",
-            "Nama: $name",
+            "Halo $name! Ini cara masuk ke Gotest:",
+            "1. Buka aplikasi Gotest, lalu Masuk.",
+            "2. Pilih Masuk dengan kode keluarga, lalu ketik kode $familyCode.",
+            "3. Pilih nama $name, lalu ketik PIN.",
             "PIN: $pin",
-            "Di halaman itu, ketik kode keluarga, pilih namamu, lalu ketik PIN.",
+            "Lewat peramban: $loginUrl",
         ).joinToString("\n")
 }
 

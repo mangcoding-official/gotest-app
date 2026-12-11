@@ -26,21 +26,7 @@ import com.gotest.app.navigation.RegisterDestination
 fun NavGraphBuilder.mitraGateScreens(navController: NavController) {
     composable<MitraGateTypesDestination> {
         GateTypesRoute(
-            onEffect = { effect ->
-                when (effect) {
-                    is GateTypesEffect.Contact -> {
-                        navController.navigate(MitraGateContactDestination(effect.type, effect.teamWhatsapp))
-                    }
-
-                    is GateTypesEffect.Account -> {
-                        navController.navigate(RegisterDestination(gateType = effect.type, gateLabel = effect.label))
-                    }
-
-                    is GateTypesEffect.Details -> {
-                        navController.navigate(MitraGateDetailsDestination(effect.type))
-                    }
-                }
-            },
+            onEffect = navController::openGateStep,
             onBack = navController::navigateUp,
         )
     }
@@ -95,5 +81,14 @@ private fun NavController.openNewPortal(code: String) {
     navigate(MitraPortalDestination(code)) {
         popUpTo<HomeDestination> { inclusive = false }
         launchSingleTop = true
+    }
+}
+
+/** Lanjut on Jenis, on its own page or as the "Lembaga & Orang Tua" tab of Daftar (T-061). */
+fun NavController.openGateStep(effect: GateTypesEffect) {
+    when (effect) {
+        is GateTypesEffect.Contact -> navigate(MitraGateContactDestination(effect.type, effect.teamWhatsapp))
+        is GateTypesEffect.Account -> navigate(RegisterDestination(gateType = effect.type, gateLabel = effect.label))
+        is GateTypesEffect.Details -> navigate(MitraGateDetailsDestination(effect.type))
     }
 }
