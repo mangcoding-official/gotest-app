@@ -2,15 +2,15 @@
 <!-- Leaderboard (T-026 A2e). Texts are the web's: Pages/Leaderboard/Index.tsx, Pages/Leaderboard/Package.tsx,
      Components/Student/Leaderboard/*. -->
 <resources>
-    <string name="leaderboard_title">Leaderboard</string>
-    <string name="leaderboard_lede">Lihat Peringkat Pengguna Dengan Performa Terbaik</string>
+    <string name="leaderboard_title">Peringkat</string>
+    <string name="leaderboard_lede">Lihat siapa yang paling unggul.</string>
     <string name="leaderboard_tab_global">Peringkat Global</string>
     <string name="leaderboard_tab_package">Peringkat Per Paket</string>
     <string name="leaderboard_tab_practice">Peringkat Latihan</string>
 
     <!-- Hero (LeaderboardHero.tsx) -->
     <string name="leaderboard_hero_kicker">Peringkat</string>
-    <string name="leaderboard_hero_title">Bersaing dan jadi yang terbaik !</string>
+    <string name="leaderboard_hero_title">Bersaing dan jadi yang terbaik!</string>
     <string name="leaderboard_hero_body">Lihat peringkatmu secara global dan dapatkan motivasi untuk terus belajar.</string>
     <string name="leaderboard_hero_my_rank">Peringkatmu Saat Ini</string>
     <string name="leaderboard_hero_no_rank">—</string>

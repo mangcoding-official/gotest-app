@@ -61,6 +61,8 @@ fun NavGraphBuilder.homeScreens(navController: NavController) {
                     onContinueMitraGate = { gate ->
                         navController.navigate(MitraGateDetailsDestination(gate.type, gate.guest))
                     },
+                    onOpenProfile = { navController.openTab(TopLevelDestination.Profile) },
+                    onOpenLeaderboard = { navController.openTab(TopLevelDestination.Leaderboard) },
                 ),
         )
     }

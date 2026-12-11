@@ -20,6 +20,8 @@
     <string name="practice_general_subject">Umum</string>
     <string name="practice_general_subject_text">Paket latihan campuran tanpa subtes khusus.</string>
     <string name="practice_package_topics">%1$d Topik</string>
+    <string name="practice_package_topics_questions">%1$s · %2$d soal</string>
+    <string name="practice_package_not_done">Belum dikerjakan</string>
     <string name="practice_package_done">Dikerjakan</string>
     <string name="practice_package_done_at">Dikerjakan Pada</string>
     <string name="practice_package_score">%1$s: %2$s</string>
@@ -55,7 +57,7 @@
     <!-- PracticeStartModal -->
     <string name="practice_start_lede">Kerjakan paket ini untuk mengukur kemampuanmu.</string>
     <string name="practice_composition">Komposisi Soal</string>
-    <string name="practice_composition_subject">Subject / Subtes</string>
+    <string name="practice_composition_subject">Subtes</string>
     <string name="practice_composition_count">Jumlah</string>
     <string name="practice_composition_difficulty">Kesulitan</string>
     <string name="practice_composition_questions">%1$d Soal</string>
@@ -81,6 +83,9 @@
     <string name="runner_nav_locked">Soal %1$d (Terkunci)</string>
     <string name="runner_nav_empty">Soal %1$d (Belum dijawab)</string>
     <string name="runner_finish_practice">Selesaikan Latihan</string>
+    <string name="runner_question_list">Daftar soal</string>
+    <string name="runner_progress">Soal %1$d dari %2$d · %3$d terisi</string>
+    <string name="runner_submit_not_saved">Jawaban soal %1$s tidak tersimpan dan akan dihitung kosong.</string>
     <string name="runner_finishing">Menyelesaikan...</string>
     <string name="runner_previous">Sebelumnya</string>
     <string name="runner_next">Selanjutnya</string>
@@ -93,7 +98,7 @@
     <string name="runner_statement_incomplete">\u0020· jawaban belum lengkap.</string>
     <string name="runner_statement_complete">\u0020· jawaban lengkap.</string>
     <string name="runner_statement_hint">Pilih satu Jawaban (%1$s) untuk setiap pernyataan. Skor penuh hanya diberikan bila seluruh pernyataan tepat.</string>
-    <string name="runner_multiple_hint">Pilih semua jawaban yang tepat. Skor penuh hanya diberikan bila pilihan Anda tepat sama dengan seluruh kunci.</string>
+    <string name="runner_multiple_hint">Pilih semua jawaban yang tepat. Skor penuh hanya diberikan bila pilihanmu tepat sama dengan seluruh kunci.</string>
     <string name="runner_label_true">Benar</string>
     <string name="runner_label_false">Salah</string>
     <string name="runner_linear_note">Soal dikerjakan berurutan. Soal yang sudah dilewati tidak dapat dibuka kembali.</string>
@@ -113,15 +118,15 @@
     <string name="runner_answer_refused">Jawaban soal %1$d tidak tersimpan. %2$s</string>
     <string name="runner_answer_refused_fallback">Jawaban tidak dapat disimpan.</string>
     <string name="runner_submit_failed">Latihan belum dapat diselesaikan.</string>
-    <string name="runner_offline">Koneksi terputus. Periksa internet Anda lalu coba lagi.</string>
+    <string name="runner_offline">Koneksi terputus. Periksa internetmu lalu coba lagi.</string>
     <string name="runner_skip_title">Lewati soal ini?</string>
-    <string name="runner_skip_message">Soal ini belum dijawab. Jika Anda lanjut, soal ini dikunci dan dihitung kosong. Soal yang sudah dilewati tidak dapat dibuka kembali.</string>
+    <string name="runner_skip_message">Soal ini belum dijawab. Kalau kamu lanjut, soal ini dikunci dan dihitung kosong. Soal yang sudah dilewati tidak bisa dibuka lagi.</string>
     <string name="runner_skip_back">Kembali ke Soal</string>
     <string name="runner_skip_confirm">Lewati &amp; Lanjut</string>
     <string name="runner_submit_title">Selesaikan Latihan</string>
     <string name="runner_submit_unanswered_title">Perhatian: Masih ada %1$d soal yang belum dijawab!</string>
-    <string name="runner_submit_unanswered">Anda baru mengisi %1$d dari %2$d soal. Soal yang belum dijawab dihitung kosong.</string>
-    <string name="runner_submit_message">Apakah Anda yakin ingin menyelesaikan sesi latihan ini dan melihat pembahasannya? Seluruh jawaban yang telah Anda pilih akan langsung dinilai.</string>
+    <string name="runner_submit_unanswered">Kamu baru mengisi %1$d dari %2$d soal. Soal yang belum dijawab dihitung kosong.</string>
+    <string name="runner_submit_message">Yakin ingin menyelesaikan latihan ini dan melihat pembahasannya? Semua jawaban yang sudah kamu pilih akan langsung dinilai.</string>
     <string name="runner_submit_check">Periksa Kembali</string>
     <string name="runner_submit_cancel">Batal</string>
     <string name="runner_submit_confirm">Ya, Selesaikan</string>
@@ -134,21 +139,19 @@
     <string name="runner_stopped_title">Latihan ini tidak bisa dilanjutkan.</string>
     <string name="runner_stopped_back">Kembali</string>
     <string name="runner_exit_title">Keluar dari Latihan?</string>
-    <string name="runner_exit_message">Jawaban yang sudah dipilih tersimpan otomatis. Anda dapat melanjutkan latihan ini nanti dari halaman Paket Latihan.</string>
-    <string name="runner_exit_question_timer">\u0020Waktu soal yang sedang dibuka tetap berjalan selama Anda keluar.</string>
-    <string name="runner_exit_package_timer">\u0020Waktu latihan tetap berjalan selama Anda keluar.</string>
+    <string name="runner_exit_message">Jawaban yang sudah dipilih tersimpan otomatis. Kamu bisa melanjutkannya nanti dari Beranda atau Paket Latihan.</string>
+    <string name="runner_exit_question_timer">\u0020Waktu soal yang sedang dibuka tetap berjalan selama kamu keluar.</string>
+    <string name="runner_exit_package_timer">\u0020Waktu latihan tetap berjalan selama kamu keluar.</string>
     <string name="runner_keep_working">Lanjut Mengerjakan</string>
     <string name="runner_save_exit">Simpan &amp; Lanjutkan Nanti</string>
     <string name="runner_finish_see">Selesaikan &amp; Lihat Hasil</string>
 
     <!-- Practice/Result, PembahasanPage, Pembahasan/ReviewCard, QuestionOptionReview, Pembahasan/helpers -->
-    <string name="review_kicker">Pembahasan</string>
     <string name="review_back">Kembali</string>
     <string name="review_load_failed">Hasil latihan belum dapat dimuat. Silakan kembali dan coba lagi.</string>
     <string name="review_loading">Memuat pembahasan...</string>
     <string name="review_nav_count">%1$d Soal</string>
     <string name="review_legend">Keterangan</string>
-    <string name="review_score_title">Skor</string>
     <string name="review_correct">Benar</string>
     <string name="review_wrong">Salah</string>
     <string name="review_empty">Kosong</string>
@@ -159,14 +162,14 @@
     <string name="review_scale">\u0020· skala 0–%1$s</string>
     <string name="review_nav_item">Soal %1$d (%2$s)</string>
     <string name="review_item_score">Nilai %1$s/%2$s</string>
-    <string name="review_answer_first">Jawab soal ini untuk melihat pembahasan. Jawaban di sini tidak mengubah hasil latihan Anda.</string>
+    <string name="review_answer_first">Jawab soal ini untuk melihat pembahasan. Jawaban di sini tidak mengubah hasil latihanmu.</string>
     <string name="review_reveal">Lihat pembahasan</string>
     <string name="review_answer_during">Jawaban saat pembahasan</string>
-    <string name="review_answer_yours">Jawaban Anda</string>
+    <string name="review_answer_yours">Jawabanmu</string>
     <string name="review_answer_line">%1$s: %2$s</string>
     <string name="review_answer_correct_line">Jawaban benar: %1$s</string>
     <string name="review_answer_during_title">Jawaban saat pembahasan :</string>
-    <string name="review_answer_yours_title">Jawaban Anda :</string>
+    <string name="review_answer_yours_title">Jawabanmu :</string>
     <string name="review_answer_correct_title">Jawaban benar :</string>
     <string name="review_explanation">Pembahasan</string>
     <string name="review_explanation_missing">Pembahasan belum tersedia untuk soal ini.</string>
@@ -178,9 +181,9 @@
     <string name="review_badge_right_picked">Benar Dipilih</string>
     <string name="review_badge_wrong_picked">Salah Dipilih</string>
     <string name="review_badge_key_missed">Kunci Tidak Dipilih</string>
-    <string name="review_yours_right">Jawaban Anda (Benar)</string>
-    <string name="review_yours_wrong">Jawaban Anda (Salah)</string>
+    <string name="review_yours_right">Jawabanmu (Benar)</string>
+    <string name="review_yours_wrong">Jawabanmu (Salah)</string>
     <string name="review_key_missed">Kunci Jawaban (Tidak dipilih)</string>
-    <string name="review_yours_and_key">Jawaban Anda &amp; Kunci</string>
+    <string name="review_yours_and_key">Jawabanmu &amp; Kunci</string>
     <string name="review_key">Kunci Jawaban</string>
 </resources>

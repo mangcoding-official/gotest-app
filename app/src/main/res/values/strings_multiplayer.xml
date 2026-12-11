@@ -40,7 +40,7 @@
     <string name="multiplayer_flash_result_later">Hasilnya muncul di riwayat setelah permainan selesai.</string>
     <string name="multiplayer_error_title">Belum berhasil</string>
     <string name="multiplayer_problem_not_found">Permainan tidak ditemukan.</string>
-    <string name="multiplayer_problem_short_code">Isi 6 huruf kode dari temanmu.</string>
+    <string name="multiplayer_problem_short_code">Isi 6 huruf atau angka kode dari temanmu.</string>
     <string name="multiplayer_problem_connection">Koneksi terputus. Periksa internetmu lalu coba lagi.</string>
 
     <!-- Hub -->
@@ -51,7 +51,7 @@
     <string name="multiplayer_create_title">Buat Permainan</string>
     <string name="multiplayer_create_body">Pilih duel atau room, subtes, jumlah soal, dan durasi. Lalu bagikan kodenya.</string>
     <string name="multiplayer_join_title">Gabung dengan Kode</string>
-    <string name="multiplayer_join_body">Masukkan 6 huruf kode dari temanmu. Pemain gratis juga bisa ikut.</string>
+    <string name="multiplayer_join_body">Masukkan 6 huruf atau angka kode dari temanmu. Pemain gratis juga bisa ikut.</string>
     <string name="multiplayer_join_action">Gabung</string>
     <string name="multiplayer_active_body">Kamu sedang ikut permainan ini (kode %1$s). Selesaikan atau keluar dulu sebelum membuat atau bergabung ke permainan lain.</string>
     <string name="multiplayer_rules_duel_heading">DUEL</string>
@@ -121,9 +121,9 @@
     <string name="multiplayer_busy_unknown">permainan itu</string>
 
     <!-- Gabung dengan kode -->
-    <string name="multiplayer_join_sheet_title">Gabung dengan kode</string>
-    <string name="multiplayer_join_sheet_body">Masukkan 6 huruf kode dari temanmu, atau buka tautan yang dibagikan untuk mengisinya otomatis.</string>
-    <string name="multiplayer_join_sheet_note">Pemain gratis maupun Premium boleh bergabung. Belum masuk akun? Kamu akan diarahkan ke Masuk, lalu kembali ke sini.</string>
+    <string name="multiplayer_join_sheet_title">Gabung dengan Kode</string>
+    <string name="multiplayer_join_sheet_body">Masukkan 6 huruf atau angka kode dari temanmu, atau buka tautan yang dibagikan untuk mengisinya otomatis.</string>
+    <string name="multiplayer_join_sheet_note">Pemain gratis maupun Premium boleh bergabung.</string>
     <string name="multiplayer_join_search">Cari Permainan</string>
     <string name="multiplayer_join_searching">Mencari...</string>
     <string name="multiplayer_join_joining">Bergabung...</string>

@@ -3,6 +3,8 @@ package com.gotest.app.feature.multiplayer.ui
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.gotest.app.feature.multiplayer.domain.GameChoice
+import com.gotest.app.feature.multiplayer.domain.GameChoicePreferences
 import com.gotest.app.feature.multiplayer.domain.GameProblem
 import com.gotest.app.feature.multiplayer.domain.GameRules
 import com.gotest.app.feature.multiplayer.domain.GameState
@@ -79,6 +81,7 @@ class MainBarengViewModel
         savedStateHandle: SavedStateHandle,
         private val repository: MainBarengRepository,
         private val elapsed: ElapsedClock,
+        private val choices: GameChoicePreferences,
     ) : ViewModel(),
         MainBarengActions {
         /** The Mitra code of this space, or null for Gotest.id. Read by name, so unit tests can set it. */
@@ -121,7 +124,9 @@ class MainBarengViewModel
                 repository
                     .hub(space)
                     .onSuccess { page ->
-                        _uiState.update { it.copy(loading = false, hub = page) }
+                        _uiState.update {
+                            it.copy(loading = false, hub = page, draft = it.draft.withLastChoice(choices.last(space)))
+                        }
                         refreshHub()
                         if (initialCode != null || action == ACTION_JOIN) openJoin(initialCode.orEmpty())
                     }.onFailure { _uiState.update { it.copy(loading = false, loadFailed = true) } }
@@ -254,6 +259,7 @@ class MainBarengViewModel
                 repository
                     .create(space, settings)
                     .onSuccess { game ->
+                        choices.save(space, GameChoice(settings.categoryId, settings.subjectId))
                         showGame(game, requestedAt)
                         _uiState.update { it.copy(dialog = HubDialog.None, create = CreateStatus()) }
                         go(GameScreen.Lobby)

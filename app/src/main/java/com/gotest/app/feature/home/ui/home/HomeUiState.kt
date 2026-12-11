@@ -4,11 +4,13 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
 import com.gotest.app.R
 import com.gotest.app.core.model.PackageType
+import com.gotest.app.core.model.Subscription
 import com.gotest.app.feature.home.domain.DashboardAttempt
 import com.gotest.app.feature.home.domain.DashboardPage
 import com.gotest.app.feature.mitra.domain.GateProgress
 import com.gotest.app.feature.practice.domain.PracticePackage
 import com.gotest.app.feature.tryout.domain.TryoutPackage
+import java.time.LocalDate
 
 /** Greeting row: avatar, first name and the bell's unread dot. */
 @Immutable
@@ -19,7 +21,21 @@ data class HomeProfileSummary(
     val hasUnreadNotifications: Boolean,
     /** Pemberitahuan not read yet, said by the bell. */
     val unreadNotices: Int = 0,
+    /** The line under the greeting while the account's access is active (B1); null hides it. */
+    val access: HomeAccessLine? = null,
 )
+
+/** "Premium Masa Coba · aktif sampai 11 Mar 2027": the plan's name as the server writes it, and its end. */
+@Immutable
+data class HomeAccessLine(
+    val planName: String,
+    val activeUntil: LocalDate,
+)
+
+/** B1: the line shows only while `/akun` says the access is active and names its plan. */
+internal fun homeAccessLine(subscription: Subscription): HomeAccessLine? =
+    HomeAccessLine(subscription.planName, subscription.activeUntil)
+        .takeIf { subscription.isPremium && subscription.planName.isNotBlank() }
 
 /** A "Paket Untukmu" card: the catalog's row of its mode, whose start sheet it opens (web SuggestedPackages). */
 sealed interface HomePackage {
@@ -134,6 +150,18 @@ sealed interface HomeUiState {
                     page.practicePackages.map(HomePackage::Practice)
                 }.take(MAX_PACKAGES)
 
+        /**
+         * "Mulai dari sini" (B2): with nothing in progress, the first Latihan of Paket Untukmu not started yet and
+         * open to this account, the one whose card says "Mulai Latihan". Null keeps the old card.
+         */
+        val startPackage: PracticePackage?
+            get() =
+                if (page.continueAttempt != null) {
+                    null
+                } else {
+                    page.practicePackages.take(MAX_PACKAGES).firstOrNull { it.isFreshStart }
+                }
+
         /** The three latest attempts of the chosen mode. */
         val activity: List<DashboardAttempt>
             get() =
@@ -142,6 +170,9 @@ sealed interface HomeUiState {
                 )
     }
 }
+
+private val PracticePackage.isFreshStart: Boolean
+    get() = finishedCount == 0 && !premiumLocked && continueAttemptId == null
 
 private const val MAX_PACKAGES = 4
 private const val MAX_ACTIVITY = 3

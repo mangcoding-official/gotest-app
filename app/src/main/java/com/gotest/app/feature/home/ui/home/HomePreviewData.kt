@@ -13,11 +13,17 @@ import com.gotest.app.feature.home.domain.WeeklyLeaderboard
 import com.gotest.app.feature.home.domain.WeeklyRow
 import com.gotest.app.feature.practice.domain.PracticePackage
 import com.gotest.app.feature.tryout.domain.TryoutPackage
+import java.time.LocalDate
 
 /** Sample Beranda for the home feature's @Preview functions and the debug build without the API. */
 internal object HomePreviewData {
     val profile =
-        HomeProfileSummary(firstName = "Gilang", avatarUrl = null, hasUnreadNotifications = false)
+        HomeProfileSummary(
+            firstName = "Gilang",
+            avatarUrl = null,
+            hasUnreadNotifications = false,
+            access = HomeAccessLine("Premium Masa Coba", LocalDate.of(2027, 3, 11)),
+        )
 
     val page =
         DashboardPage(
@@ -47,6 +53,7 @@ internal object HomePreviewData {
                         id = 12,
                         name = "Latihan Literasi Bahasa Indonesia",
                         categoryName = "UTBK-SNBT",
+                        questionCount = 20,
                         premium = true,
                     ),
                 ),

@@ -29,6 +29,9 @@ internal class ScriptedPracticeRepository : PracticeRepository {
     var submitGate: kotlinx.coroutines.CompletableDeferred<Unit>? = null
     var attemptCalls = 0
 
+    /** An opening waits for the gate of its item when one is set, so a test can let it land late. */
+    val activateGates = mutableMapOf<Long, kotlinx.coroutines.CompletableDeferred<Unit>>()
+
     override suspend fun catalog(): Result<PracticeCatalogPage> = catalogReply
 
     override suspend fun startAccess(): Result<StartAccess> = accessReply
@@ -59,6 +62,7 @@ internal class ScriptedPracticeRepository : PracticeRepository {
         itemId: Long,
     ): Result<ActiveQuestion> {
         activated += itemId
+        activateGates[itemId]?.await()
         return activateReply(itemId)
     }
 

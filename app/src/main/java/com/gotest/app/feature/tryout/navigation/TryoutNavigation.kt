@@ -16,6 +16,7 @@ import com.gotest.app.navigation.TryoutCategoryDestination
 import com.gotest.app.navigation.TryoutResultDestination
 import com.gotest.app.navigation.TryoutRunnerDestination
 import com.gotest.app.navigation.TryoutSessionDestination
+import com.gotest.app.navigation.navigateBackToHome
 
 /** Where the Try Out catalog leads, from the Paket tab and a category. */
 fun NavController.tryoutNavigation() =
@@ -55,6 +56,7 @@ fun NavGraphBuilder.tryoutScreens(navController: NavController) {
             navigation =
                 TryoutResultNavigation(
                     onBack = navController::navigateUp,
+                    onGoHome = navController::navigateBackToHome,
                     onOpenPackageBoard = { packageId ->
                         navController.navigate(PackageLeaderboardDestination(packageId.toString()))
                     },

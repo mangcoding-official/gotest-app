@@ -126,6 +126,7 @@ fun PracticeCatalogFront(
                             onApply = viewModel::applyActivityFilter,
                         ),
                     attempts = uiState.activity,
+                    hasActivity = page.recentAttempts.isNotEmpty(),
                     emptyCopy = stringResource(R.string.practice_activity_empty_copy),
                     onView = navigation.onOpenHistory,
                 )
@@ -324,7 +325,10 @@ data class ActivityFilters(
     val onApply: () -> Unit,
 )
 
-/** Aktivitas Terkini: filters applied with "Filter", then the latest results (web ActivityPanel). */
+/**
+ * Aktivitas Terkini: filters applied with "Filter", then the latest results (web ActivityPanel). The filters stay
+ * hidden while there is no activity at all ([hasActivity] false), so a new student sees only the empty text.
+ */
 @Composable
 internal fun ActivityPanel(
     filters: ActivityFilters,
@@ -332,11 +336,29 @@ internal fun ActivityPanel(
     emptyCopy: String,
     onView: (Long) -> Unit,
     modifier: Modifier = Modifier,
+    hasActivity: Boolean = true,
 ) {
-    val categories = filters.categories
-    val dates = DateFilter.entries
     GotestCard(modifier = modifier.fillMaxWidth()) {
         Heading(stringResource(R.string.practice_activity_title), stringResource(R.string.practice_activity_lede))
+        if (hasActivity) ActivityFilterRow(filters)
+        if (attempts.isEmpty()) {
+            Text(
+                text = stringResource(R.string.practice_activity_empty_title),
+                style = MaterialTheme.typography.titleSmall,
+                color = GotestTheme.colors.textPrimary,
+            )
+            Text(text = emptyCopy, style = MaterialTheme.typography.bodySmall, color = GotestTheme.colors.textSecondary)
+        } else {
+            attempts.forEach { attempt -> ActivityRow(attempt = attempt, onView = { onView(attempt.id) }) }
+        }
+    }
+}
+
+@Composable
+private fun ActivityFilterRow(filters: ActivityFilters) {
+    val categories = filters.categories
+    val dates = DateFilter.entries
+    Column(verticalArrangement = Arrangement.spacedBy(GotestTheme.spacing.md)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(GotestTheme.spacing.xs),
@@ -362,16 +384,6 @@ internal fun ActivityPanel(
             modifier = Modifier.fillMaxWidth(),
             variant = GotestButtonVariant.Plain,
         )
-        if (attempts.isEmpty()) {
-            Text(
-                text = stringResource(R.string.practice_activity_empty_title),
-                style = MaterialTheme.typography.titleSmall,
-                color = GotestTheme.colors.textPrimary,
-            )
-            Text(text = emptyCopy, style = MaterialTheme.typography.bodySmall, color = GotestTheme.colors.textSecondary)
-        } else {
-            attempts.forEach { attempt -> ActivityRow(attempt = attempt, onView = { onView(attempt.id) }) }
-        }
     }
 }
 

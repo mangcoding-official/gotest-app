@@ -46,7 +46,7 @@ sealed interface TryoutMessage {
         val reason: String?,
     ) : TryoutMessage
 
-    /** "{reason} Pilihan Anda dipertahankan; periksa koneksi lalu coba lagi." */
+    /** "{reason} Pilihanmu tetap ada. Periksa koneksi lalu coba lagi." */
     data class NotSaved(
         val offline: Boolean,
         val reason: String?,

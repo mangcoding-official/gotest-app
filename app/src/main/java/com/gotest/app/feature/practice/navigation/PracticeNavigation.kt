@@ -14,6 +14,7 @@ import com.gotest.app.navigation.PracticeCategoryDestination
 import com.gotest.app.navigation.PracticeResultDestination
 import com.gotest.app.navigation.PracticeRunnerDestination
 import com.gotest.app.navigation.PracticeSubjectDestination
+import com.gotest.app.navigation.navigateBackToHome
 
 /** Where the Latihan catalog leads, at every level and from the Paket tab. */
 fun NavController.practiceNavigation() =
@@ -49,6 +50,7 @@ fun NavGraphBuilder.practiceScreens(navController: NavController) {
         PracticeResultRoute(
             packageName = entry.toRoute<PracticeResultDestination>().packageName,
             onBack = navController::navigateUp,
+            onGoHome = navController::navigateBackToHome,
         )
     }
 }

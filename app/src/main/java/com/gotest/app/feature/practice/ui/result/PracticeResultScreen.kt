@@ -28,6 +28,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -35,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -50,6 +52,7 @@ import com.gotest.app.core.designsystem.component.GotestErrorView
 import com.gotest.app.core.designsystem.component.GotestFilterPill
 import com.gotest.app.core.designsystem.component.GotestIconButton
 import com.gotest.app.core.designsystem.component.GotestLoadingView
+import com.gotest.app.core.designsystem.component.GotestProgressBar
 import com.gotest.app.core.designsystem.component.richtext.RichText
 import com.gotest.app.core.designsystem.icon.GotestIcons
 import com.gotest.app.core.designsystem.theme.GotestTheme
@@ -71,6 +74,7 @@ import kotlinx.coroutines.launch
 fun PracticeResultRoute(
     packageName: String,
     onBack: () -> Unit,
+    onGoHome: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: PracticeResultViewModel = hiltViewModel(),
 ) {
@@ -81,6 +85,7 @@ fun PracticeResultRoute(
         actions =
             ReviewActions(
                 onBack = onBack,
+                onGoHome = onGoHome,
                 onRetry = viewModel::load,
                 onTry = viewModel::onTry,
                 onReveal = viewModel::reveal,
@@ -90,13 +95,19 @@ fun PracticeResultRoute(
 }
 
 data class ReviewActions(
+    /** Back to where the Latihan was opened from (the package list); also "Paket lain". */
     val onBack: () -> Unit,
     val onRetry: () -> Unit,
+    /** "Ke Beranda": Home with the stack cleared (T-065 B6). */
+    val onGoHome: () -> Unit = {},
     val onTry: (Long, AnswerValue) -> Unit = { _, _ -> },
     val onReveal: (Long) -> Unit = {},
 )
 
-/** Web PembahasanPage for a Latihan: score, topics, question grid, then every question with its pembahasan. */
+/**
+ * Hasil Latihan (web PembahasanPage, T-065 B6): score, result per topic, question grid, then every
+ * question with its pembahasan, and "Ke Beranda" and "Paket lain" fixed at the bottom.
+ */
 @Composable
 fun PracticeResultScreen(
     uiState: PracticeResultUiState,
@@ -108,13 +119,30 @@ fun PracticeResultScreen(
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     var showNavigator by rememberSaveable { mutableStateOf(false) }
-    // The score and navigation take the first two rows; each question follows.
-    val jumpTo: (Int) -> Unit = { index -> scope.launch { listState.animateScrollToItem(index + HEADER_ROWS) } }
+    val general = stringResource(R.string.practice_general_subject)
+    val topics = remember(result, general) { result?.let { topicResults(it.items, general) }.orEmpty() }
+    // The score, the topics (when shown), the navigation and the heading come first; each question follows.
+    val headerRows = HEADER_ROWS + if (topics.isEmpty()) 0 else 1
+    val jumpTo: (Int) -> Unit = { index -> scope.launch { listState.animateScrollToItem(index + headerRows) } }
     RuangScaffold(
-        title = stringResource(R.string.review_kicker),
+        title = stringResource(R.string.result_practice_title),
         subtitle = packageName.takeIf { it.isNotBlank() },
         onBack = actions.onBack,
         modifier = modifier,
+        bottomBar = {
+            // Shown once the result is in; on failure only "Ke Beranda" (T-065 B6).
+            if (!uiState.isLoading) {
+                ResultBottomBar(onGoHome = actions.onGoHome) {
+                    if (result != null) {
+                        GotestButton(
+                            text = stringResource(R.string.result_other_packages),
+                            onClick = actions.onBack,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
+        },
         actions = {
             // Navigasi Soal from anywhere down the list (usulan NS-1), not only from the card at the top.
             if (result != null && result.items.isNotEmpty()) {
@@ -149,6 +177,7 @@ fun PracticeResultScreen(
                 ReviewList(
                     uiState = uiState,
                     result = result,
+                    topics = topics,
                     actions = actions,
                     listState = listState,
                     onJump = jumpTo,
@@ -199,6 +228,7 @@ private fun NavigatorSheet(
 private fun ReviewList(
     uiState: PracticeResultUiState,
     result: PracticeResult,
+    topics: List<TopicResult>,
     actions: ReviewActions,
     listState: LazyListState,
     onJump: (Int) -> Unit,
@@ -215,7 +245,16 @@ private fun ReviewList(
         verticalArrangement = Arrangement.spacedBy(GotestTheme.spacing.md),
     ) {
         item { ScoreCard(result) }
+        if (topics.isNotEmpty()) item { TopicsCard(topics) }
         item { NavigationCard(items = result.items, onJump = onJump) }
+        item {
+            Text(
+                text = stringResource(R.string.result_review_heading),
+                modifier = Modifier.padding(top = GotestTheme.spacing.sm),
+                style = MaterialTheme.typography.titleMedium,
+                color = GotestTheme.colors.textPrimary,
+            )
+        }
         itemsIndexed(result.items, key = { _, item -> item.id }) { index, item ->
             ReviewCard(
                 item = item,
@@ -233,27 +272,23 @@ private fun ReviewList(
 @Composable
 private fun ScoreCard(result: PracticeResult) {
     val colors = GotestTheme.colors
+    val display = result.displayScore
     GotestCard(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = stringResource(R.string.review_score_title),
-            style = MaterialTheme.typography.titleMedium,
-            color = colors.textPrimary,
-        )
-        ScoreLine(stringResource(R.string.review_correct), result.correctCount.toString(), colors.statusSuccess)
-        ScoreLine(stringResource(R.string.review_wrong), result.wrongCount.toString(), colors.statusDanger)
-        ScoreLine(stringResource(R.string.review_empty), result.emptyCount.toString(), colors.textSecondary)
-        val display = result.displayScore
+        // The score word comes from the server (`display_score.label`); "Nilai" only when it is missing.
         Text(
             text =
                 stringResource(
                     R.string.review_total,
-                    display?.label ?: stringResource(R.string.review_score_default_title),
+                    display?.label?.takeIf { it.isNotBlank() } ?: stringResource(R.string.review_score_default_title),
                     formatScore(display?.value ?: result.score),
                 ),
             modifier = Modifier.fillMaxWidth(),
-            style = MaterialTheme.typography.titleSmall,
+            style = MaterialTheme.typography.titleMedium,
             color = colors.textBrandDark,
         )
+        ScoreLine(stringResource(R.string.review_correct), result.correctCount.toString(), colors.statusSuccess)
+        ScoreLine(stringResource(R.string.review_wrong), result.wrongCount.toString(), colors.statusDanger)
+        ScoreLine(stringResource(R.string.review_empty), result.emptyCount.toString(), colors.textSecondary)
         val label =
             listOfNotNull(
                 display?.let { stringResource(R.string.review_display_score, it.correct, it.total) }
@@ -285,6 +320,47 @@ private fun ScoreLine(
             color = GotestTheme.colors.textSecondary,
         )
         Text(text = value, style = MaterialTheme.typography.bodyMedium, color = color)
+    }
+}
+
+/** "Hasil per topik" (T-065 B6): right answers per topic, lowest first, and where to start studying. */
+@Composable
+private fun TopicsCard(topics: List<TopicResult>) {
+    val colors = GotestTheme.colors
+    GotestCard(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = stringResource(R.string.result_topics_title),
+            style = MaterialTheme.typography.titleMedium,
+            color = colors.textPrimary,
+        )
+        topics.forEach { topic ->
+            val description =
+                stringResource(R.string.result_topic_description, topic.topic, topic.correct, topic.total)
+            Column(
+                modifier = Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = description },
+                verticalArrangement = Arrangement.spacedBy(GotestTheme.spacing.xs),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = topic.topic,
+                        modifier = Modifier.weight(1f).padding(end = GotestTheme.spacing.sm),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.textPrimary,
+                    )
+                    Text(
+                        text = stringResource(R.string.result_topic_count, topic.correct, topic.total),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colors.textSecondary,
+                    )
+                }
+                GotestProgressBar(progress = topic.ratio)
+            }
+        }
+        Text(
+            text = stringResource(R.string.result_topics_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.textSecondary,
+        )
     }
 }
 
@@ -700,12 +776,12 @@ private fun answerText(
             val rows = item.question.statements
             val labels = item.question.answerLabels
             if (rows.isEmpty()) {
-                if (statements.isEmpty()) none else statements.joinToString(", ") { it?.toString() ?: "—" }
+                if (statements.isEmpty()) none else statements.joinToString(", ") { it?.toString() ?: "-" }
             } else {
                 rows
                     .mapIndexed { index, row ->
                         val label =
-                            statements.getOrNull(index)?.let { labels.getOrNull(it)?.text ?: it.toString() } ?: "—"
+                            statements.getOrNull(index)?.let { labels.getOrNull(it)?.text ?: it.toString() } ?: "-"
                         "${stripHtml(
                             row.text,
                         ).ifEmpty { stringResource(R.string.review_statement_number, index + 1) }}: $label"
@@ -848,4 +924,5 @@ private fun OptionReviewRow(
     }
 }
 
-private const val HEADER_ROWS = 2
+/** Score, navigation and the "Pembahasan" heading; the topics card adds one more when shown. */
+private const val HEADER_ROWS = 3

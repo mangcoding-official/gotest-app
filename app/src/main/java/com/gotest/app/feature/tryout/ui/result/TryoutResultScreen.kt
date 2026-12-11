@@ -33,11 +33,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.gotest.app.R
 import com.gotest.app.core.designsystem.component.GotestButton
-import com.gotest.app.core.designsystem.component.GotestButtonVariant
 import com.gotest.app.core.designsystem.component.GotestCard
 import com.gotest.app.core.designsystem.component.GotestErrorView
 import com.gotest.app.core.designsystem.component.GotestLoadingView
 import com.gotest.app.core.designsystem.theme.GotestTheme
+import com.gotest.app.feature.practice.ui.result.ResultBottomBar
 import com.gotest.app.feature.practice.ui.result.formatScore
 import com.gotest.app.feature.ruang.ui.components.NoticeBox
 import com.gotest.app.feature.ruang.ui.components.NoticeTone
@@ -91,9 +91,11 @@ class TryoutResultViewModel
         }
     }
 
-/** Where "Lihat Peringkat" leads: the package ranking, or the session's (web `leaderboardHref`). */
+/** Where the result leads: back, Home, and "Lihat Peringkat" (package or session ranking, web `leaderboardHref`). */
 data class TryoutResultNavigation(
     val onBack: () -> Unit,
+    /** "Ke Beranda": Home with the stack cleared (T-065 B7). */
+    val onGoHome: () -> Unit = {},
     val onOpenPackageBoard: (packageId: Long) -> Unit,
     val onOpenSession: (sessionId: Long) -> Unit,
 )
@@ -122,6 +124,20 @@ fun TryoutResultScreen(
         subtitle = stringResource(R.string.tres_lede),
         onBack = navigation.onBack,
         modifier = modifier,
+        bottomBar = {
+            // Shown once the result is in; on failure only "Ke Beranda" (T-065 B7).
+            if (!uiState.isLoading) {
+                ResultBottomBar(onGoHome = navigation.onGoHome) {
+                    result?.let { boardAction(it, navigation) }?.let { openBoard ->
+                        GotestButton(
+                            text = stringResource(R.string.tres_see_ranking),
+                            onClick = openBoard,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
+        },
     ) { padding ->
         when {
             uiState.isLoading -> {
@@ -149,7 +165,7 @@ fun TryoutResultScreen(
                             ),
                     verticalArrangement = Arrangement.spacedBy(GotestTheme.spacing.md),
                 ) {
-                    ScoreHero(result = result, navigation = navigation)
+                    ScoreHero(result = result)
                     Notices(result)
                     Sections(result)
                 }
@@ -171,10 +187,7 @@ private fun pendingText(result: TryoutResult): String? {
 }
 
 @Composable
-private fun ScoreHero(
-    result: TryoutResult,
-    navigation: TryoutResultNavigation,
-) {
+private fun ScoreHero(result: TryoutResult) {
     val colors = GotestTheme.colors
     val total = result.correctCount + result.wrongCount + result.emptyCount
     val percent = { value: Int -> if (total > 0) (value * PERCENT / total.toDouble()).roundToInt() else 0 }
@@ -209,20 +222,21 @@ private fun ScoreHero(
             style = MaterialTheme.typography.labelSmall,
             color = colors.textSecondary,
         )
-        val boardAction =
-            when {
-                result.rankingAvailable != true -> null
-                result.sessionId != null -> ({ navigation.onOpenSession(result.sessionId) })
-                result.packageId != null -> ({ navigation.onOpenPackageBoard(result.packageId) })
-                else -> null
-            }
-        boardAction?.let {
-            GotestButton(
-                text = stringResource(R.string.tres_see_ranking),
-                onClick = it,
-                variant = GotestButtonVariant.Plain,
-            )
-        }
+    }
+}
+
+/** "Lihat Peringkat" once the ranking is open: the session's ranking, else the package's; none otherwise. */
+private fun boardAction(
+    result: TryoutResult,
+    navigation: TryoutResultNavigation,
+): (() -> Unit)? {
+    val sessionId = result.sessionId
+    val packageId = result.packageId
+    return when {
+        result.rankingAvailable != true -> null
+        sessionId != null -> ({ navigation.onOpenSession(sessionId) })
+        packageId != null -> ({ navigation.onOpenPackageBoard(packageId) })
+        else -> null
     }
 }
 

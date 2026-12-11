@@ -7,12 +7,16 @@ import com.gotest.app.feature.multiplayer.ScriptedMainBareng.Companion.ME
 import com.gotest.app.feature.multiplayer.ScriptedMainBareng.Companion.RIVAL
 import com.gotest.app.feature.multiplayer.ScriptedMainBareng.Companion.game
 import com.gotest.app.feature.multiplayer.ScriptedMainBareng.Companion.review
+import com.gotest.app.feature.multiplayer.data.GameChoiceStore
+import com.gotest.app.feature.multiplayer.domain.GameChoice
 import com.gotest.app.feature.multiplayer.domain.GameOrganization
 import com.gotest.app.feature.multiplayer.domain.GameProblem
 import com.gotest.app.feature.multiplayer.domain.GameQuestion
 import com.gotest.app.feature.multiplayer.domain.GameState
 import com.gotest.app.feature.multiplayer.domain.HubAccess
 import com.gotest.app.feature.multiplayer.domain.HubPage
+import com.gotest.app.feature.multiplayer.domain.OptionCategory
+import com.gotest.app.feature.multiplayer.domain.OptionSubject
 import com.gotest.app.feature.multiplayer.ui.GameScreen
 import com.gotest.app.feature.multiplayer.ui.HubDialog
 import com.gotest.app.feature.multiplayer.ui.HubFlash
@@ -22,6 +26,7 @@ import com.gotest.app.feature.multiplayer.ui.PlayError
 import com.gotest.app.feature.multiplayer.ui.PlayEvent
 import com.gotest.app.feature.practice.domain.AnswerData
 import com.gotest.app.feature.practice.domain.AnswerValue
+import com.gotest.app.feature.ruang.MemoryKeyValueStore
 import com.gotest.app.feature.ruang.data.ElapsedClock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -48,6 +53,7 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class MainBarengViewModelTest {
     private val repository = ScriptedMainBareng()
+    private val choices = GameChoiceStore(MemoryKeyValueStore())
 
     private fun TestScope.viewModel(
         space: String? = null,
@@ -59,8 +65,10 @@ class MainBarengViewModelTest {
                 space?.let { put(MainBarengViewModel.ARG_SPACE, it) }
                 action?.let { put(MainBarengViewModel.ARG_ACTION, it) }
             }
-        return MainBarengViewModel(SavedStateHandle(args), repository, ElapsedClock { testScheduler.currentTime })
-            .also { runCurrent() }
+        val clock = ElapsedClock { testScheduler.currentTime }
+        val vm = MainBarengViewModel(SavedStateHandle(args), repository, clock, choices)
+        runCurrent()
+        return vm
     }
 
     /** Back into a running game the viewer has not finished: the countdown, then the questions. */
@@ -117,6 +125,34 @@ class MainBarengViewModelTest {
             assertEquals(GameScreen.Lobby, vm.uiState.value.screen)
             assertEquals(HubDialog.None, vm.uiState.value.dialog)
             vm.viewModelScope.cancel()
+        }
+
+    private fun subjectOf(vm: MainBarengViewModel): Long? {
+        val draft = vm.uiState.value.draft
+        return draft.subject(TWO_SUBJECTS)?.id
+    }
+
+    @Test
+    fun theLastChoiceIsKeptPerSpaceAndUsedAsTheNextDefault() =
+        runTest {
+            repository.hubReply = Result.success(HubPage(HubAccess("active"), TWO_SUBJECTS))
+            repository.createReply = Result.success(game())
+            val first = viewModel(space = "SMP1BTG")
+            first.openCreate()
+            // Nothing chosen yet: the first subtest with questions, not the empty one before it.
+            assertEquals(12L, subjectOf(first))
+            first.updateDraft { it.pickSubject(13) }
+            first.create()
+            runCurrent()
+            first.viewModelScope.cancel()
+
+            assertEquals(GameChoice(2, 13), choices.last("SMP1BTG"))
+            val again = viewModel(space = "SMP1BTG")
+            assertEquals(13L, subjectOf(again))
+            val elsewhere = viewModel()
+            assertEquals(12L, subjectOf(elsewhere))
+            again.viewModelScope.cancel()
+            elsewhere.viewModelScope.cancel()
         }
 
     @Test
@@ -452,6 +488,19 @@ class MainBarengViewModelTest {
             listOf(
                 GameQuestion(id = 901, order = 1, questionType = "multiple_choice"),
                 GameQuestion(id = 902, order = 2, questionType = "multiple_choice", answer = JsonPrimitive(2)),
+            )
+
+        val TWO_SUBJECTS =
+            listOf(
+                OptionCategory(
+                    2,
+                    "UTBK-SNBT",
+                    listOf(
+                        OptionSubject(11, "Pengetahuan Umum", 0),
+                        OptionSubject(12, "Penalaran Umum", 30),
+                        OptionSubject(13, "Literasi", 20),
+                    ),
+                ),
             )
     }
 }

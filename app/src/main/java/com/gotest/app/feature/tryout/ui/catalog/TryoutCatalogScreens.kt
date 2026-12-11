@@ -25,8 +25,10 @@ import com.gotest.app.core.designsystem.component.GotestBottomSheet
 import com.gotest.app.core.designsystem.component.GotestButton
 import com.gotest.app.core.designsystem.component.GotestButtonVariant
 import com.gotest.app.core.designsystem.component.GotestCard
+import com.gotest.app.core.designsystem.component.GotestEmptyView
 import com.gotest.app.core.designsystem.component.GotestErrorView
 import com.gotest.app.core.designsystem.component.GotestLoadingView
+import com.gotest.app.core.designsystem.icon.GotestIcons
 import com.gotest.app.core.designsystem.theme.GotestTheme
 import com.gotest.app.core.ui.ObserveAsEvents
 import com.gotest.app.core.ui.StudentStatTiles
@@ -105,11 +107,15 @@ private fun TryoutCatalogViewModel.sessionActions() =
         onClose = ::closeSession,
     )
 
-/** The front of Paket Try Out inside the Paket tab (web Tryout/Index). */
+/**
+ * The front of Paket Try Out inside the Paket tab (web Tryout/Index). With no Try Out at all, [onSeePractice]
+ * moves the Paket tab to Paket Latihan.
+ */
 @Composable
 fun TryoutCatalogFront(
     navigation: TryoutNavigation,
     modifier: Modifier = Modifier,
+    onSeePractice: (() -> Unit)? = null,
     viewModel: TryoutCatalogViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -127,7 +133,7 @@ fun TryoutCatalogFront(
 
             else -> {
                 StudentStatTiles(page.stats.questionsDone, page.stats.accuracy, page.stats.packagesDone)
-                FrontPanel(uiState = uiState, onOpenCategory = navigation.onOpenCategory)
+                FrontPanel(uiState = uiState, onOpenCategory = navigation.onOpenCategory, onSeePractice = onSeePractice)
                 SeasonalTryout(uiState = uiState, onOpen = viewModel::openSession)
                 ActivityPanel(
                     filters =
@@ -140,6 +146,7 @@ fun TryoutCatalogFront(
                             onApply = viewModel::applyActivityFilter,
                         ),
                     attempts = uiState.activity,
+                    hasActivity = page.recentAttempts.isNotEmpty(),
                     emptyCopy = stringResource(R.string.tryout_activity_empty_copy),
                     onView = navigation.onOpenHistory,
                 )
@@ -153,16 +160,22 @@ fun TryoutCatalogFront(
 private fun FrontPanel(
     uiState: TryoutCatalogUiState,
     onOpenCategory: (Long) -> Unit,
+    onSeePractice: (() -> Unit)?,
 ) {
     val groups = uiState.categories
     GotestCard(modifier = Modifier.fillMaxWidth()) {
-        JenjangDropdown(
-            options = groups.map { it.first.name },
-            selectedIndex = null,
-            onSelect = { index -> index?.let { onOpenCategory(groups[it].first.id) } },
-            allOptionLabel = stringResource(R.string.practice_all_levels),
-        )
-        if (groups.isEmpty()) {
+        // The jenjang choice has nothing to choose while there is no package.
+        if (groups.isNotEmpty()) {
+            JenjangDropdown(
+                options = groups.map { it.first.name },
+                selectedIndex = null,
+                onSelect = { index -> index?.let { onOpenCategory(groups[it].first.id) } },
+                allOptionLabel = stringResource(R.string.practice_all_levels),
+            )
+        }
+        if (groups.isEmpty() && uiState.sessions.isEmpty()) {
+            NoTryout(onSeePractice)
+        } else if (groups.isEmpty()) {
             Text(
                 text = stringResource(R.string.tryout_empty),
                 style = MaterialTheme.typography.bodySmall,
@@ -180,6 +193,19 @@ private fun FrontPanel(
             }
         }
     }
+}
+
+/** No Try Out open yet: point to Paket Latihan instead (B4). */
+@Composable
+private fun NoTryout(onSeePractice: (() -> Unit)?) {
+    GotestEmptyView(
+        icon = GotestIcons.Linear.TaskSquare,
+        title = stringResource(R.string.tryout_empty_title),
+        message = stringResource(R.string.tryout_empty_body),
+        modifier = Modifier.fillMaxWidth(),
+        actionText = onSeePractice?.let { stringResource(R.string.tryout_empty_action) },
+        onAction = { onSeePractice?.invoke() },
+    )
 }
 
 /** Seasonal Try Out: sessions in their order with the countdown to the running one's end or the next start. */

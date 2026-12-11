@@ -59,6 +59,7 @@ class HomeViewModel
                         firstName = it.firstName,
                         avatarUrl = it.avatarUrl,
                         hasUnreadNotifications = false,
+                        access = homeAccessLine(it.subscription),
                     )
                 }.onStart { emit(null) }
                 // The greeting waits for `/akun`; Beranda itself does not.

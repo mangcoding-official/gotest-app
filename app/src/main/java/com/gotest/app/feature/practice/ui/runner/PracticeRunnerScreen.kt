@@ -3,6 +3,7 @@ package com.gotest.app.feature.practice.ui.runner
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -15,11 +16,17 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -30,6 +37,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gotest.app.R
+import com.gotest.app.core.designsystem.component.GotestBottomSheet
 import com.gotest.app.core.designsystem.component.GotestButton
 import com.gotest.app.core.designsystem.component.GotestButtonSize
 import com.gotest.app.core.designsystem.component.GotestButtonVariant
@@ -37,8 +45,11 @@ import com.gotest.app.core.designsystem.component.GotestCard
 import com.gotest.app.core.designsystem.component.GotestChip
 import com.gotest.app.core.designsystem.component.GotestChipTone
 import com.gotest.app.core.designsystem.component.GotestFilterPill
+import com.gotest.app.core.designsystem.component.GotestIconButton
 import com.gotest.app.core.designsystem.component.GotestLoadingView
+import com.gotest.app.core.designsystem.component.GotestProgressBar
 import com.gotest.app.core.designsystem.component.richtext.RichText
+import com.gotest.app.core.designsystem.icon.GotestIcons
 import com.gotest.app.core.designsystem.theme.GotestTheme
 import com.gotest.app.core.ui.ObserveAsEvents
 import com.gotest.app.feature.practice.domain.ActiveQuestion
@@ -51,6 +62,7 @@ import com.gotest.app.feature.practice.domain.responseKind
 import com.gotest.app.feature.ruang.ui.components.NoticeBox
 import com.gotest.app.feature.ruang.ui.components.NoticeTone
 import com.gotest.app.feature.ruang.ui.work.ExamImage
+import kotlinx.coroutines.launch
 
 @Composable
 fun PracticeRunnerRoute(
@@ -98,13 +110,17 @@ fun PracticeRunnerScreen(
     onEvent: (PracticeRunnerEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var showList by rememberSaveable { mutableStateOf(false) }
     Scaffold(
         modifier = modifier,
         containerColor = GotestTheme.colors.bgSubtle,
         topBar = {
-            RunnerHeader(uiState = uiState, packageName = packageName, onExit = {
-                onEvent(PracticeRunnerEvent.ShowDialog(RunnerDialog.Exit))
-            })
+            RunnerHeader(
+                uiState = uiState,
+                packageName = packageName,
+                onOpenList = { showList = true },
+                onExit = { onEvent(PracticeRunnerEvent.ShowDialog(RunnerDialog.Exit)) },
+            )
         },
         bottomBar = { if (uiState.attempt != null) RunnerFooter(uiState = uiState, onEvent = onEvent) },
     ) { padding ->
@@ -125,6 +141,9 @@ fun PracticeRunnerScreen(
             if (uiState.attempt != null) NavigationPanel(uiState = uiState, onEvent = onEvent)
         }
     }
+    if (showList && uiState.attempt != null && uiState.stopped == null) {
+        QuestionListSheet(uiState = uiState, onEvent = onEvent, onDismiss = { showList = false })
+    }
     RunnerDialogs(uiState = uiState, packageName = packageName, onEvent = onEvent)
 }
 
@@ -132,16 +151,47 @@ fun PracticeRunnerScreen(
 private fun RunnerHeader(
     uiState: PracticeRunnerUiState,
     packageName: String,
+    onOpenList: () -> Unit,
     onExit: () -> Unit,
 ) {
     val spacing = GotestTheme.spacing
-    Row(
+    Column(
         modifier =
             Modifier
                 .fillMaxWidth()
                 .windowInsetsPadding(WindowInsets.statusBars)
                 .padding(horizontal = spacing.screenHorizontal, vertical = spacing.sm),
-        horizontalArrangement = Arrangement.spacedBy(spacing.md),
+        verticalArrangement = Arrangement.spacedBy(spacing.xs),
+    ) {
+        HeaderTopRow(uiState = uiState, packageName = packageName, onOpenList = onOpenList, onExit = onExit)
+        if (uiState.attempt != null && uiState.items.isNotEmpty()) RunnerProgress(uiState)
+    }
+}
+
+/** "Soal 3 dari 20 · 2 terisi" and a thin bar of the questions filled, always in sight above the question. */
+@Composable
+private fun RunnerProgress(uiState: PracticeRunnerUiState) {
+    val total = uiState.items.size
+    val number = uiState.currentIndex.coerceAtLeast(0) + 1
+    Text(
+        text = stringResource(R.string.runner_progress, number, total, uiState.answeredCount),
+        style = MaterialTheme.typography.labelSmall,
+        color = GotestTheme.colors.textSecondary,
+    )
+    GotestProgressBar(progress = uiState.answeredCount.toFloat() / total)
+}
+
+@Composable
+private fun HeaderTopRow(
+    uiState: PracticeRunnerUiState,
+    packageName: String,
+    onOpenList: () -> Unit,
+    onExit: () -> Unit,
+) {
+    val spacing = GotestTheme.spacing
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
@@ -168,6 +218,13 @@ private fun RunnerHeader(
                         clockText(seconds),
                     ),
                 tone = if (seconds == 0L) GotestChipTone.Red else GotestChipTone.Violet,
+            )
+        }
+        if (uiState.attempt != null && uiState.stopped == null) {
+            GotestIconButton(
+                icon = GotestIcons.Linear.MenuBoard,
+                contentDescription = stringResource(R.string.runner_question_list),
+                onClick = onOpenList,
             )
         }
         GotestButton(
@@ -318,40 +375,79 @@ private fun NavigationPanel(
     uiState: PracticeRunnerUiState,
     onEvent: (PracticeRunnerEvent) -> Unit,
 ) {
-    // A linear Latihan shows where the student is, but the order is the server's (navReadOnly).
-    val open = uiState.attempt?.linear != true && !uiState.isSaving
     GotestCard(modifier = Modifier.fillMaxWidth()) {
-        TopicRow(uiState = uiState, onGo = { itemId -> if (open) onEvent(PracticeRunnerEvent.GoTo(itemId)) })
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = stringResource(R.string.runner_nav_title),
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.titleSmall,
-                color = GotestTheme.colors.textPrimary,
-            )
-            Text(
-                text = stringResource(R.string.runner_nav_filled, uiState.answeredCount, uiState.items.size),
-                style = MaterialTheme.typography.labelSmall,
-                color = GotestTheme.colors.textSecondary,
+        NavigationContent(uiState = uiState, onEvent = onEvent, onLeaving = { action -> action() })
+    }
+}
+
+/** The same panel as a sheet from "Daftar soal" in the top bar; a number or "Selesaikan Latihan" closes it first. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun QuestionListSheet(
+    uiState: PracticeRunnerUiState,
+    onEvent: (PracticeRunnerEvent) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scope = rememberCoroutineScope()
+    GotestBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = GotestTheme.spacing.screenHorizontal)
+                    .padding(bottom = GotestTheme.spacing.xl),
+            verticalArrangement = Arrangement.spacedBy(GotestTheme.spacing.md),
+        ) {
+            NavigationContent(
+                uiState = uiState,
+                onEvent = onEvent,
+                onLeaving = { action ->
+                    scope.launch { sheetState.hide() }.invokeOnCompletion {
+                        onDismiss()
+                        action()
+                    }
+                },
             )
         }
-        QuestionGrid(uiState = uiState, onGo = { item ->
-            if (open &&
-                !item.closed
-            ) {
-                onEvent(PracticeRunnerEvent.GoTo(item.id))
-            }
-        })
-        GotestButton(
-            text =
-                stringResource(
-                    if (uiState.isSubmitting) R.string.runner_finishing else R.string.runner_finish_practice,
-                ),
-            onClick = { onEvent(PracticeRunnerEvent.ShowDialog(RunnerDialog.Submit)) },
-            modifier = Modifier.fillMaxWidth(),
-            enabled = !uiState.isSubmitting,
+    }
+}
+
+/** [onLeaving] runs a step that moves away from the panel (to a question or to finishing). */
+@Composable
+private fun ColumnScope.NavigationContent(
+    uiState: PracticeRunnerUiState,
+    onEvent: (PracticeRunnerEvent) -> Unit,
+    onLeaving: (() -> Unit) -> Unit,
+) {
+    // A linear Latihan shows where the student is, but the order is the server's (navReadOnly).
+    val open = uiState.attempt?.linear != true && !uiState.isSaving
+    val go: (Long) -> Unit = { itemId -> if (open) onLeaving { onEvent(PracticeRunnerEvent.GoTo(itemId)) } }
+    TopicRow(uiState = uiState, onGo = go)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = stringResource(R.string.runner_nav_title),
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.titleSmall,
+            color = GotestTheme.colors.textPrimary,
+        )
+        Text(
+            text = stringResource(R.string.runner_nav_filled, uiState.answeredCount, uiState.items.size),
+            style = MaterialTheme.typography.labelSmall,
+            color = GotestTheme.colors.textSecondary,
         )
     }
+    QuestionGrid(uiState = uiState, onGo = { item -> if (!item.closed) go(item.id) })
+    GotestButton(
+        text =
+            stringResource(
+                if (uiState.isSubmitting) R.string.runner_finishing else R.string.runner_finish_practice,
+            ),
+        onClick = { onLeaving { onEvent(PracticeRunnerEvent.ShowDialog(RunnerDialog.Submit)) } },
+        modifier = Modifier.fillMaxWidth(),
+        enabled = !uiState.isSubmitting,
+    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -618,14 +714,18 @@ private fun SubmitDialog(
                         stringResource(R.string.runner_submit_unanswered, uiState.answeredCount, total),
             )
         }
+        if (uiState.notSaved.isNotEmpty()) {
+            NoticeBox(
+                text = stringResource(R.string.runner_submit_not_saved, uiState.notSaved.joinToString(", ")),
+                tone = NoticeTone.Danger,
+            )
+        }
         Body(stringResource(R.string.runner_submit_message))
         Row(horizontalArrangement = Arrangement.spacedBy(GotestTheme.spacing.sm)) {
             GotestButton(
                 text =
                     stringResource(
-                        if (unanswered >
-                            0
-                        ) {
+                        if (unanswered > 0 || uiState.notSaved.isNotEmpty()) {
                             R.string.runner_submit_check
                         } else {
                             R.string.runner_submit_cancel

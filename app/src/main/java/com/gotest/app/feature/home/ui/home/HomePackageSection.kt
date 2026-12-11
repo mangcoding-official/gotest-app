@@ -180,8 +180,13 @@ private fun HomePackageAction(
             size = GotestButtonSize.Small,
         )
         score?.let {
+            val value = GotestFormat.number(it)
             GotestChip(
-                text = stringResource(R.string.home_package_score, GotestFormat.number(it)),
+                // The server's own name for the score ("Nilai", "Skor IRT"); "Skor" only without one (B2).
+                text =
+                    item.lastScoreLabel?.takeIf(String::isNotBlank)?.let { label ->
+                        stringResource(R.string.home_package_score_labelled, label, value)
+                    } ?: stringResource(R.string.home_package_score, value),
                 tone = GotestChipTone.Green,
             )
         }
@@ -196,6 +201,16 @@ private fun HomePackageFooter(
 ) {
     val spacing = GotestTheme.spacing
     val empty = stringResource(R.string.home_package_value_empty)
+    if (item.finishedCount <= 0) {
+        // Same wording as the Paket Latihan card (T-065 B3) instead of two empty "-" values;
+        // the blank value line keeps the card as tall as its neighbours.
+        HomePackageFooterValue(
+            label = stringResource(R.string.practice_package_not_done),
+            value = "",
+            modifier = modifier.fillMaxWidth().padding(horizontal = spacing.lg, vertical = spacing.sm),
+        )
+        return
+    }
     Row(
         modifier =
             modifier

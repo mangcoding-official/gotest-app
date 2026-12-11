@@ -42,6 +42,7 @@ import com.gotest.app.feature.home.domain.ContinueAttempt
 import com.gotest.app.feature.home.domain.DashboardAttempt
 import com.gotest.app.feature.mitra.domain.GateProgress
 import com.gotest.app.feature.notice.ui.NoticeBellViewModel
+import com.gotest.app.feature.practice.domain.PracticePackage
 import com.gotest.app.feature.practice.ui.catalog.PracticeStartElsewhere
 import com.gotest.app.feature.tryout.ui.catalog.TryoutStartElsewhere
 
@@ -146,6 +147,10 @@ data class HomeActions(
     val onOpenPromo: ((promoId: String) -> Unit)?,
     /** "Lanjutkan pendaftaran": the Mitra gate's Data dan paket step left half-way on this phone. */
     val onContinueMitraGate: (GateProgress) -> Unit = {},
+    /** The access line under the greeting (B1): the Profil tab. */
+    val onOpenProfile: () -> Unit = {},
+    /** "Peringkat Try Out" (B2): the Peringkat tab. */
+    val onOpenLeaderboard: () -> Unit = {},
 )
 
 @Composable
@@ -197,7 +202,10 @@ fun HomeScreen(
     }
 }
 
-/** Scrolling Beranda content in the web's order (UserDashboard), drawn under the floating bottom bar. */
+/**
+ * Scrolling Beranda content, drawn under the floating bottom bar. Order of T-065 B2: greeting and Mitra cards,
+ * numbers, continue or start, Paket Untukmu, Main Bareng, Peringkat Try Out, Aktivitas Terkini.
+ */
 @Composable
 private fun HomeDashboard(
     uiState: HomeUiState.Ready,
@@ -221,43 +229,16 @@ private fun HomeDashboard(
             ),
         verticalArrangement = Arrangement.spacedBy(spacing.sm),
     ) {
-        item(key = "header") {
-            HomeTopBar(
-                profile = uiState.profile,
-                onSearch = actions.onSearch,
-                onNotifications = actions.onNotifications,
-                modifier = Modifier.padding(bottom = spacing.sm),
-            )
-        }
-        actions.onOpenPromo?.let { openPromo ->
-            item(key = "promo") { HomePromoBanner(onClick = { openPromo(HOME_PROMO_ID) }) }
-        }
-        page.banner?.let { banner ->
-            item(key = "banner") { HomeBanner(banner = banner, onOpen = actions.onOpenLink) }
-        }
-        uiState.pendingGate?.let { gate -> homeGateItem(gate, actions, onEvent) }
-        items(page.mitraTasks, key = { "tasks-${it.organizationCode}" }) { card ->
-            HomeMitraTaskCard(card = card, onOpen = { actions.onOpenRuang(card.organizationCode) })
-        }
-        items(page.schoolSpaces, key = { "space-${it.code}" }) { space ->
-            HomeSchoolSpaceCard(
-                space = space,
-                onOpenRuang = { actions.onOpenRuang(space.code) },
-                onOpenPortal = { actions.onOpenPortal(space.code) },
-                hasSessions = space.code !in uiState.noSessionSpaces,
-            )
-        }
+        homeHeaderItems(uiState, actions, onEvent)
         item(key = "stats") { HomeStatsRow(stats = page.stats) }
         item(key = "continue") {
             HomeContinueOrStart(
                 attempt = page.continueAttempt,
+                startPackage = uiState.startPackage,
                 hasHistory = page.stats.packagesDone > 0,
                 actions = actions,
+                onOpenPackage = onOpenPackage,
             )
-        }
-        item(key = "leaderboard") { HomeWeeklyLeaderboard(leaderboard = page.leaderboard) }
-        item(key = "multiplayer") {
-            HomeMultiplayerCard(onJoinGame = actions.onJoinGame, onCreateGame = actions.onCreateGame)
         }
         item(key = "recommended") {
             HomeRecommendedSection(
@@ -267,6 +248,12 @@ private fun HomeDashboard(
                 onSeeAll = actions.onBrowsePackages,
                 onOpenPackage = onOpenPackage,
             )
+        }
+        item(key = "multiplayer") {
+            HomeMultiplayerCard(onJoinGame = actions.onJoinGame, onCreateGame = actions.onCreateGame)
+        }
+        item(key = "leaderboard") {
+            HomeWeeklyLeaderboard(leaderboard = page.leaderboard, onOpenLeaderboard = actions.onOpenLeaderboard)
         }
         item(key = "activity") {
             HomeActivitySection(
@@ -278,6 +265,44 @@ private fun HomeDashboard(
                 modifier = Modifier.fillMaxWidth(),
             )
         }
+    }
+}
+
+/** Greeting, the access line (B1), banners and the Mitra cards, as before the numbers. */
+private fun LazyListScope.homeHeaderItems(
+    uiState: HomeUiState.Ready,
+    actions: HomeActions,
+    onEvent: (HomeUiEvent) -> Unit,
+) {
+    val page = uiState.page
+    item(key = "header") {
+        HomeTopBar(
+            profile = uiState.profile,
+            onSearch = actions.onSearch,
+            onNotifications = actions.onNotifications,
+            modifier = Modifier.padding(bottom = GotestTheme.spacing.sm),
+        )
+    }
+    uiState.profile.access?.let { access ->
+        item(key = "access") { HomeAccessCard(access = access, onOpen = actions.onOpenProfile) }
+    }
+    actions.onOpenPromo?.let { openPromo ->
+        item(key = "promo") { HomePromoBanner(onClick = { openPromo(HOME_PROMO_ID) }) }
+    }
+    page.banner?.let { banner ->
+        item(key = "banner") { HomeBanner(banner = banner, onOpen = actions.onOpenLink) }
+    }
+    uiState.pendingGate?.let { gate -> homeGateItem(gate, actions, onEvent) }
+    items(page.mitraTasks, key = { "tasks-${it.organizationCode}" }) { card ->
+        HomeMitraTaskCard(card = card, onOpen = { actions.onOpenRuang(card.organizationCode) })
+    }
+    items(page.schoolSpaces, key = { "space-${it.code}" }) { space ->
+        HomeSchoolSpaceCard(
+            space = space,
+            onOpenRuang = { actions.onOpenRuang(space.code) },
+            onOpenPortal = { actions.onOpenPortal(space.code) },
+            hasSessions = space.code !in uiState.noSessionSpaces,
+        )
     }
 }
 
@@ -294,14 +319,25 @@ private fun LazyListScope.homeGateItem(
     )
 }
 
-/** Web ContinueCard: the attempt in progress, or the way to the first (or next) Latihan. */
+/**
+ * Web ContinueCard: the attempt in progress; else "Mulai dari sini" with a package of Paket Untukmu (B2), whose
+ * "Mulai Latihan" opens the same start sheet as its card; else the way to the Paket tab.
+ */
 @Composable
 private fun HomeContinueOrStart(
     attempt: ContinueAttempt?,
+    startPackage: PracticePackage?,
     hasHistory: Boolean,
     actions: HomeActions,
+    onOpenPackage: (HomePackage) -> Unit,
 ) {
-    if (attempt == null) {
+    if (attempt == null && startPackage != null) {
+        HomeStartPracticeCard(
+            item = startPackage,
+            onStart = { onOpenPackage(HomePackage.Practice(startPackage)) },
+            onBrowsePackages = actions.onBrowsePackages,
+        )
+    } else if (attempt == null) {
         HomeFirstPracticeCard(hasHistory = hasHistory, onBrowsePackages = actions.onBrowsePackages)
     } else {
         HomeContinueCard(

@@ -26,6 +26,8 @@ import coil3.compose.AsyncImage
 import com.gotest.app.BuildConfig
 import com.gotest.app.R
 import com.gotest.app.core.designsystem.component.GotestButton
+import com.gotest.app.core.designsystem.component.GotestButtonSize
+import com.gotest.app.core.designsystem.component.GotestButtonVariant
 import com.gotest.app.core.designsystem.component.GotestCard
 import com.gotest.app.core.designsystem.component.GotestDivider
 import com.gotest.app.core.designsystem.component.serverImage
@@ -145,15 +147,19 @@ private fun HomeSpaceCard(
     }
 }
 
-/** Web MiniLeaderboard: the week's top three, and the viewer below them when not among them. */
+/**
+ * Web MiniLeaderboard, "Peringkat Try Out" (B2): the week's top three of Try Out, and the viewer below them when not
+ * among them. The whole card opens the Peringkat tab.
+ */
 @Composable
 internal fun HomeWeeklyLeaderboard(
     leaderboard: WeeklyLeaderboard,
+    onOpenLeaderboard: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val spacing = GotestTheme.spacing
     val current = leaderboard.current?.takeIf { row -> leaderboard.top.none { it.userId == row.userId } }
-    GotestCard(modifier = modifier.fillMaxWidth(), verticalSpacing = spacing.md) {
+    GotestCard(modifier = modifier.fillMaxWidth(), onClick = onOpenLeaderboard, verticalSpacing = spacing.md) {
         Column(verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
             Text(
                 text = stringResource(R.string.home_leaderboard_title),
@@ -167,24 +173,7 @@ internal fun HomeWeeklyLeaderboard(
             )
         }
         if (leaderboard.top.isEmpty()) {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(vertical = spacing.lg),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(spacing.xs),
-            ) {
-                Text(
-                    text = stringResource(R.string.home_leaderboard_empty_title),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = GotestTheme.colors.textPrimary,
-                    textAlign = TextAlign.Center,
-                )
-                Text(
-                    text = stringResource(R.string.home_leaderboard_empty_body),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = GotestTheme.colors.textSecondary,
-                    textAlign = TextAlign.Center,
-                )
-            }
+            LeaderboardEmpty(onOpenLeaderboard = onOpenLeaderboard)
         } else {
             Column {
                 LeaderboardHead()
@@ -207,6 +196,36 @@ internal fun HomeWeeklyLeaderboard(
                 Modifier.clip(MaterialTheme.shapes.small).background(GotestTheme.colors.bgSubtle),
             )
         }
+    }
+}
+
+/** No one ranked this week: how to get in, and where the Latihan ranking is. */
+@Composable
+private fun LeaderboardEmpty(onOpenLeaderboard: () -> Unit) {
+    val spacing = GotestTheme.spacing
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(top = spacing.lg),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(spacing.xs),
+    ) {
+        Text(
+            text = stringResource(R.string.home_leaderboard_empty_title),
+            style = MaterialTheme.typography.titleSmall,
+            color = GotestTheme.colors.textPrimary,
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            text = stringResource(R.string.home_leaderboard_empty_body),
+            style = MaterialTheme.typography.bodySmall,
+            color = GotestTheme.colors.textSecondary,
+            textAlign = TextAlign.Center,
+        )
+        GotestButton(
+            text = stringResource(R.string.home_leaderboard_open),
+            onClick = onOpenLeaderboard,
+            variant = GotestButtonVariant.Text,
+            size = GotestButtonSize.Small,
+        )
     }
 }
 
@@ -314,7 +333,8 @@ private fun HomeDashboardCardsPreview() {
                     onOpenPortal = {},
                 )
             }
-            HomeWeeklyLeaderboard(leaderboard = HomePreviewData.page.leaderboard)
+            HomeWeeklyLeaderboard(leaderboard = HomePreviewData.page.leaderboard, onOpenLeaderboard = {})
+            HomeWeeklyLeaderboard(leaderboard = HomePreviewData.newStudent.leaderboard, onOpenLeaderboard = {})
         }
     }
 }

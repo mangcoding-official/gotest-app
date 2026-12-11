@@ -73,6 +73,8 @@ data class PracticeRunnerUiState(
     val dialog: RunnerDialog = RunnerDialog.None,
     /** The Latihan ended while an answer was on its way: which question lost it. */
     val finishedAfterRejection: Int? = null,
+    /** Display orders of answers refused for good: they count as empty ("Jawaban soal n tidak tersimpan"). */
+    val notSaved: List<Int> = emptyList(),
     val secondsLeft: Long? = null,
     /** Cancelled by the Gotest team (410) or no longer a member (403): the server's sentence, nothing more to do. */
     val stopped: String? = null,
@@ -136,6 +138,9 @@ class PracticeRunnerViewModel
         private var loadErrorShown = false
         private var activationTarget: Long? = null
         private var rejectedAnswer: Int? = null
+
+        /** By `question_id`: answers refused for good (404, 409, 422) and not saved since, with their display order. */
+        private val refused = mutableMapOf<Long, Int>()
         private var submitting = false
 
         /** The Latihan is over for this screen (result opened, cancelled, or refused): no more reads. */
@@ -209,6 +214,8 @@ class PracticeRunnerViewModel
             requestedAt: Long,
         ) {
             rejectedAnswer = null
+            // An answer the server still holds counts, so the refusal of a later change no longer leaves it empty.
+            next.items.filter { isAnswered(it, savedAnswer(it)) }.forEach { refused.remove(it.questionId) }
             val answers =
                 next.items
                     .mapNotNull { item ->
@@ -221,6 +228,7 @@ class PracticeRunnerViewModel
                 it.copy(
                     attempt = next,
                     answers = answers,
+                    notSaved = refused.values.sorted(),
                     message = it.message.takeUnless { loadErrorShown },
                 )
             }
@@ -275,13 +283,22 @@ class PracticeRunnerViewModel
             }
         }
 
-        /** Opens the chosen question once; a failed opening waits for "Coba Lagi". */
+        /**
+         * Opens the chosen question once; a failed opening waits for "Coba Lagi". Back on the question already shown,
+         * an opening still on its way for another one is dropped, so its late answer never replaces this question.
+         */
         private fun openSelected() {
             val state = _uiState.value
             val itemId = state.selectedItemId ?: return
-            if (state.question?.itemId == itemId || activationTarget == itemId) return
-            activate(itemId)
+            when {
+                state.question?.itemId == itemId -> activationTarget = null
+                activationTarget != itemId -> activate(itemId)
+            }
         }
+
+        /** Only the opening of the question still selected may change the screen. */
+        private fun stillWanted(itemId: Long): Boolean =
+            activationTarget == itemId && _uiState.value.selectedItemId == itemId
 
         private fun activate(itemId: Long) {
             activationTarget = itemId
@@ -290,10 +307,10 @@ class PracticeRunnerViewModel
                 repository
                     .activate(attemptId, itemId)
                     .onSuccess { question ->
-                        if (activationTarget == itemId) _uiState.update { it.copy(question = question) }
+                        if (stillWanted(itemId)) _uiState.update { it.copy(question = question) }
                     }.onFailure { error ->
                         if (stopBy(error)) return@onFailure
-                        if (activationTarget == itemId) {
+                        if (stillWanted(itemId)) {
                             _uiState.update {
                                 it.copy(
                                     activationFailedFor = itemId,
@@ -464,6 +481,8 @@ class PracticeRunnerViewModel
                 result.isSuccess || permanent -> {
                     // Refused for good (time up, locked, invalid): drop it so the runner never stays blocked.
                     if (drafts[questionId] === draft) drafts.remove(questionId)
+                    if (permanent) refuse(questionId, draft.displayOrder) else refused.remove(questionId)
+                    _uiState.update { it.copy(notSaved = refused.values.sorted()) }
                 }
 
                 else -> {
@@ -480,6 +499,18 @@ class PracticeRunnerViewModel
                 viewModelScope.launch { loadAttempt() }
             }
             return result.isSuccess || permanent
+        }
+
+        /**
+         * The refused answer is not on the server: the question shows unanswered again (unless a newer choice is still
+         * on its way) and the finish dialog says it counts as empty.
+         */
+        private fun refuse(
+            questionId: Long,
+            displayOrder: Int,
+        ) {
+            refused[questionId] = displayOrder
+            if (drafts[questionId] == null) _uiState.update { it.copy(answers = it.answers - questionId) }
         }
 
         /** Waits for the saves on their way, then tries again those that failed for lack of a connection. */
@@ -527,11 +558,17 @@ class PracticeRunnerViewModel
         private fun submit() {
             if (_uiState.value.attempt == null || submitting) return
             submitting = true
+            val refusedBefore = refused.keys.toSet()
             _uiState.update { it.copy(dialog = RunnerDialog.None, isSubmitting = true, message = null) }
             viewModelScope.launch {
-                if (!ensureSaved()) {
+                val saved = ensureSaved()
+                // An answer refused on the way: ask again, so the dialog can say which question counts as empty.
+                val newlyRefused = !refusedBefore.containsAll(refused.keys)
+                if (!saved || newlyRefused) {
                     submitting = false
-                    _uiState.update { it.copy(isSubmitting = false) }
+                    _uiState.update {
+                        it.copy(isSubmitting = false, dialog = if (newlyRefused) RunnerDialog.Submit else it.dialog)
+                    }
                     return@launch
                 }
                 repository

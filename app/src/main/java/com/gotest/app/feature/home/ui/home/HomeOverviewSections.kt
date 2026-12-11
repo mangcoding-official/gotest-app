@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -33,6 +34,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import com.gotest.app.R
 import com.gotest.app.core.designsystem.component.GotestAvatar
 import com.gotest.app.core.designsystem.component.GotestButton
@@ -52,6 +54,7 @@ import com.gotest.app.feature.home.domain.DashboardStats
 import com.gotest.app.feature.home.ui.components.HomeDimens
 import com.gotest.app.feature.home.ui.components.HomeIconTile
 import com.gotest.app.feature.home.ui.components.HomeMetaDot
+import com.gotest.app.feature.practice.domain.PracticePackage
 import kotlin.math.roundToInt
 
 private const val PERCENT = 100
@@ -104,6 +107,53 @@ internal fun HomeTopBar(
                     showBadge = profile.hasUnreadNotifications,
                 )
             }
+        }
+    }
+}
+
+/** B1: "Premium Masa Coba · aktif sampai 11 Mar 2027" under the greeting; a tap opens Profil. */
+@Composable
+internal fun HomeAccessCard(
+    access: HomeAccessLine,
+    onOpen: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val spacing = GotestTheme.spacing
+    val colors = GotestTheme.colors
+    GotestCard(
+        modifier = modifier.fillMaxWidth(),
+        onClick = onOpen,
+        shape = MaterialTheme.shapes.medium,
+        containerColor = colors.bgYellowSoft,
+        contentPadding = PaddingValues(horizontal = spacing.md, vertical = spacing.sm),
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                painter = painterResource(GotestIcons.Linear.Star),
+                contentDescription = null,
+                modifier = Modifier.size(GotestTheme.sizes.iconSm),
+                tint = colors.bgYellowDark,
+            )
+            Text(
+                text =
+                    stringResource(
+                        R.string.home_access_line,
+                        access.planName,
+                        GotestFormat.mediumDate(access.activeUntil),
+                    ),
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.textPrimary,
+            )
+            Icon(
+                painter = painterResource(GotestIcons.Linear.ArrowRight),
+                contentDescription = null,
+                modifier = Modifier.size(GotestTheme.sizes.iconSm),
+                tint = colors.iconMuted,
+            )
         }
     }
 }
@@ -336,6 +386,14 @@ internal fun HomeContinueCard(
                 )
             }
         }
+        if (attempt.isTryout) {
+            // The server sends no time left; the subtest's clock keeps going while away (B2).
+            Text(
+                text = stringResource(R.string.home_continue_tryout_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.textSecondary,
+            )
+        }
         GotestButton(
             text = label,
             onClick = onContinue,
@@ -362,6 +420,57 @@ internal fun HomeMeta(
                 text = part,
                 style = MaterialTheme.typography.bodySmall,
                 color = GotestTheme.colors.textSecondary,
+            )
+        }
+    }
+}
+
+/** B2 "Mulai dari sini": the first Latihan of Paket Untukmu not started yet, two taps from its first question. */
+@Composable
+internal fun HomeStartPracticeCard(
+    item: PracticePackage,
+    onStart: () -> Unit,
+    onBrowsePackages: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val spacing = GotestTheme.spacing
+    GotestCard(modifier = modifier.fillMaxWidth(), verticalSpacing = spacing.md) {
+        GotestChip(text = stringResource(R.string.home_start_badge), tone = GotestChipTone.Violet)
+        Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+            Text(
+                text = item.name,
+                style = MaterialTheme.typography.titleMedium,
+                color = GotestTheme.colors.textPrimary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            HomeMeta(
+                parts =
+                    listOfNotNull(
+                        item.categoryName ?: stringResource(R.string.home_category_general),
+                        item.questionCount.takeIf { it > 0 }?.let {
+                            stringResource(R.string.home_start_question_count, it)
+                        },
+                    ),
+            )
+        }
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            // On a tablet the button stops at StartButtonMaxWidth instead of filling the whole card.
+            Box(modifier = Modifier.weight(1f)) {
+                GotestButton(
+                    text = stringResource(R.string.home_package_start_practice),
+                    onClick = onStart,
+                    modifier = Modifier.widthIn(max = StartButtonMaxWidth).fillMaxWidth(),
+                )
+            }
+            GotestButton(
+                text = stringResource(R.string.home_start_see_all),
+                onClick = onBrowsePackages,
+                variant = GotestButtonVariant.Text,
+                trailingIcon = GotestIcons.Linear.ArrowRight,
             )
         }
     }
@@ -417,12 +526,13 @@ internal fun HomeFirstPracticeCard(
 @Composable
 private fun HomeTopBarPreview() {
     GotestTheme {
-        HomeTopBar(
-            profile = HomePreviewData.profile,
-            onSearch = {},
-            onNotifications = {},
+        Column(
             modifier = Modifier.padding(GotestTheme.spacing.screenHorizontal),
-        )
+            verticalArrangement = Arrangement.spacedBy(GotestTheme.spacing.sm),
+        ) {
+            HomeTopBar(profile = HomePreviewData.profile, onSearch = {}, onNotifications = {})
+            HomePreviewData.profile.access?.let { HomeAccessCard(access = it, onOpen = {}) }
+        }
     }
 }
 
@@ -452,6 +562,13 @@ private fun HomeCardsPreview() {
             HomeMultiplayerCard(onJoinGame = {}, onCreateGame = {})
             HomePreviewData.page.continueAttempt?.let { HomeContinueCard(attempt = it, onContinue = {}) }
             HomeFirstPracticeCard(hasHistory = false, onBrowsePackages = {})
+            HomeStartPracticeCard(
+                item = HomePreviewData.page.practicePackages.last(),
+                onStart = {},
+                onBrowsePackages = {},
+            )
         }
     }
 }
+
+private val StartButtonMaxWidth = 360.dp

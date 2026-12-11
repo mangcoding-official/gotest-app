@@ -77,7 +77,12 @@ fun StudyPackageRoute(
         onActivityClick = onActivityClick,
         modifier = modifier,
         practiceContent = { PracticeCatalogFront(navigation = practiceNavigation) },
-        tryoutContent = { TryoutCatalogFront(navigation = tryoutNavigation) },
+        tryoutContent = {
+            TryoutCatalogFront(
+                navigation = tryoutNavigation,
+                onSeePractice = { viewModel.onEvent(StudyPackageUiEvent.TabSelected(PackageType.Practice)) },
+            )
+        },
     )
 }
 

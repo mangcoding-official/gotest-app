@@ -14,6 +14,7 @@ import com.gotest.app.feature.practice.ui.runner.PracticeRunnerViewModel
 import com.gotest.app.feature.practice.ui.runner.RunnerDialog
 import com.gotest.app.feature.practice.ui.runner.RunnerMessage
 import com.gotest.app.feature.ruang.data.ElapsedClock
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
@@ -313,8 +314,86 @@ class PracticeRunnerViewModelTest {
             vm.viewModelScope.cancel()
         }
 
+    @Test
+    fun aLateOpeningOfAQuestionLeftBehindNeverReplacesTheOneSelected() =
+        runTest {
+            val vm = viewModel(attempt(activeItemId = 2))
+            assertEquals(
+                2L,
+                vm.uiState.value.question
+                    ?.itemId,
+            )
+            val late = CompletableDeferred<Unit>()
+            repository.activateGates[1L] = late
+
+            // Back to question 1 (its opening still on the way), then on to question 2 again before it lands.
+            vm.onEvent(PracticeRunnerEvent.Previous)
+            runCurrent()
+            assertEquals(1L, vm.uiState.value.selectedItemId)
+            vm.onEvent(PracticeRunnerEvent.Next)
+            runCurrent()
+            assertEquals(2L, vm.uiState.value.selectedItemId)
+
+            // No read repairs the screen afterwards: only the late opening could change it.
+            repository.attemptReply = ScriptedPracticeRepository.offline()
+            late.complete(Unit)
+            runCurrent()
+
+            assertEquals(
+                2L,
+                vm.uiState.value.question
+                    ?.itemId,
+            )
+            assertTrue(vm.uiState.value.questionReady)
+            vm.viewModelScope.cancel()
+        }
+
+    @Test
+    fun anAnswerRefusedForGoodShowsUnansweredUntilItIsSavedAgain() =
+        runTest {
+            val vm = viewModel()
+            repository.answerReply = Result.failure(ApiError(422, TIME_UP, "validation"))
+
+            vm.onEvent(PracticeRunnerEvent.SelectOption(1))
+            runCurrent()
+            assertNull(vm.uiState.value.activeAnswer)
+            assertEquals(0, vm.uiState.value.answeredCount)
+            assertEquals(listOf(1), vm.uiState.value.notSaved)
+
+            repository.answerReply = Result.success(Unit)
+            vm.onEvent(PracticeRunnerEvent.SelectOption(2))
+            runCurrent()
+            assertEquals(AnswerValue.Single(2), vm.uiState.value.activeAnswer)
+            assertEquals(emptyList<Int>(), vm.uiState.value.notSaved)
+            vm.viewModelScope.cancel()
+        }
+
+    @Test
+    fun anAnswerRefusedWhileFinishingAsksAgainBeforeTheLatihanIsSubmitted() =
+        runTest {
+            val vm = viewModel()
+            repository.answerReply = Result.failure(ApiError(422, TIME_UP, "validation"))
+            repository.submitReply = Result.success(attempt(status = "submitted"))
+
+            vm.onEvent(PracticeRunnerEvent.SelectOption(1))
+            vm.onEvent(PracticeRunnerEvent.ConfirmSubmit)
+            runCurrent()
+            assertEquals(0, repository.submitCalls)
+            assertEquals(RunnerDialog.Submit, vm.uiState.value.dialog)
+            assertEquals(listOf(1), vm.uiState.value.notSaved)
+            assertFalse(vm.uiState.value.isSubmitting)
+
+            // Told which answer counts as empty, the student finishes anyway.
+            vm.onEvent(PracticeRunnerEvent.ConfirmSubmit)
+            runCurrent()
+            assertEquals(1, repository.submitCalls)
+            assertEquals(PracticeRunnerEffect.OpenResult, vm.effects.first())
+            vm.viewModelScope.cancel()
+        }
+
     private companion object {
         const val ATTEMPT = 1201L
+        const val TIME_UP = "Waktu untuk soal ini telah habis."
         const val CANCELLED = "Pengerjaan ini dibatalkan oleh tim Gotest. Kamu bisa memulai paket ini lagi."
         const val NOT_MEMBER = "Kamu bukan lagi siswa Mitra ini, sehingga Latihan tidak bisa dilanjutkan."
     }

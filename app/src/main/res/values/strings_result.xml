@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hasil Latihan dan Try Out (T-065 B6, B7). -->
+<resources>
+    <string name="result_practice_title">Hasil Latihan</string>
+    <string name="result_review_heading">Pembahasan</string>
+    <string name="result_topics_title">Hasil per topik</string>
+    <string name="result_topic_count">%1$d dari %2$d</string>
+    <string name="result_topic_description">%1$s, %2$d dari %3$d benar</string>
+    <string name="result_topics_hint">Pelajari pembahasan di bawah, mulai dari topik dengan hasil terendah.</string>
+    <string name="result_go_home">Ke Beranda</string>
+    <string name="result_other_packages">Paket lain</string>
+</resources>

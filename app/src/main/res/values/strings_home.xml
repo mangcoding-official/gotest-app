@@ -28,6 +28,7 @@
     <!-- Web ContinueCard (T-026 A2c-1). -->
     <string name="home_continue_practice">Lanjutkan Latihan</string>
     <string name="home_continue_tryout">Lanjutkan Try Out</string>
+    <string name="home_continue_tryout_note">Waktu subtes tetap berjalan.</string>
     <string name="home_first_practice_badge">Belum ada Latihan</string>
     <string name="home_no_attempt_badge">Tidak ada pengerjaan berjalan</string>
     <string name="home_no_attempt_title">Lanjutkan Persiapanmu</string>
@@ -36,6 +37,10 @@
     <string name="home_first_practice_title">Mulai Latihan Pertamamu</string>
     <string name="home_first_practice_body">Pilih paket latihan sesuai jenjang dan materi yang kamu butuhkan, lalu mulai kerjakan soal sekarang.</string>
     <string name="home_first_practice_action">Lihat Paket Latihan</string>
+    <string name="home_start_badge">Mulai dari sini</string>
+    <string name="home_start_question_count">%1$d soal</string>
+    <string name="home_start_see_all">Lihat semua paket</string>
+    <string name="home_access_line">%1$s · aktif sampai %2$s</string>
 
     <!-- Beranda / Paket Untukmu -->
     <string name="home_recommended_title">Paket Untukmu</string>
@@ -48,6 +53,7 @@
     <string name="home_package_retry_practice">Latihan Lagi</string>
     <string name="home_package_start_tryout">Mulai Try Out</string>
     <string name="home_package_score">Skor : %1$s</string>
+    <string name="home_package_score_labelled">%1$s : %2$s</string>
     <string name="home_recommended_empty_tryout">Belum ada paket tryout yang tersedia saat ini.</string>
     <string name="home_package_continue_practice">Lanjutkan Latihan</string>
     <string name="home_package_continue_tryout">Lanjutkan Try Out</string>
@@ -84,10 +90,11 @@
     <string name="home_space_open_ruang">Buka Ruang Mitra</string>
     <string name="home_space_work_now">Kerjakan Sekarang</string>
     <string name="home_space_open_portal">Buka Portal Mitra</string>
-    <string name="home_leaderboard_title">Leaderboard</string>
-    <string name="home_leaderboard_subtitle">Peringkat Pengguna dengan performa terbaik minggu ini</string>
-    <string name="home_leaderboard_empty_title">Belum ada data Leaderboard</string>
-    <string name="home_leaderboard_empty_body">Kerjakan latihan atau Try Out untuk melihat peringkat di sini.</string>
+    <string name="home_leaderboard_title">Peringkat Try Out</string>
+    <string name="home_leaderboard_subtitle">Peringkat minggu ini dari skor Try Out.</string>
+    <string name="home_leaderboard_empty_title">Belum ada peringkat minggu ini</string>
+    <string name="home_leaderboard_empty_body">Kerjakan Try Out untuk masuk peringkat. Peringkat Latihan ada di menu Peringkat.</string>
+    <string name="home_leaderboard_open">Lihat Peringkat</string>
     <string name="home_leaderboard_name">Nama</string>
     <string name="home_leaderboard_points">Poin</string>
     <string name="home_leaderboard_points_value">%1$d pt</string>

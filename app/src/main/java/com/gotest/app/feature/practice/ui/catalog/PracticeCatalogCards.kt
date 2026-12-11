@@ -145,20 +145,7 @@ fun PracticePackageCard(
     val finished = item.finishedCount
     CatalogCard(
         modifier = modifier,
-        footer = {
-            Row(modifier = Modifier.fillMaxWidth()) {
-                FooterFact(
-                    stringResource(R.string.practice_package_done),
-                    if (finished > 0) finished.toString() else stringResource(R.string.practice_none),
-                    Modifier.weight(1f),
-                )
-                FooterFact(
-                    stringResource(R.string.practice_package_done_at),
-                    shortDate(item.lastFinishedAt) ?: stringResource(R.string.practice_none),
-                    Modifier.weight(1f),
-                )
-            }
-        },
+        footer = { PackageFooter(item) },
     ) {
         Row(verticalAlignment = Alignment.Top) {
             Text(
@@ -169,7 +156,7 @@ fun PracticePackageCard(
             )
             if (item.premium) GotestChip(text = stringResource(R.string.practice_premium), tone = GotestChipTone.Yellow)
         }
-        CardText(stringResource(R.string.practice_package_topics, item.topicIds.size))
+        CardText(packageMeta(item))
         Row(
             modifier = Modifier.fillMaxWidth().padding(top = GotestTheme.spacing.md),
             verticalAlignment = Alignment.CenterVertically,
@@ -194,6 +181,36 @@ fun PracticePackageCard(
                 )
             }
         }
+    }
+}
+
+/** "3 Topik · 20 soal"; the question count is left out when the server sends none. */
+@Composable
+private fun packageMeta(item: PracticePackage): String {
+    val topics = stringResource(R.string.practice_package_topics, item.topicIds.size)
+    if (item.questionCount <= 0) return topics
+    return stringResource(R.string.practice_package_topics_questions, topics, item.questionCount)
+}
+
+/** How often and when the package was done, or one muted "Belum dikerjakan" before the first finish. */
+@Composable
+private fun PackageFooter(item: PracticePackage) {
+    val finished = item.finishedCount
+    if (finished <= 0) {
+        Text(
+            text = stringResource(R.string.practice_package_not_done),
+            style = MaterialTheme.typography.labelSmall,
+            color = GotestTheme.colors.textSecondary,
+        )
+        return
+    }
+    Row(modifier = Modifier.fillMaxWidth()) {
+        FooterFact(stringResource(R.string.practice_package_done), finished.toString(), Modifier.weight(1f))
+        FooterFact(
+            stringResource(R.string.practice_package_done_at),
+            shortDate(item.lastFinishedAt) ?: stringResource(R.string.practice_none),
+            Modifier.weight(1f),
+        )
     }
 }
 
