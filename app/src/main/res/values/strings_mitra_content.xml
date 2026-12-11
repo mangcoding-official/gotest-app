@@ -107,6 +107,20 @@
     <string name="practice_choose_gotest">Ambil acak dari soal Gotest</string>
     <string name="practice_choose_gotest_text">Pilih subtes, topik, dan tingkat. Setiap %1$s mendapat soal acak dari soal Gotest.</string>
     <string name="practice_choose_gotest_empty">Belum ada soal Gotest yang bisa dipakai.</string>
+    <!-- T-061 L7 and L8: a parent's words (keputusan Deni, didelegasikan Ardy) -->
+    <string name="practice_choose_gotest_family">Dari soal Gotest</string>
+    <string name="practice_choose_gotest_text_family">Pilih pelajaran dan jumlah soal. Soal diambil acak dari soal Gotest.</string>
+    <string name="practice_choose_bank_text_family">Pilih soal yang sudah Anda tulis di Bank Soal.</string>
+    <string name="practice_form_category_family">Jenjang</string>
+    <string name="practice_form_rules_hint_family">Soal diambil acak dari soal Gotest. Anak mendapat susunan soal sendiri setiap kali mengerjakan.</string>
+    <string name="practice_form_rule_family">Bagian %1$d</string>
+    <string name="practice_form_subject_family">Pelajaran</string>
+    <string name="practice_form_subject_pick_family">Pilih pelajaran</string>
+    <string name="practice_form_add_rule_family">Tambah bagian</string>
+    <string name="practice_published_title">Latihan sudah terbit</string>
+    <string name="practice_published_text">Anak bisa mengerjakannya sekarang di aplikasi. Latihan ini muncul di Dashboard anak.</string>
+    <string name="practice_published_view">Lihat Latihan</string>
+    <string name="practice_published_home">Kembali ke Beranda keluarga</string>
 
     <!-- CreatePracticeForm -->
     <string name="practice_form_name">Nama latihan</string>

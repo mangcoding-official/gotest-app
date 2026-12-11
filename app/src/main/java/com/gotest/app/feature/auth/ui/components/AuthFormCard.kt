@@ -8,11 +8,13 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -21,9 +23,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import com.gotest.app.core.designsystem.component.GotestBackButton
 import com.gotest.app.core.designsystem.component.GotestCard
 import com.gotest.app.core.designsystem.theme.GotestTheme
+
+/** The widest an auth form or illustration gets, so a tablet keeps it readable in the middle (T-061). */
+internal val AuthMaxWidth = 600.dp
 
 /**
  * Full-height card used by "Auth / Daftar" and "Auth / Lupa Password": back button and heading
@@ -50,9 +56,11 @@ fun AuthFormCard(
                 .windowInsetsPadding(WindowInsets.safeDrawing)
                 .imePadding()
                 .padding(horizontal = spacing.screenHorizontal, vertical = spacing.md),
+        // On a tablet the form keeps a readable width in the middle instead of stretching (T-061).
+        contentAlignment = Alignment.TopCenter,
     ) {
         GotestCard(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxHeight().widthIn(max = AuthMaxWidth).fillMaxWidth(),
             shape = MaterialTheme.shapes.extraLarge,
             contentPadding = contentPadding,
             verticalSpacing = spacing.xl,

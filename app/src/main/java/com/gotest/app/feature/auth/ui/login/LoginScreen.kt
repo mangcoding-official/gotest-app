@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
@@ -43,10 +44,14 @@ import com.gotest.app.core.designsystem.component.GotestTextField
 import com.gotest.app.core.designsystem.icon.GotestIcons
 import com.gotest.app.core.designsystem.theme.GotestTheme
 import com.gotest.app.core.ui.ObserveAsEvents
+import com.gotest.app.feature.auth.ui.components.AuthAudience
+import com.gotest.app.feature.auth.ui.components.AuthAudienceTabs
 import com.gotest.app.feature.auth.ui.components.AuthCopyright
 import com.gotest.app.feature.auth.ui.components.AuthHeading
 import com.gotest.app.feature.auth.ui.components.AuthLogo
+import com.gotest.app.feature.auth.ui.components.AuthMaxWidth
 import com.gotest.app.feature.auth.ui.components.AuthMethodTabs
+import com.gotest.app.feature.auth.ui.components.AuthOrDivider
 import com.gotest.app.feature.auth.ui.components.AuthSwitchPrompt
 import com.gotest.app.feature.auth.ui.components.MitraGateActions
 import com.gotest.app.feature.auth.ui.components.MitraGateRibbon
@@ -79,6 +84,8 @@ fun LoginRoute(
     modifier: Modifier = Modifier,
     ribbon: MitraGateRibbon? = null,
     mitraActions: MitraGateActions = MitraGateActions(),
+    /** Daftar from the "Lembaga & Orang Tua" tab: the Jenis choices (design 10 December). */
+    onRegisterPartner: () -> Unit = onRegister,
     viewModel: LoginViewModel = hiltViewModel(),
     phoneViewModel: PhoneSignInViewModel = hiltViewModel(),
     emailCodeViewModel: EmailCodeSignInViewModel = hiltViewModel(),
@@ -125,6 +132,7 @@ fun LoginRoute(
         onEmailCodeEvent = emailCodeViewModel::onEvent,
         ribbon = ribbon,
         mitraActions = mitraActions,
+        onRegisterPartner = onRegisterPartner,
     )
 }
 
@@ -142,9 +150,12 @@ fun LoginScreen(
     onEmailCodeEvent: (EmailCodeSignInUiEvent) -> Unit = {},
     ribbon: MitraGateRibbon? = null,
     mitraActions: MitraGateActions = MitraGateActions(),
+    onRegisterPartner: () -> Unit = onRegister,
 ) {
     val spacing = GotestTheme.spacing
     val gateHeading = ribbon.loginHeading()
+    // "Siswa" and "Lembaga & Orang Tua" tabs outside the gate (design 10 December).
+    var audience by rememberSaveable { mutableStateOf(AuthAudience.Student) }
     Column(
         modifier =
             modifier
@@ -159,11 +170,15 @@ fun LoginScreen(
             MitraGateRibbonBar(
                 ribbon = it,
                 onCancel = mitraActions.onCancel,
-                modifier = Modifier.padding(vertical = spacing.sm),
+                modifier =
+                    Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .widthIn(max = AuthMaxWidth)
+                        .padding(vertical = spacing.sm),
             )
         }
         Column(
-            modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
+            modifier = Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(spacing.xl),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -171,9 +186,10 @@ fun LoginScreen(
             Image(
                 painter = painterResource(R.drawable.illus_login),
                 contentDescription = null,
-                modifier = Modifier.fillMaxWidth(LOGIN_ILLUSTRATION_WIDTH_FRACTION),
+                modifier = Modifier.widthIn(max = AuthMaxWidth).fillMaxWidth(LOGIN_ILLUSTRATION_WIDTH_FRACTION),
             )
-            GotestCard(modifier = Modifier.fillMaxWidth(), verticalSpacing = spacing.xl) {
+            GotestCard(modifier = Modifier.widthIn(max = AuthMaxWidth).fillMaxWidth(), verticalSpacing = spacing.xl) {
+                if (ribbon == null) AuthAudienceTabs(selected = audience, onSelect = { audience = it })
                 AuthHeading(
                     title = stringResource(gateHeading?.first ?: R.string.login_title),
                     subtitle = stringResource(gateHeading?.second ?: R.string.login_subtitle),
@@ -208,9 +224,8 @@ fun LoginScreen(
                     uiState = uiState,
                     onEvent = onEvent,
                     onUseCode = { onEmailCodeEvent(EmailCodeSignInUiEvent.UseCode(true)) },
-                    onRegister = onRegister,
-                    onChildSignIn = onChildSignIn,
-                    mitraActions = mitraActions.takeIf { ribbon == null },
+                    onRegister = if (audience == AuthAudience.Partner) onRegisterPartner else onRegister,
+                    onChildSignIn = onChildSignIn.takeIf { audience == AuthAudience.Student },
                 )
                 AuthCopyright()
             }
@@ -220,7 +235,7 @@ fun LoginScreen(
 
 /**
  * Masuk under the form. As on the web, the code form leaves out the password button, Google, and Daftar;
- * "Masuk dengan kode keluarga" always stays at the bottom (Aturan 11.25).
+ * "Masuk dengan kode keluarga" sits right under Masuk (T-061 L9; Aturan 11.28 only asks for it on Masuk).
  */
 @Composable
 private fun LoginActions(
@@ -231,8 +246,7 @@ private fun LoginActions(
     onEvent: (LoginUiEvent) -> Unit,
     onUseCode: () -> Unit,
     onRegister: () -> Unit,
-    onChildSignIn: () -> Unit,
-    mitraActions: MitraGateActions?,
+    onChildSignIn: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val isSubmitting = uiState.isSubmitting
@@ -253,8 +267,25 @@ private fun LoginActions(
                 )
             }
         }
+        // A child finds its way in right under Masuk on the Siswa tab (T-061 L9, Aturan 11.28).
+        if (onChildSignIn != null) {
+            GotestButton(
+                text = stringResource(R.string.child_login_link),
+                onClick = onChildSignIn,
+                modifier = Modifier.fillMaxWidth(),
+                variant = GotestButtonVariant.Plain,
+            )
+        }
+        // Design 10 December: Daftar, then "Atau" and Masuk dengan Google.
         if (!codeMode) {
+            GotestButton(
+                text = stringResource(R.string.auth_register_button),
+                onClick = onRegister,
+                modifier = Modifier.fillMaxWidth(),
+                variant = GotestButtonVariant.Plain,
+            )
             if (uiState.showGoogle) {
+                AuthOrDivider()
                 GotestButton(
                     text = stringResource(R.string.login_google),
                     onClick = { onEvent(LoginUiEvent.GoogleSignIn) },
@@ -263,20 +294,7 @@ private fun LoginActions(
                     enabled = !isSubmitting,
                 )
             }
-            AuthSwitchPrompt(
-                prompt = stringResource(R.string.login_no_account),
-                linkText = stringResource(R.string.login_register_link),
-                onLinkClick = onRegister,
-            )
         }
-        GotestButton(
-            text = stringResource(R.string.child_login_link),
-            onClick = onChildSignIn,
-            modifier = Modifier.fillMaxWidth(),
-            variant = GotestButtonVariant.Text,
-        )
-        // Inside the gate the ways in are left out, as on the web.
-        if (!codeMode && mitraActions != null) MitraSignUpSection(actions = mitraActions)
     }
 }
 

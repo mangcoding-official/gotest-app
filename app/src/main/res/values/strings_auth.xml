@@ -9,6 +9,15 @@
     <string name="onboarding_body">Akses berbagai paket latihan dan tryout untuk jenjang sekolah, masuk perguruan tinggi, hingga seleksi kerja.</string>
     <string name="onboarding_sign_in">Masuk</string>
     <string name="onboarding_register">Daftar Akun Baru</string>
+    <!-- T-061 alur orang tua (keputusan Deni, didelegasikan Ardy 10 Desember) -->
+    <string name="onboarding_parent_prompt">Orang tua?</string>
+    <!-- Desain Masuk dan Daftar baru (Figma BankSoal-new, 10 Desember 2026) -->
+    <string name="auth_tab_student">Siswa</string>
+    <string name="auth_tab_partner">Lembaga &amp; Orang Tua</string>
+    <string name="auth_or">Atau</string>
+    <string name="auth_register_button">Daftar</string>
+    <string name="auth_login_button">Masuk</string>
+    <string name="onboarding_parent_action">Daftar untuk anak</string>
 
     <!-- Auth / Masuk -->
     <string name="login_title">Masuk dan lanjutkan progresmu</string>
@@ -39,7 +48,7 @@
     <string name="register_has_account">Sudah punya akun?</string>
     <!-- Daftar and Masuk inside the Mitra gate (review R-5): the account is the parent's or the owner's, not a student's. -->
     <string name="register_parent_title">Buat akun orang tua</string>
-    <string name="register_parent_subtitle">Akun ini untuk Anda. Akun anak dibuat setelah data keluarga diisi.</string>
+    <string name="register_parent_subtitle">Akun ini untuk kamu. Akun anak dibuat di langkah berikutnya.</string>
     <string name="register_owner_title">Buat akun pengelola</string>
     <string name="register_owner_subtitle">Akun ini untuk Anda sebagai pengelola Mitra.</string>
     <string name="register_owner_name_hint">Nama Anda</string>

@@ -125,7 +125,7 @@ class GateViewModelsTest {
             assertEquals("Keluarga Rina", state.name)
             assertEquals(7L, state.planId)
             assertTrue(state.canSubmit)
-            assertEquals(GateSteps(account = 2, details = 3, children = 4), state.steps)
+            assertEquals(GateSteps(account = 1, details = 2, children = 3), state.steps)
         }
 
     @Test
@@ -245,7 +245,7 @@ class GateViewModelsTest {
         }
 
     @Test
-    fun tambahAnakIsStepFourOfFourAndShowsTheSeatsAndTheFamilyCodeOfTheAnakPage() =
+    fun tambahAnakIsStepThreeOfThreeAndShowsTheSeatsAndTheFamilyCodeOfTheAnakPage() =
         runTest(dispatcher) {
             val children = ChildrenDouble()
             children.add = Result.success(ChildLoginReply(childLogin = ChildLogin("Budi", "AGXAZ5", "4821", "")))
@@ -263,8 +263,9 @@ class GateViewModelsTest {
             val vm = GateChildrenViewModel(handle, children, students)
             dispatcher.scheduler.advanceUntilIdle()
 
-            assertEquals(4, vm.uiState.value.steps.children)
-            assertEquals(4, vm.uiState.value.steps.total)
+            // T-061: a keluarga counts Akun, Data keluarga, and Tambah anak.
+            assertEquals(3, vm.uiState.value.steps.children)
+            assertEquals(3, vm.uiState.value.steps.total)
             assertEquals(0 to 2, vm.uiState.value.seatsUsed)
             assertEquals("AGXAZ5", vm.uiState.value.familyCode)
 
@@ -287,7 +288,7 @@ class GateViewModelsTest {
 
             assertNull(vm.uiState.value.seatsUsed)
             assertNull(vm.uiState.value.familyCode)
-            assertEquals(3, vm.uiState.value.steps.total)
+            assertEquals(2, vm.uiState.value.steps.total)
         }
 
     @Test

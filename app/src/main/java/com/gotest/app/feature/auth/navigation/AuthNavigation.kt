@@ -22,7 +22,9 @@ import com.gotest.app.feature.mitra.domain.GateKind
 import com.gotest.app.feature.mitra.domain.GateProgress
 import com.gotest.app.feature.mitra.navigation.continueMitraGate
 import com.gotest.app.feature.mitra.navigation.leaveMitraGate
+import com.gotest.app.feature.mitra.navigation.openGateStep
 import com.gotest.app.feature.mitra.ui.gate.GateProgressViewModel
+import com.gotest.app.feature.mitra.ui.gate.GateTypesPanel
 import com.gotest.app.navigation.ChildLoginDestination
 import com.gotest.app.navigation.DeleteAccountDestination
 import com.gotest.app.navigation.EmailVerificationDestination
@@ -42,6 +44,7 @@ fun NavGraphBuilder.authScreens(navController: NavController) {
         OnboardingRoute(
             onSignIn = { navController.navigate(LoginDestination()) },
             onRegister = { navController.navigate(RegisterDestination()) },
+            onParent = { navController.navigate(RegisterDestination(gateType = GateKind.FAMILY)) },
         )
     }
     accountScreens(navController)
@@ -106,6 +109,11 @@ private fun NavGraphBuilder.accountScreens(navController: NavController) {
             },
             ribbon = MitraGateRibbon.of(gate, route.gateLabel),
             mitraActions = navController.mitraGateActions(progress::clear),
+            onRegisterPartner = {
+                navController.navigate(RegisterDestination(partner = true)) {
+                    popUpTo<LoginDestination> { inclusive = true }
+                }
+            },
         )
     }
     composable<RegisterDestination> { entry ->
@@ -130,6 +138,13 @@ private fun NavGraphBuilder.accountScreens(navController: NavController) {
             },
             onAwaitConsent = navController::navigateToConsentClearingAuth,
             mitraActions = navController.mitraGateActions(progress::clear),
+            partnerContent =
+                if (gate == null) {
+                    { GateTypesPanel(onEffect = navController::openGateStep) }
+                } else {
+                    null
+                },
+            startPartner = route.partner,
         )
     }
     composable<PhoneRegisterDestination> { entry ->

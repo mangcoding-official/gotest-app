@@ -8,8 +8,12 @@ import com.gotest.app.core.network.SessionSignals
 import com.gotest.app.core.session.SignUpDraftStore
 import com.gotest.app.core.session.SignUpJoin
 import com.gotest.app.feature.ruang.domain.JoinedMitra
+import com.gotest.app.feature.ruang.domain.MitraMembership
+import com.gotest.app.feature.ruang.domain.RuangRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -23,6 +27,7 @@ class AppShellViewModel
         private val drafts: SignUpDraftStore,
         private val join: SignUpJoin,
         connectivity: ConnectivityMonitor,
+        private val ruang: RuangRepository,
     ) : ViewModel() {
         /** Whether the phone has a network: the offline strip and the error views' own retry. */
         val isOnline: StateFlow<Boolean> = connectivity.isOnline
@@ -37,10 +42,41 @@ class AppShellViewModel
         val awaitingConsent: StateFlow<Boolean> = signals.awaitingConsent
         val awaitingEmailVerification: StateFlow<Boolean> = signals.awaitingEmailVerification
 
+        private val _familyHome = MutableStateFlow<String?>(null)
+
+        /**
+         * A parent whose only Mitra is the keluarga they manage opens the app on its Beranda keluarga instead of the
+         * student Dashboard (T-061 P-18). Read when the app starts with a saved session and after each sign-in;
+         * Kembali leads to the Dashboard as before.
+         */
+        val familyHome: StateFlow<String?> = _familyHome.asStateFlow()
+
+        private suspend fun findFamilyHome() {
+            val mitra =
+                ruang
+                    .memberships()
+                    .getOrNull()
+                    ?.filterNot { it.former }
+                    .orEmpty()
+            _familyHome.value =
+                mitra
+                    .singleOrNull()
+                    ?.takeIf { it.type == MitraMembership.TYPE_FAMILY && it.role == MitraMembership.ROLE_MANAGER }
+                    ?.code
+        }
+
+        fun consumeFamilyHome() {
+            _familyHome.value = null
+        }
+
         /** The Mitra a sign-up from its link joined, opened once Beranda shows (A2a-1). */
         val joined: StateFlow<JoinedMitra?> = join.joined
 
         init {
+            // Each sign-in (and a saved session at start) checks once whether this is a parent's account.
+            viewModelScope.launch {
+                auth.isSignedIn.collect { signedIn -> if (signedIn) findFamilyHome() else _familyHome.value = null }
+            }
             // Waiting for a parent belongs to one account: it ends with that account's session.
             viewModelScope.launch {
                 auth.isSignedIn.collect { signedIn ->

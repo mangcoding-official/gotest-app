@@ -5,8 +5,11 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gotest.app.core.network.ApiError
+import com.gotest.app.feature.mitra.domain.ChildResult
+import com.gotest.app.feature.mitra.domain.FamilyResults
 import com.gotest.app.feature.mitra.domain.MitraPortalPage
 import com.gotest.app.feature.mitra.domain.MitraPortalRepository
+import com.gotest.app.feature.mitra.domain.MitraProgressRepository
 import com.gotest.app.feature.mitra.domain.PortalMenu
 import com.gotest.app.feature.mitra.domain.PortalMenuSection
 import com.gotest.app.feature.mitra.domain.PortalSeats
@@ -93,6 +96,8 @@ data class PortalUiState(
      * the Mitra's Isi paket is still loading.
      */
     val menu: PortalBeranda? = null,
+    /** A parent's "Hasil terbaru anak" (T-061 L6); null for any other Mitra or before the page loaded. */
+    val familyResults: FamilyResults? = null,
 )
 
 /** Beranda of the Mitra portal for a pengelola or pengajar (T-058 A4-1). */
@@ -104,6 +109,7 @@ class PortalViewModel
         private val repository: MitraPortalRepository,
         private val memberships: RuangRepository,
         private val startPreferences: PortalStartPreferences,
+        private val progress: MitraProgressRepository,
     ) : ViewModel() {
         // Read by name (the MitraPortalDestination field), so the view model also runs in unit tests.
         val code: String = checkNotNull(savedStateHandle[ARG_CODE])
@@ -112,6 +118,7 @@ class PortalViewModel
         val uiState: StateFlow<PortalUiState> = _uiState.asStateFlow()
 
         private var request: Job? = null
+        private var resultsRequest: Job? = null
 
         init {
             load()
@@ -129,6 +136,11 @@ class PortalViewModel
             if (_uiState.value.beranda == null) return
             _uiState.update { it.copy(isRefreshing = true) }
             fetch()
+        }
+
+        /** Coba Lagi on "Hasil terbaru anak". */
+        fun retryFamilyResults() {
+            _uiState.value.beranda?.let(::loadFamilyResults)
         }
 
         fun setStartHidden(hidden: Boolean) {
@@ -160,6 +172,7 @@ class PortalViewModel
                     if (loaded != null && list != null) {
                         val beranda = beranda(loaded, list)
                         show(beranda)
+                        loadFamilyResults(beranda)
                         if (!beranda.memberKnown) awaitMember(loaded)
                     } else {
                         val error = page.exceptionOrNull() ?: all.exceptionOrNull()
@@ -188,6 +201,47 @@ class PortalViewModel
                 )
             }
 
+        /**
+         * A parent's Beranda shows each child's last result (T-061 L6): the children from Progres, then each child's
+         * Perkembangan, side by side. Kept on screen during a refresh; a failure says so with Coba Lagi.
+         */
+        private fun loadFamilyResults(beranda: PortalBeranda) {
+            if (!beranda.family || !beranda.manager || beranda.page.studentsCount == 0) {
+                _uiState.update { it.copy(familyResults = null) }
+                return
+            }
+            resultsRequest?.cancel()
+            if (_uiState.value.familyResults !is FamilyResults.Loaded) {
+                _uiState.update { it.copy(familyResults = FamilyResults.Loading) }
+            }
+            resultsRequest =
+                viewModelScope.launch {
+                    val children = progress.progressList(code).getOrNull()?.students
+                    if (children == null) {
+                        if (_uiState.value.familyResults !is FamilyResults.Loaded) {
+                            _uiState.update { it.copy(familyResults = FamilyResults.Failed) }
+                        }
+                        return@launch
+                    }
+                    val results =
+                        children
+                            .map { child ->
+                                async {
+                                    val page = progress.studentProgress(code, child.userId, null).getOrNull()
+                                    val latest = page?.let { FamilyResults.latestOf(it.progress.attempts) }
+                                    ChildResult(child.userId, child.name, latest)
+                                }
+                            }.map { it.await() }
+                    val loaded = FamilyResults.Loaded(results)
+                    _uiState.update { state ->
+                        state.copy(
+                            familyResults = loaded,
+                            beranda = state.beranda?.withResults(loaded.childrenWithResults),
+                        )
+                    }
+                }
+        }
+
         /** A Mitra made a moment ago reaches `GET /akun` a little later: asked again a few times before giving up. */
         private suspend fun awaitMember(page: MitraPortalPage) {
             repeat(MEMBER_ATTEMPTS) {
@@ -213,7 +267,13 @@ class PortalViewModel
                 page = page,
                 member = member,
                 menu = PortalMenu.sections(member),
-                checklist = StartChecklist.of(page, family, member.openPages),
+                checklist =
+                    StartChecklist.of(
+                        page,
+                        family,
+                        member.openPages,
+                        (_uiState.value.familyResults as? FamilyResults.Loaded)?.childrenWithResults ?: 0,
+                    ),
                 otherPortals = others.filter { it.opensPortal },
                 studentSpaces = others.filter { it.role == MitraMembership.ROLE_STUDENT },
                 memberKnown = listed != null,
@@ -227,3 +287,7 @@ class PortalViewModel
             private const val MEMBER_RETRY_MS = 2_000L
         }
     }
+
+/** The checklist again once the children's results are known ("Lihat hasil anak"). */
+private fun PortalBeranda.withResults(childrenWithResults: Int): PortalBeranda =
+    copy(checklist = StartChecklist.of(page, family, pages, childrenWithResults))

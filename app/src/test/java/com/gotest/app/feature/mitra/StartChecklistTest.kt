@@ -61,12 +61,23 @@ class StartChecklistTest {
     fun managerOfAFamilyHasNoClassStepAndAddsChildren() {
         val checklist = StartChecklist.of(page(bank = null, practice = 0, students = 2), family = true, NO_CLASSES)
 
-        assertEquals(listOf(StartStepKey.Practice, StartStepKey.Children), checklist.steps.map { it.key })
-        assertEquals(PracticeStepText.Family, checklist.steps[0].practiceText)
-        assertFalse(checklist.steps[0].fromBank)
-        assertEquals("siswa", checklist.steps[1].webPath)
-        assertTrue(checklist.steps[1].done)
+        // T-061 L6: a parent adds a child, gives a Latihan from Gotest's questions, then sees the results.
+        assertEquals(
+            listOf(StartStepKey.Children, StartStepKey.Practice, StartStepKey.Results),
+            checklist.steps.map { it.key },
+        )
+        assertEquals(PracticeStepText.Family, checklist.steps[1].practiceText)
+        assertFalse(checklist.steps[1].fromBank)
+        assertEquals("siswa", checklist.steps[0].webPath)
+        assertTrue(checklist.steps[0].done)
+        assertNull("The results show in the card above, so the step has no button", checklist.steps[2].webPath)
+        assertFalse(checklist.steps[2].done)
         assertEquals(StartGuide.Practice, checklist.guide)
+        // A parent with a bank still starts with the children, not with writing questions.
+        val withBank = StartChecklist.of(page(bank = 0, practice = 0, students = 0), true, NO_CLASSES, 1)
+        assertEquals(StartStepKey.Children, withBank.steps.first().key)
+        assertTrue(withBank.steps.none { it.key == StartStepKey.Questions })
+        assertTrue(withBank.steps.last().done)
     }
 
     @Test

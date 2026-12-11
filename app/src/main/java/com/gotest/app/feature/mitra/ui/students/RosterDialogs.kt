@@ -224,20 +224,29 @@ internal fun ChildLoginDialog(
     PortalCardDialog(onDismiss = onDismiss, closable = false) {
         DialogHeading(stringResource(R.string.child_login_title, login.name))
         Body(stringResource(R.string.child_login_text))
+        // The child uses the app: its steps first, the web address as the last line (T-061 L5).
+        Column(verticalArrangement = Arrangement.spacedBy(GotestTheme.spacing.xs)) {
+            Body(stringResource(R.string.child_login_step_open))
+            Body(stringResource(R.string.child_login_step_code, login.familyCode))
+            Body(stringResource(R.string.child_login_step_pin, login.name))
+        }
         Column(
             modifier =
                 Modifier
                     .fillMaxWidth()
                     .border(GotestTheme.sizes.strokeThin, GotestTheme.colors.borderSubtle, MaterialTheme.shapes.small),
         ) {
-            LoginLine(stringResource(R.string.child_login_address), login.loginUrl)
-            HorizontalDivider(color = GotestTheme.colors.borderSubtle)
             LoginLine(stringResource(R.string.child_login_code), login.familyCode)
             HorizontalDivider(color = GotestTheme.colors.borderSubtle)
             LoginLine(stringResource(R.string.people_name), login.name)
             HorizontalDivider(color = GotestTheme.colors.borderSubtle)
             LoginLine(stringResource(R.string.child_login_pin), login.pin, pin = true)
         }
+        Text(
+            text = stringResource(R.string.child_login_web, login.loginUrl),
+            style = MaterialTheme.typography.labelSmall,
+            color = GotestTheme.colors.textSecondary,
+        )
         Row(horizontalArrangement = Arrangement.spacedBy(GotestTheme.spacing.sm)) {
             GotestButton(
                 text = stringResource(if (copied) R.string.people_copied else R.string.people_copy),

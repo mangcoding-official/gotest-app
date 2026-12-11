@@ -143,7 +143,12 @@ private fun StepRow(
                 )
                 step.webPath?.let { path ->
                     GotestButton(
-                        text = stepAction(step.key),
+                        text =
+                            if (step.practiceText == PracticeStepText.Family) {
+                                stringResource(R.string.portal_step_practice_action_family)
+                            } else {
+                                stepAction(step.key)
+                            },
                         onClick = { onOpenPage(path) },
                         variant = if (isNext) GotestButtonVariant.Filled else GotestButtonVariant.Plain,
                         size = GotestButtonSize.Medium,
@@ -236,6 +241,10 @@ private fun stepTitle(
         StartStepKey.Students -> {
             stringResource(R.string.portal_step_students_title, words.student)
         }
+
+        StartStepKey.Results -> {
+            stringResource(R.string.portal_step_results_title)
+        }
     }
 
 @Composable
@@ -249,6 +258,7 @@ private fun stepText(
         StartStepKey.Practice -> practiceText(step, words)
         StartStepKey.Children -> stringResource(R.string.portal_step_children_text)
         StartStepKey.Students -> stringResource(R.string.portal_step_students_text)
+        StartStepKey.Results -> stringResource(R.string.portal_step_results_text)
     }
 
 @Composable
@@ -279,6 +289,7 @@ private fun stepDoneText(
         StartStepKey.Practice -> stringResource(R.string.portal_step_practice_done, step.count)
         StartStepKey.Children -> stringResource(R.string.portal_step_children_done, step.count)
         StartStepKey.Students -> stringResource(R.string.portal_step_students_done, step.count, words.student)
+        StartStepKey.Results -> stringResource(R.string.portal_step_results_done, step.count)
     }
 
 @Composable
@@ -286,9 +297,16 @@ private fun stepAction(key: StartStepKey): String =
     stringResource(
         when (key) {
             StartStepKey.Classes -> R.string.portal_step_classes_action
+
             StartStepKey.Questions -> R.string.portal_step_questions_action
+
             StartStepKey.Practice -> R.string.portal_step_practice_action
+
             StartStepKey.Children -> R.string.portal_step_children_action
+
             StartStepKey.Students -> R.string.portal_step_students_action
+
+            // No button: the results show in the card above the checklist.
+            StartStepKey.Results -> R.string.portal_step_results_title
         },
     )

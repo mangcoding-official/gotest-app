@@ -45,6 +45,8 @@ import com.gotest.app.feature.mitra.ui.people.PortalPageFrame
 import com.gotest.app.feature.mitra.ui.people.PortalPageState
 import com.gotest.app.feature.mitra.ui.people.PortalSectionHeader
 import com.gotest.app.feature.mitra.ui.portalWords
+import com.gotest.app.feature.mitra.ui.resultLine
+import com.gotest.app.feature.ruang.domain.ProgressAttempt
 import com.gotest.app.feature.ruang.ui.tasks.topicColor
 import com.gotest.app.feature.ruang.ui.tasks.weekStatus
 
@@ -56,6 +58,7 @@ fun ProgressListRoute(
     viewModel: ProgressListViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val latest by viewModel.latest.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     PortalEffectsHandler(viewModel.effects, snackbar)
     // Back from a child's Perkembangan: the list again, as the web reloads it.
@@ -71,6 +74,7 @@ fun ProgressListRoute(
         onOpenStudent = onOpenStudent,
         snackbar = snackbar,
         modifier = modifier,
+        latest = latest,
     )
 }
 
@@ -87,6 +91,8 @@ fun ProgressListScreen(
     onOpenStudent: (userId: Long, planId: Long?) -> Unit,
     snackbar: SnackbarHostState,
     modifier: Modifier = Modifier,
+    /** A parent's last result per child (T-061 P-22); null outside a keluarga or until read. */
+    latest: Map<Long, ProgressAttempt?>? = null,
 ) {
     PortalPageFrame(
         title = stringResource(R.string.portal_nav_progress, words.studentCap),
@@ -109,14 +115,14 @@ fun ProgressListScreen(
                 lines = listOf(stringResource(R.string.insight_list_empty_text, words.student)),
             )
         }
-        page.students.filterNot { it.former }.forEach { StudentRow(it, onOpen = { open(it) }) }
+        page.students.filterNot { it.former }.forEach { StudentRow(it, onOpen = { open(it) }, latest = latest) }
         val former = page.students.filter { it.former }
         if (former.isNotEmpty()) {
             PortalSectionHeader(
                 title = stringResource(R.string.insight_former),
                 text = stringResource(R.string.insight_former_note),
             )
-            former.forEach { StudentRow(it, onOpen = { open(it) }) }
+            former.forEach { StudentRow(it, onOpen = { open(it) }, latest = latest) }
         }
     }
 }
@@ -170,6 +176,7 @@ private fun ClassSummaries(
 private fun StudentRow(
     row: ProgressStudentRow,
     onOpen: () -> Unit,
+    latest: Map<Long, ProgressAttempt?>? = null,
 ) {
     val spacing = GotestTheme.spacing
     GotestCard(modifier = Modifier.fillMaxWidth(), verticalSpacing = spacing.sm) {
@@ -180,10 +187,18 @@ private fun StudentRow(
             color = GotestTheme.colors.iconBrand,
         )
         if (row.classes.isNotEmpty()) Body(row.classes.joinToString(", "))
+        // A parent first sees the last result; the plan line moves under it (T-061 P-22).
+        if (latest != null && row.userId in latest) {
+            Text(
+                text = latest[row.userId]?.let { resultLine(it) } ?: stringResource(R.string.family_results_none),
+                style = MaterialTheme.typography.bodySmall,
+                color = GotestTheme.colors.textPrimary,
+            )
+        }
         Text(
             text = row.primaryPlan?.title ?: stringResource(R.string.insight_no_plan),
             style = MaterialTheme.typography.bodySmall,
-            color = GotestTheme.colors.textPrimary,
+            color = if (latest != null) GotestTheme.colors.textSecondary else GotestTheme.colors.textPrimary,
         )
         if (row.primaryPlan != null) {
             Figures(row)

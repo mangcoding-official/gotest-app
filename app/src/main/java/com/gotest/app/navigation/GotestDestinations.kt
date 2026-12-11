@@ -20,6 +20,8 @@ import kotlinx.serialization.Serializable
 @Serializable data class RegisterDestination(
     val gateType: String? = null,
     val gateLabel: String = "",
+    /** Opens on the "Lembaga & Orang Tua" tab (Daftar from that tab on Masuk, T-061). */
+    val partner: Boolean = false,
 )
 
 @Serializable data object ForgotPasswordDestination

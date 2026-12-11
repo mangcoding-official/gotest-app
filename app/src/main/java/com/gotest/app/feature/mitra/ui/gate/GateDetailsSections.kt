@@ -20,6 +20,7 @@ import com.gotest.app.core.designsystem.component.GotestCard
 import com.gotest.app.core.designsystem.component.GotestTextField
 import com.gotest.app.core.designsystem.theme.GotestTheme
 import com.gotest.app.feature.mitra.domain.GateDetails
+import com.gotest.app.feature.mitra.domain.GateKind
 import com.gotest.app.feature.mitra.domain.GateOwned
 
 /** "Anda sudah mengelola …" with Buka portal, for each Mitra this account runs (K8). */
@@ -70,7 +71,11 @@ internal fun GateDetailsFields(
             onValueChange = { onEvent(GateDetailsEvent.NameChanged(it.take(NAME_MAX))) },
             label = words?.let { stringResource(it.nameLabel) },
             placeholder = words?.let { stringResource(it.placeholder) },
-            supportingText = errors["name"],
+            // A keluarga's name is what the children see when they sign in (T-061 L3).
+            supportingText =
+                errors["name"] ?: stringResource(R.string.gate_details_family_hint).takeIf {
+                    details.type == GateKind.FAMILY
+                },
             isError = errors["name"] != null,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
         )

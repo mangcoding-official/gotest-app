@@ -199,18 +199,25 @@ private fun RuangContent(
                 actions = actions,
             )
         }
-        // Web Ruang/Show: Main Bareng after Tugas hari ini, only while still a member.
-        if (!page.former) MainBarengCard(name = name, onOpen = actions.onOpenMainBareng)
-        if (uiState.hasExams) ExamsCard(name = name, former = page.former, onOpenExams = actions.onOpenExams)
-        val (finished, upcoming) = page.sessions.partition { it.state == TryoutSession.CLOSED }
-        if (!page.former) {
-            SessionGroup(
-                title = stringResource(R.string.ruang_tryout_title),
-                sessions = upcoming,
-                onOpen = actions.onOpenSession,
-                empty = stringResource(R.string.ruang_tryout_empty),
-            )
+        RuangActivities(uiState = uiState, page = page, actions = actions)
+        if (page.progress.attempts.isNotEmpty() || page.planProgress != null) {
+            ProgressCard(plan = page.planProgress, progress = page.progress, onOpenPlan = actions.onOpenPlan)
         }
+    }
+}
+
+/**
+ * Latihan, Main Bareng, Ujian, and Try Out of the space, then the Try Out already done. In a keluarga the parent's
+ * Latihan come first, and there is no Try Out sekolah to list when none is planned (T-061 L10).
+ */
+@Composable
+private fun RuangActivities(
+    uiState: RuangUiState,
+    page: RuangPage,
+    actions: RuangActions,
+) {
+    val name = page.organization.name
+    val practice: @Composable () -> Unit = {
         if (page.practice.isNotEmpty() || !page.former) {
             PracticeGroup(
                 packages = page.practice,
@@ -218,16 +225,27 @@ private fun RuangContent(
                 onAction = actions.onPractice,
             )
         }
-        if (finished.isNotEmpty()) {
-            SessionGroup(
-                title = stringResource(R.string.ruang_finished_title),
-                sessions = finished,
-                onOpen = actions.onOpenSession,
-            )
-        }
-        if (page.progress.attempts.isNotEmpty() || page.planProgress != null) {
-            ProgressCard(plan = page.planProgress, progress = page.progress, onOpenPlan = actions.onOpenPlan)
-        }
+    }
+    if (uiState.family) practice()
+    // Web Ruang/Show: Main Bareng after Tugas hari ini, only while still a member.
+    if (!page.former) MainBarengCard(name = name, onOpen = actions.onOpenMainBareng)
+    if (uiState.hasExams) ExamsCard(name = name, former = page.former, onOpenExams = actions.onOpenExams)
+    val (finished, upcoming) = page.sessions.partition { it.state == TryoutSession.CLOSED }
+    if (!page.former && !(uiState.family && upcoming.isEmpty())) {
+        SessionGroup(
+            title = stringResource(R.string.ruang_tryout_title),
+            sessions = upcoming,
+            onOpen = actions.onOpenSession,
+            empty = stringResource(R.string.ruang_tryout_empty),
+        )
+    }
+    if (!uiState.family) practice()
+    if (finished.isNotEmpty()) {
+        SessionGroup(
+            title = stringResource(R.string.ruang_finished_title),
+            sessions = finished,
+            onOpen = actions.onOpenSession,
+        )
     }
 }
 

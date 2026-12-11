@@ -49,7 +49,9 @@ class HomeViewModel
         private val packageType = MutableStateFlow(PackageType.Practice)
         private val activityType = MutableStateFlow(PackageType.Practice)
         private val refreshing = MutableStateFlow(false)
+        private val familyPractice = MutableStateFlow<FamilyPracticeLoad?>(null)
         private var request: Job? = null
+        private var familyRequest: Job? = null
 
         private val profile =
             userRepository
@@ -93,6 +95,8 @@ class HomeViewModel
                         )
                     }
                 }
+            }.combine(familyPractice) { state, family ->
+                if (state is HomeUiState.Ready) state.copy(familyPractice = family) else state
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), HomeUiState.Loading)
 
         init {
@@ -107,6 +111,7 @@ class HomeViewModel
                 HomeUiEvent.Refresh -> if (page.value is PageLoad.Loaded) fetch()
                 HomeUiEvent.PullRefresh -> pullRefresh()
                 HomeUiEvent.DismissMitraGate -> dismissGate()
+                HomeUiEvent.RetryFamilyPractice -> lastMembers?.let(::loadFamilyPractice)
             }
         }
 
@@ -136,9 +141,59 @@ class HomeViewModel
                     repository
                         .dashboard()
                         .onSuccess { loaded ->
-                            page.value = PageLoad.Loaded(loaded, noSessionSpaces(members.await()), gateProgress.saved())
+                            val list = members.await()
+                            page.value = PageLoad.Loaded(loaded, noSessionSpaces(list), gateProgress.saved())
+                            list?.let(::loadFamilyPractice)
                         }.onFailure { page.update { if (it is PageLoad.Loaded) it else PageLoad.Failed } }
                     refreshing.value = false
+                }
+        }
+
+        private var lastMembers: List<MitraMembership>? = null
+
+        /**
+         * The open Latihan of each keluarga the account is a child in (T-061 L10), read from its Ruang. Kept on screen
+         * during a reload; a failure with nothing shown says so with Coba Lagi.
+         */
+        private fun loadFamilyPractice(list: List<MitraMembership>) {
+            lastMembers = list
+            val families =
+                list.filter {
+                    !it.former && it.role == MitraMembership.ROLE_STUDENT && it.type == MitraMembership.TYPE_FAMILY
+                }
+            if (families.isEmpty()) {
+                familyPractice.value = null
+                return
+            }
+            if (familyPractice.value !is FamilyPracticeLoad.Loaded) familyPractice.value = FamilyPracticeLoad.Loading
+            familyRequest?.cancel()
+            familyRequest =
+                viewModelScope.launch {
+                    val pages =
+                        families.map { member ->
+                            async { member to memberships.ruang(member.code).getOrNull() }
+                        }
+                    val read = pages.map { it.await() }
+                    if (read.all { it.second == null }) {
+                        if (familyPractice.value !is FamilyPracticeLoad.Loaded) {
+                            familyPractice.value = FamilyPracticeLoad.Failed
+                        }
+                        return@launch
+                    }
+                    familyPractice.value =
+                        FamilyPracticeLoad.Loaded(
+                            read.mapNotNull { (member, ruang) ->
+                                ruang?.let {
+                                    FamilyPracticeSpace(
+                                        member.code,
+                                        member.name,
+                                        it.practice.filterNot { p ->
+                                            p.closed
+                                        },
+                                    )
+                                }
+                            },
+                        )
                 }
         }
 

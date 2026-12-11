@@ -236,6 +236,7 @@ private fun HomeDashboard(
             item(key = "banner") { HomeBanner(banner = banner, onOpen = actions.onOpenLink) }
         }
         uiState.pendingGate?.let { gate -> homeGateItem(gate, actions, onEvent) }
+        uiState.familyPractice?.let { familyPracticeItem(it, actions, onEvent) }
         items(page.mitraTasks, key = { "tasks-${it.organizationCode}" }) { card ->
             HomeMitraTaskCard(card = card, onOpen = { actions.onOpenRuang(card.organizationCode) })
         }
@@ -380,5 +381,21 @@ private fun HomeScreenLoadingPreview() {
 private fun HomeScreenErrorPreview() {
     GotestTheme {
         HomeScreen(uiState = HomeUiState.Error, onEvent = {}, actions = previewActions, onOpenPackage = {})
+    }
+}
+
+/** A child's "Latihan dari keluarga" at the top of Beranda (T-061 L10). */
+private fun LazyListScope.familyPracticeItem(
+    load: FamilyPracticeLoad,
+    actions: HomeActions,
+    onEvent: (HomeUiEvent) -> Unit,
+) {
+    item(key = "family-practice") {
+        HomeFamilyPracticeCard(
+            load = load,
+            onContinue = actions.onOpenPracticeRunner,
+            onOpenRuang = actions.onOpenRuang,
+            onRetry = { onEvent(HomeUiEvent.RetryFamilyPractice) },
+        )
     }
 }

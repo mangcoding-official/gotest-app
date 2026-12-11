@@ -18,6 +18,7 @@ import com.gotest.app.core.designsystem.component.GotestLoadingView
 import com.gotest.app.core.designsystem.theme.GotestTheme
 import com.gotest.app.core.ui.ObserveAsEvents
 import com.gotest.app.feature.auth.ui.components.AuthFormCard
+import com.gotest.app.feature.auth.ui.components.GateStepper
 import com.gotest.app.feature.mitra.domain.GateDetails
 import com.gotest.app.feature.mitra.domain.GateKind
 import com.gotest.app.feature.mitra.domain.GateOwned
@@ -55,9 +56,22 @@ fun GateDetailsScreen(
     val steps = uiState.steps
     AuthFormCard(
         title = words?.let { stringResource(it.title) } ?: uiState.details?.typeLabel.orEmpty(),
-        subtitle = stringResource(R.string.gate_step, steps.details, steps.total),
+        // A keluarga sees the step on the stepper below, so the subtitle says what this step is for.
+        subtitle =
+            if (uiState.type == GateKind.FAMILY) {
+                stringResource(R.string.gate_details_family_subtitle)
+            } else {
+                stringResource(R.string.gate_step, steps.details, steps.total)
+            },
         onBack = navigation.onBack,
         modifier = modifier,
+        // The steps as circles on a line for a keluarga (design 10 December).
+        pinned =
+            if (uiState.type == GateKind.FAMILY) {
+                { GateStepper(current = steps.details, total = steps.total) }
+            } else {
+                null
+            },
     ) {
         val details = uiState.details
         val viaTeam = uiState.viaTeam
@@ -107,7 +121,14 @@ private fun GateDetailsBody(
             GatePlans(uiState = uiState, details = details, onPick = { onEvent(GateDetailsEvent.PlanPicked(it)) })
             GateFormMessage(uiState.problem)
             GotestButton(
-                text = stringResource(if (uiState.isSubmitting) R.string.auth_processing else R.string.gate_create),
+                text =
+                    stringResource(
+                        when {
+                            uiState.isSubmitting -> R.string.auth_processing
+                            details.type == GateKind.FAMILY -> R.string.gate_create_family
+                            else -> R.string.gate_create
+                        },
+                    ),
                 onClick = { onEvent(GateDetailsEvent.Submit) },
                 modifier = Modifier.fillMaxWidth(),
                 enabled = uiState.canSubmit,
