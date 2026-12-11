@@ -7,6 +7,8 @@ import kotlinx.serialization.Serializable
  * Riwayat Buat dengan AI (Ardy, 9 Desember 2026; web AiHistoryList, AiHistory::list): the person's own generations of
  * the last 30 days in the Bank Soal Mitra or in one Ujian paper or quiz. The ones still made in the background come
  * first (`running`, at most 10), then the rest by page (`items`, 20 a page). 403 when the account may not use the AI.
+ * Lanjutkan and Hapus (T-069, DEC-191): 404 for a row of another person or one already gone, 422 `{message, code}`
+ * otherwise (`busy` while a step of a quick generation is made).
  */
 
 /** `GET bank-soal/ai/riwayat?halaman=N` or `GET ujian/{a}/ai/riwayat?halaman=N`. */
@@ -15,8 +17,14 @@ data class AiHistoryPage(
     @SerialName("running") val running: List<AiHistoryRow> = emptyList(),
     @SerialName("items") val items: List<AiHistoryRow> = emptyList(),
     @SerialName("page") val page: AiHistoryPaging = AiHistoryPaging(),
+    /** How many rows Hapus yang sudah selesai takes away (T-069): not running and no draft waiting. */
+    @SerialName("clearable") val clearable: Int = 0,
+    @SerialName("clearUrl") val clearUrl: String? = null,
 ) {
     val isEmpty: Boolean get() = running.isEmpty() && items.isEmpty()
+
+    /** Hapus yang sudah selesai is shown. */
+    val canClear: Boolean get() = clearable > 0 && clearUrl != null
 }
 
 @Serializable
@@ -52,7 +60,23 @@ data class AiHistoryRow(
     @SerialName("viewUrl") val viewUrl: String? = null,
     /** Whose it is when not the viewer's own; always null in the app. */
     @SerialName("owner") val owner: String? = null,
+    /** Questions still to make (T-069, DEC-191). */
+    @SerialName("remaining") val remaining: Int = 0,
+    /** Stopped or left unfinished with questions left, not made in the background now, not for a lasting reason. */
+    @SerialName("canResume") val canResume: Boolean = false,
+    /** Not made in the background now. */
+    @SerialName("canDelete") val canDelete: Boolean = false,
+    /** `POST …/ai/riwayat/{id}/lanjutkan`, or null when this place has no address for it. */
+    @SerialName("resumeUrl") val resumeUrl: String? = null,
+    /** `DELETE …/ai/riwayat/{id}`, or null. */
+    @SerialName("deleteUrl") val deleteUrl: String? = null,
 ) {
+    /** Lanjutkan is shown, with "Buat sisanya, N soal." (web: `canResume && resumeUrl`). */
+    val resumable: Boolean get() = canResume && resumeUrl != null
+
+    /** Hapus is shown. */
+    val deletable: Boolean get() = canDelete && deleteUrl != null
+
     /** Made in the background and not done yet: shown with its progress (web `following`). */
     val following: Boolean
         get() = mode == AiGeneration.MODE_BACKGROUND && (state == STATE_RUNNING || state == STATE_WAITING)
@@ -77,6 +101,20 @@ data class AiHistoryRow(
     }
 }
 
+/** Hapus of one row: the server's sentence and how many drafts not saved went with it. */
+@Serializable
+data class AiHistoryRemoved(
+    @SerialName("message") override val message: String? = null,
+    @SerialName("removedDrafts") val removedDrafts: Int = 0,
+) : PortalReply
+
+/** Hapus yang sudah selesai: the server's sentence and how many rows went. */
+@Serializable
+data class AiHistoryCleared(
+    @SerialName("message") override val message: String? = null,
+    @SerialName("deleted") val deleted: Int = 0,
+) : PortalReply
+
 interface MitraAiHistoryRepository {
     /** Page [page] (from 1) of the Riwayat of [target]. */
     suspend fun history(
@@ -84,4 +122,25 @@ interface MitraAiHistoryRepository {
         target: AiTarget,
         page: Int,
     ): Result<AiHistoryPage>
+
+    /**
+     * Lanjutkan (T-069): the generation again. Made in the background it is back in the queue (`mode` `latar`); made
+     * quickly the server already made the next group, and the review goes on through the usual continue address.
+     */
+    suspend fun resume(
+        code: String,
+        target: AiTarget,
+        generation: Long,
+    ): Result<AiGeneration>
+
+    suspend fun delete(
+        code: String,
+        target: AiTarget,
+        generation: Long,
+    ): Result<AiHistoryRemoved>
+
+    suspend fun clear(
+        code: String,
+        target: AiTarget,
+    ): Result<AiHistoryCleared>
 }

@@ -2,8 +2,10 @@ package com.gotest.app.feature.mitra.data
 
 import com.gotest.app.core.data.fake.simulateLatency
 import com.gotest.app.feature.mitra.domain.AiGeneration
+import com.gotest.app.feature.mitra.domain.AiHistoryCleared
 import com.gotest.app.feature.mitra.domain.AiHistoryPage
 import com.gotest.app.feature.mitra.domain.AiHistoryPaging
+import com.gotest.app.feature.mitra.domain.AiHistoryRemoved
 import com.gotest.app.feature.mitra.domain.AiHistoryRow
 import com.gotest.app.feature.mitra.domain.AiTarget
 import com.gotest.app.feature.mitra.domain.MitraAiHistoryRepository
@@ -15,12 +17,14 @@ import javax.inject.Singleton
 /**
  * Debug Riwayat Buat dengan AI (debug builds only): one generation made in the background that finishes after a few
  * reads, the finished generation of the debug AI with its drafts waiting, a stopped one, and older ones over two pages.
+ * Lanjutkan of the stopped one takes it out of the list; Hapus and Hapus yang sudah selesai hide rows until restart.
  */
 @Singleton
 class FakeMitraAiHistoryRepository
     @Inject
     constructor() : MitraAiHistoryRepository {
         private var reads = 0
+        private val hidden = mutableSetOf<Long>()
 
         override suspend fun history(
             code: String,
@@ -34,7 +38,8 @@ class FakeMitraAiHistoryRepository
             val place = if (target is AiTarget.Paper) "Ujian: Penilaian Harian" else "Bank Soal"
             val base = "https://gotest.id/api/v1/mitra/$code/${target.place()}/ai"
             val runningRow = background(place, made, running, "$base/${FakeNoticeStore.SEED_GENERATION}")
-            val rest = listOfNotNull(runningRow.takeUnless { running }) + older(place, base)
+            val rest =
+                (listOfNotNull(runningRow.takeUnless { running }) + older(place, base)).filter { it.id !in hidden }
             val last = (rest.size + PER_PAGE - 1) / PER_PAGE
             val current = page.coerceIn(1, last.coerceAtLeast(1))
             return Result.success(
@@ -42,8 +47,51 @@ class FakeMitraAiHistoryRepository
                     running = listOfNotNull(runningRow.takeIf { running }),
                     items = rest.drop((current - 1) * PER_PAGE).take(PER_PAGE),
                     page = AiHistoryPaging(current, last, rest.size),
+                    clearable = rest.count { it.canDelete && it.pending == 0 },
+                    clearUrl = "$base/riwayat",
                 ),
             )
+        }
+
+        override suspend fun resume(
+            code: String,
+            target: AiTarget,
+            generation: Long,
+        ): Result<AiGeneration> {
+            simulateLatency()
+            hidden += generation
+            return Result.success(
+                AiGeneration(
+                    id = generation,
+                    status = AiGeneration.STATUS_RUNNING,
+                    requested = STOPPED_REQUESTED,
+                    remaining = STOPPED_REQUESTED,
+                    mode = AiGeneration.MODE_BACKGROUND,
+                ),
+            )
+        }
+
+        override suspend fun delete(
+            code: String,
+            target: AiTarget,
+            generation: Long,
+        ): Result<AiHistoryRemoved> {
+            simulateLatency()
+            hidden += generation
+            val drafts = if (generation == FakeNoticeStore.SEED_GENERATION) 2 else 0
+            val text = if (drafts > 0) "Riwayat dihapus. $drafts draf ikut terhapus." else "Riwayat dihapus."
+            return Result.success(AiHistoryRemoved(text, drafts))
+        }
+
+        override suspend fun clear(
+            code: String,
+            target: AiTarget,
+        ): Result<AiHistoryCleared> {
+            simulateLatency()
+            val done = (STOPPED_ID..STOPPED_ID + OLD).filter { it !in hidden }
+            hidden += done
+            val text = if (done.isEmpty()) "Tidak ada riwayat yang bisa dihapus." else "${done.size} riwayat dihapus."
+            return Result.success(AiHistoryCleared(text, done.size))
         }
 
         private fun background(
@@ -86,6 +134,8 @@ class FakeMitraAiHistoryRepository
                     pending = 2,
                     draftsText = "2 draf belum disimpan",
                     viewUrl = "$base/${FakeNoticeStore.SEED_GENERATION}",
+                    canDelete = true,
+                    deleteUrl = "$base/riwayat/${FakeNoticeStore.SEED_GENERATION}",
                 )
             val stopped =
                 AiHistoryRow(
@@ -97,8 +147,13 @@ class FakeMitraAiHistoryRepository
                     modeLabel = "Di latar belakang",
                     state = AiHistoryRow.STATE_STOPPED,
                     stateText = "Berhenti, 0 dari 10 soal jadi",
-                    reason = "Kunci AI yang dipakai sudah dihapus atau tidak bisa dipakai lagi.",
-                    requested = 10,
+                    reason = "Batas pemakaian penyedia AI tercapai. Coba lagi nanti.",
+                    requested = STOPPED_REQUESTED,
+                    remaining = STOPPED_REQUESTED,
+                    canResume = true,
+                    canDelete = true,
+                    resumeUrl = "$base/riwayat/$STOPPED_ID/lanjutkan",
+                    deleteUrl = "$base/riwayat/$STOPPED_ID",
                 )
             val done =
                 (1..OLD).map { n ->
@@ -114,6 +169,8 @@ class FakeMitraAiHistoryRepository
                         requested = 5,
                         produced = 5,
                         draftsText = "Semua draf sudah diproses",
+                        canDelete = true,
+                        deleteUrl = "$base/riwayat/${STOPPED_ID + n}",
                     )
                 }
             return listOf(waiting, stopped) + done
@@ -127,6 +184,7 @@ class FakeMitraAiHistoryRepository
             const val RUNNING_ID = 900_100L
             const val STOPPED_ID = 900_200L
             const val REQUESTED = 20
+            const val STOPPED_REQUESTED = 10
             const val GROUP = 5
             const val PER_PAGE = 20
             const val OLD = 22
