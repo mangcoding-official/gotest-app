@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -30,6 +31,7 @@ import com.gotest.app.core.designsystem.component.GotestCard
 import com.gotest.app.core.designsystem.theme.GotestTheme
 import com.gotest.app.feature.auth.ui.components.AuthCopyright
 import com.gotest.app.feature.auth.ui.components.AuthLogo
+import com.gotest.app.feature.auth.ui.components.AuthMaxWidth
 
 /** Onboarding has no state, so the route only forwards navigation. */
 @Composable
@@ -64,9 +66,9 @@ fun OnboardingScreen(
         Image(
             painter = painterResource(R.drawable.illus_onboarding),
             contentDescription = null,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.widthIn(max = AuthMaxWidth).fillMaxWidth(),
         )
-        GotestCard(modifier = Modifier.fillMaxWidth(), verticalSpacing = spacing.xl) {
+        GotestCard(modifier = Modifier.widthIn(max = AuthMaxWidth).fillMaxWidth(), verticalSpacing = spacing.xl) {
             Column(verticalArrangement = Arrangement.spacedBy(spacing.md)) {
                 Text(
                     text = stringResource(R.string.onboarding_headline).uppercase(),

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
@@ -48,6 +49,7 @@ import com.gotest.app.feature.auth.ui.components.AuthAudienceTabs
 import com.gotest.app.feature.auth.ui.components.AuthCopyright
 import com.gotest.app.feature.auth.ui.components.AuthHeading
 import com.gotest.app.feature.auth.ui.components.AuthLogo
+import com.gotest.app.feature.auth.ui.components.AuthMaxWidth
 import com.gotest.app.feature.auth.ui.components.AuthMethodTabs
 import com.gotest.app.feature.auth.ui.components.AuthOrDivider
 import com.gotest.app.feature.auth.ui.components.AuthSwitchPrompt
@@ -168,11 +170,15 @@ fun LoginScreen(
             MitraGateRibbonBar(
                 ribbon = it,
                 onCancel = mitraActions.onCancel,
-                modifier = Modifier.padding(vertical = spacing.sm),
+                modifier =
+                    Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .widthIn(max = AuthMaxWidth)
+                        .padding(vertical = spacing.sm),
             )
         }
         Column(
-            modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
+            modifier = Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(spacing.xl),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -180,9 +186,9 @@ fun LoginScreen(
             Image(
                 painter = painterResource(R.drawable.illus_login),
                 contentDescription = null,
-                modifier = Modifier.fillMaxWidth(LOGIN_ILLUSTRATION_WIDTH_FRACTION),
+                modifier = Modifier.widthIn(max = AuthMaxWidth).fillMaxWidth(LOGIN_ILLUSTRATION_WIDTH_FRACTION),
             )
-            GotestCard(modifier = Modifier.fillMaxWidth(), verticalSpacing = spacing.xl) {
+            GotestCard(modifier = Modifier.widthIn(max = AuthMaxWidth).fillMaxWidth(), verticalSpacing = spacing.xl) {
                 if (ribbon == null) AuthAudienceTabs(selected = audience, onSelect = { audience = it })
                 AuthHeading(
                     title = stringResource(gateHeading?.first ?: R.string.login_title),

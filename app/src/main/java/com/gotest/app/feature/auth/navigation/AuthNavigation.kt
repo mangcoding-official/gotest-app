@@ -109,7 +109,11 @@ private fun NavGraphBuilder.accountScreens(navController: NavController) {
             },
             ribbon = MitraGateRibbon.of(gate, route.gateLabel),
             mitraActions = navController.mitraGateActions(progress::clear),
-            onRegisterPartner = { navController.navigate(MitraGateTypesDestination) },
+            onRegisterPartner = {
+                navController.navigate(RegisterDestination(partner = true)) {
+                    popUpTo<LoginDestination> { inclusive = true }
+                }
+            },
         )
     }
     composable<RegisterDestination> { entry ->
@@ -140,6 +144,7 @@ private fun NavGraphBuilder.accountScreens(navController: NavController) {
                 } else {
                     null
                 },
+            startPartner = route.partner,
         )
     }
     composable<PhoneRegisterDestination> { entry ->

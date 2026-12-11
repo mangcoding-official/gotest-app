@@ -50,6 +50,7 @@
     <string name="gate_plan_none">Ajukan paket di Pengaturan setelah Mitra dibuat.</string>
     <string name="gate_create">Buat Mitra</string>
     <string name="gate_create_family">Buat keluarga</string>
+    <string name="gate_details_family_subtitle">Satu keluarga untuk semua anakmu.</string>
     <string name="gate_details_family_hint">Nama ini dilihat anak saat masuk.</string>
 
     <!-- Langkah Tambah anak (Children) -->

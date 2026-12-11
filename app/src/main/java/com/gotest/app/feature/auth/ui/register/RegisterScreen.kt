@@ -71,6 +71,7 @@ fun RegisterRoute(
     mitraActions: MitraGateActions = MitraGateActions(),
     /** The "Lembaga & Orang Tua" tab: the Jenis choices (T-061, design 10 December). */
     partnerContent: (@Composable () -> Unit)? = null,
+    startPartner: Boolean = false,
     viewModel: RegisterViewModel = hiltViewModel(),
     phoneViewModel: PhoneSignInViewModel = hiltViewModel(),
 ) {
@@ -110,6 +111,7 @@ fun RegisterRoute(
         onPhoneEvent = phoneViewModel::onEvent,
         mitraActions = mitraActions,
         partnerContent = partnerContent,
+        startPartner = startPartner,
     )
 }
 
@@ -124,11 +126,14 @@ fun RegisterScreen(
     onPhoneEvent: (PhoneSignInUiEvent) -> Unit = {},
     mitraActions: MitraGateActions = MitraGateActions(),
     partnerContent: (@Composable () -> Unit)? = null,
+    startPartner: Boolean = false,
 ) {
     val codeStep = uiState.codeStep
     // "Siswa" and "Lembaga & Orang Tua" tabs outside the gate (design 10 December); the gate's own steps have none.
     val showTabs = partnerContent != null && uiState.ribbon == null && codeStep == null
-    var audience by rememberSaveable { mutableStateOf(AuthAudience.Student) }
+    var audience by rememberSaveable {
+        mutableStateOf(if (startPartner) AuthAudience.Partner else AuthAudience.Student)
+    }
     val partner = showTabs && audience == AuthAudience.Partner
     val (title, subtitle) =
         if (partner) {

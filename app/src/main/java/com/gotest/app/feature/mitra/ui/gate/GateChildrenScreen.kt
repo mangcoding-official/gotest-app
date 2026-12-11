@@ -72,13 +72,13 @@ fun GateChildrenScreen(
     val steps = uiState.steps
     AuthFormCard(
         title = stringResource(R.string.gate_children_title),
-        subtitle = stringResource(R.string.gate_step, steps.children ?: steps.total, steps.total),
+        // The step is on the stepper below; the subtitle says what this step is for.
+        subtitle = stringResource(R.string.gate_children_subtitle),
         onBack = actions.onDone,
         modifier = modifier,
         pinned = { GateStepper(current = steps.children ?: steps.total, total = steps.total) },
     ) {
         uiState.login?.let { ChildLoginDialog(login = it, onDismiss = actions.onCloseLogin) }
-        GateText(stringResource(R.string.gate_children_subtitle))
         uiState.seatsUsed?.let { (used, limit) -> GateText(stringResource(R.string.gate_children_seats, used, limit)) }
         // After the first child the way on comes first and the next child's form opens on request (T-061 L4).
         var addMore by rememberSaveable { mutableStateOf(false) }

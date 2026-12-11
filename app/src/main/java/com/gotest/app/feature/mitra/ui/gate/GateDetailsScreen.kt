@@ -56,7 +56,13 @@ fun GateDetailsScreen(
     val steps = uiState.steps
     AuthFormCard(
         title = words?.let { stringResource(it.title) } ?: uiState.details?.typeLabel.orEmpty(),
-        subtitle = stringResource(R.string.gate_step, steps.details, steps.total),
+        // A keluarga sees the step on the stepper below, so the subtitle says what this step is for.
+        subtitle =
+            if (uiState.type == GateKind.FAMILY) {
+                stringResource(R.string.gate_details_family_subtitle)
+            } else {
+                stringResource(R.string.gate_step, steps.details, steps.total)
+            },
         onBack = navigation.onBack,
         modifier = modifier,
         // The steps as circles on a line for a keluarga (design 10 December).
