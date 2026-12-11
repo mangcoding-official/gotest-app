@@ -133,6 +133,7 @@ internal fun HomeSchoolSpaceCard(
         label = stringResource(if (space.isStudent) R.string.home_space_ruang else R.string.home_space_portal),
         name = space.name,
         line = line,
+        questionsDone = space.questionsDone,
         action =
             stringResource(
                 when {
@@ -154,6 +155,8 @@ private fun HomeSpaceCard(
     action: String,
     onAction: () -> Unit,
     modifier: Modifier = Modifier,
+    /** "{n} soal dikerjakan" of a student's space. */
+    questionsDone: Int? = null,
 ) {
     val spacing = GotestTheme.spacing
     GotestCard(modifier = modifier.fillMaxWidth(), verticalSpacing = spacing.md) {
@@ -161,6 +164,13 @@ private fun HomeSpaceCard(
             Text(text = label, style = MaterialTheme.typography.labelSmall, color = GotestTheme.colors.textBrandDark)
             Text(text = name, style = MaterialTheme.typography.titleSmall, color = GotestTheme.colors.textPrimary)
             Text(text = line, style = MaterialTheme.typography.bodySmall, color = GotestTheme.colors.textSecondary)
+            questionsDone?.let {
+                Text(
+                    text = stringResource(R.string.home_space_questions_done, GotestFormat.number(it)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = GotestTheme.colors.textSecondary,
+                )
+            }
         }
         GotestButton(text = action, onClick = onAction, modifier = Modifier.fillMaxWidth())
     }

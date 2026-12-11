@@ -44,6 +44,7 @@
     <!-- Revisi Beranda dari Ardy, 10 Desember 2026 -->
     <string name="home_more_packages_action">Lihat Paket Lainnya</string>
     <string name="home_stats_history">Lihat Riwayat</string>
+    <string name="home_stats_source">Dari Latihan dan Try Out Gotest.</string>
     <string name="home_open_profile">Buka Profil</string>
 
     <!-- Beranda / tombol paket (HomePackage.actionLabel) dan Mulai Latihan -->
@@ -62,6 +63,7 @@
     <string name="home_tasks_late">%1$d terlambat</string>
     <string name="home_tasks_action">Kerjakan Tugas</string>
     <string name="home_space_ruang">Ruang Mitra</string>
+    <string name="home_space_questions_done">%1$s soal dikerjakan</string>
     <string name="home_space_portal">Portal Mitra</string>
     <string name="home_space_running">%1$s sedang berlangsung</string>
     <string name="home_space_next">%1$s · %2$s</string>

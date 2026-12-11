@@ -1,5 +1,6 @@
 package com.gotest.app.feature.mitra.domain
 
+import com.gotest.app.feature.ruang.domain.MitraMembership
 import com.gotest.app.feature.ruang.domain.PortalPages
 import java.text.NumberFormat
 import java.util.Locale
@@ -29,6 +30,9 @@ data class GuideContext(
     val name: String get() = page.organization.name
 
     fun has(feature: String): Boolean = features[feature] != false
+
+    /** A Mitra Keluarga by the panduan's own `organization.type` (null from an older server: not a keluarga). */
+    val familyType: Boolean get() = page.organization.type == MitraMembership.TYPE_FAMILY
 
     /** Try Out sekolah: in the plan, and a page the Mitra has (`pages.sessions`). */
     val schoolTryout: Boolean get() = has("tryout") && pages.sessions
@@ -79,7 +83,8 @@ object GuideContent {
     fun sections(context: GuideContext): List<GuideSection> =
         listOfNotNull(
             start(context),
-            GuideTools.students(context).takeIf { context.manager },
+            // In a keluarga, orang tua dan tutor add children too, so they read this part as well.
+            GuideTools.students(context).takeIf { context.manager || context.familyType },
             GuideTools.teachers(context).takeIf { context.manager },
             classes(context).takeIf { context.pages.classes },
             GuideTools.bank(context).takeIf { context.bankOpen },

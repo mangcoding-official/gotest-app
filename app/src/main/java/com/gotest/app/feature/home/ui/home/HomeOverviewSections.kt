@@ -199,9 +199,18 @@ internal fun HomeStatsRow(
     stats: DashboardStats?,
     modifier: Modifier = Modifier,
     onSeeHistory: (() -> Unit)? = null,
+    /** "Dari Latihan dan Try Out Gotest.": the account also studies in a Mitra, whose work is not counted here. */
+    showSource: Boolean = false,
 ) {
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(GotestTheme.spacing.xs)) {
         HomeStatCards(stats)
+        if (showSource) {
+            Text(
+                text = stringResource(R.string.home_stats_source),
+                style = MaterialTheme.typography.bodySmall,
+                color = GotestTheme.colors.textSecondary,
+            )
+        }
         if (onSeeHistory != null) {
             GotestButton(
                 text = stringResource(R.string.home_stats_history),
@@ -582,6 +591,7 @@ private fun HomeStatsRowPreview() {
         ) {
             HomeStatsRow(stats = HomePreviewData.page.stats)
             HomeStatsRow(stats = null)
+            HomeStatsRow(stats = HomePreviewData.page.stats, showSource = true)
         }
     }
 }

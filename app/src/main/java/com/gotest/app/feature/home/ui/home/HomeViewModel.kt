@@ -191,6 +191,7 @@ class HomeViewModel
                                         it.practice.filterNot { p ->
                                             p.closed
                                         },
+                                        questionsDone = it.stats?.questionsDone,
                                     )
                                 }
                             },

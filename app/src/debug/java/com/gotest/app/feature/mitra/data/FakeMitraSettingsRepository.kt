@@ -98,18 +98,25 @@ class FakeMitraSettingsRepository
                 when (code) {
                     FakeMitraPortalRepository.MANAGER_CODE -> {
                         GuidePage(
-                            organization,
+                            organization.copy(type = "sekolah"),
                             plan = GuidePlan("Sekolah 100", 100, 5, days(120)),
                             seats = StudentSeats(used = 5, pending = 2, limit = 100),
                         )
                     }
 
                     FakeMitraPortalRepository.FAMILY_CODE -> {
-                        GuidePage(organization, plan = GuidePlan("Gratis Keluarga", 3, 1, days(365)))
+                        GuidePage(
+                            organization.copy(type = "keluarga"),
+                            plan = GuidePlan("Gratis Keluarga", 3, 1, days(365)),
+                        )
                     }
 
                     else -> {
-                        GuidePage(organization, role = "pengajar", seats = StudentSeats(used = 12, limit = 50))
+                        GuidePage(
+                            organization.copy(type = "bimbel"),
+                            role = "pengajar",
+                            seats = StudentSeats(used = 12, limit = 50),
+                        )
                     }
                 },
             )

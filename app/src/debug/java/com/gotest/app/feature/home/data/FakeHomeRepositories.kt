@@ -3,6 +3,7 @@ package com.gotest.app.feature.home.data
 import com.gotest.app.core.data.fake.simulateLatency
 import com.gotest.app.feature.home.domain.DashboardPage
 import com.gotest.app.feature.home.domain.DashboardRepository
+import com.gotest.app.feature.home.domain.DashboardStats
 import com.gotest.app.feature.home.domain.SearchGroup
 import com.gotest.app.feature.home.domain.SearchItem
 import com.gotest.app.feature.home.domain.SearchPage
@@ -17,7 +18,14 @@ class FakeDashboardRepository
     constructor() : DashboardRepository {
         override suspend fun dashboard(): Result<DashboardPage> {
             simulateLatency()
-            return Result.success(HomePreviewData.page)
+            val page = HomePreviewData.page
+            // A student's space carries the work done there (`stats`); a pengelola's or pengajar's row sends null.
+            val spaces = page.schoolSpaces.map { if (it.isStudent) it.copy(stats = SPACE_STATS) else it }
+            return Result.success(page.copy(schoolSpaces = spaces))
+        }
+
+        private companion object {
+            val SPACE_STATS = DashboardStats(questionsDone = 48, accuracy = 71, packagesDone = 4)
         }
     }
 

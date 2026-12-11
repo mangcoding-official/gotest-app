@@ -20,7 +20,13 @@ data class DashboardPage(
     val continueAttempt: ContinueAttempt? = null,
     val leaderboard: WeeklyLeaderboard = WeeklyLeaderboard(),
     val banner: DashboardBanner? = null,
-)
+) {
+    /**
+     * "Dari Latihan dan Try Out Gotest." under the Beranda numbers: the account is a student in at least one Mitra,
+     * so it says those numbers leave out the Mitra spaces.
+     */
+    val showsGotestSource: Boolean get() = schoolSpaces.any { it.isStudent || it.stats != null }
+}
 
 /** A Mitra the account belongs to, with its next Try Out (DEC-088). */
 @Serializable
@@ -30,8 +36,13 @@ data class SchoolSpace(
     /** `siswa`, or `pengelola`/`pengajar`, who open the Mitra portal (T-058). */
     @SerialName("role") val role: String,
     @SerialName("nextSession") val nextSession: NextSession? = null,
+    /** The student's work in this Mitra space; null for pengelola/pengajar and from an older server. */
+    @SerialName("stats") val stats: DashboardStats? = null,
 ) {
     val isStudent: Boolean get() = role == STUDENT
+
+    /** "{n} soal dikerjakan" under a student's space; null when there is nothing to say. */
+    val questionsDone: Int? get() = stats?.questionsDone?.takeIf { isStudent }
 
     companion object {
         const val STUDENT = "siswa"

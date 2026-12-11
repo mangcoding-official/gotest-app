@@ -1,5 +1,6 @@
 package com.gotest.app.feature.ruang.domain
 
+import com.gotest.app.feature.home.domain.DashboardStats
 import com.gotest.app.feature.tryout.domain.TryoutSession
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -13,6 +14,8 @@ import kotlinx.serialization.Serializable
 data class MitraRef(
     @SerialName("name") val name: String,
     @SerialName("code") val code: String,
+    /** `sekolah`, `bimbel`, `keluarga`…; sent by `GET /mitra/{kode}/panduan`, else null (or an older server). */
+    @SerialName("type") val type: String? = null,
 )
 
 /** One Mitra of the account, from `organizations` in `GET /akun`. */
@@ -105,6 +108,8 @@ data class RuangPage(
     @SerialName("sessions") val sessions: List<TryoutSession> = emptyList(),
     @SerialName("practice") val practice: List<RuangPractice> = emptyList(),
     @SerialName("progress") val progress: MitraProgress = MitraProgress(),
+    /** The student's own work in this Mitra space only; null from an older server (no cards then). */
+    @SerialName("stats") val stats: DashboardStats? = null,
 )
 
 /** One Latihan sekolah given to the student, or worked on before (web Ruang/Show PracticeCard). */

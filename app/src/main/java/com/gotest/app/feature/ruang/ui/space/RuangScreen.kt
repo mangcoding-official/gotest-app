@@ -30,6 +30,8 @@ import com.gotest.app.core.designsystem.component.GotestLoadingView
 import com.gotest.app.core.designsystem.component.GotestPullToRefresh
 import com.gotest.app.core.designsystem.theme.GotestTheme
 import com.gotest.app.core.ui.ObserveAsEvents
+import com.gotest.app.feature.home.domain.DashboardStats
+import com.gotest.app.feature.home.ui.home.HomeStatsRow
 import com.gotest.app.feature.ruang.domain.MitraProgress
 import com.gotest.app.feature.ruang.domain.MitraRef
 import com.gotest.app.feature.ruang.domain.PlanHead
@@ -190,6 +192,8 @@ private fun RuangContent(
             style = MaterialTheme.typography.bodyMedium,
             color = GotestTheme.colors.textSecondary,
         )
+        // The child's work in this Mitra only, with the Beranda's cards; shown at 0 too, hidden for an older server.
+        page.stats?.let { HomeStatsRow(stats = it) }
         page.today.plan?.let { plan ->
             TodayCard(
                 plan = plan,
@@ -417,6 +421,7 @@ private val previewPage =
         organization = MitraRef("SMP 1 Bantargedung", "SMP1BTG"),
         today = TodayTasks(PlanHead(31, "Persiapan PTS Semester 1"), previewTasks()),
         planProgress = previewProgress(),
+        stats = DashboardStats(questionsDone = 35, accuracy = 62, packagesDone = 3),
         practice =
             listOf(
                 RuangPractice(

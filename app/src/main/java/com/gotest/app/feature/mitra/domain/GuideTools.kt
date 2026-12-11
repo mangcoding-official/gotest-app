@@ -4,6 +4,9 @@ package com.gotest.app.feature.mitra.domain
 internal object GuideTools {
     fun students(context: GuideContext): GuideSection {
         val w = context.words
+        if (context.familyType) {
+            return GuideSection("siswa", "Mendaftarkan ${w.student}", GuideFamily.enrolment(context.manager))
+        }
         // Kode event only where the Mitra has them (`pages.event_codes`).
         val ways = if (context.pages.eventCodes) "tiga" else "dua"
         return GuideSection(

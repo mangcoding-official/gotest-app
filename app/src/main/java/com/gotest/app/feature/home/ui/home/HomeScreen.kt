@@ -205,7 +205,13 @@ private fun HomeDashboard(
         verticalArrangement = Arrangement.spacedBy(spacing.sm),
     ) {
         homeHeaderItems(uiState, actions, onEvent)
-        item(key = "stats") { HomeStatsRow(stats = page.stats, onSeeHistory = actions.onSeeAllActivity) }
+        item(key = "stats") {
+            HomeStatsRow(
+                stats = page.stats,
+                onSeeHistory = actions.onSeeAllActivity,
+                showSource = page.showsGotestSource,
+            )
+        }
         item(key = "continue") {
             HomeContinueOrStart(
                 attempt = page.continueAttempt,

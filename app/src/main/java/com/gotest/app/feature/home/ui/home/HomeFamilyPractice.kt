@@ -22,6 +22,7 @@ import com.gotest.app.core.designsystem.component.GotestButtonVariant
 import com.gotest.app.core.designsystem.component.GotestCard
 import com.gotest.app.core.designsystem.component.GotestSkeletonCardList
 import com.gotest.app.core.designsystem.theme.GotestTheme
+import com.gotest.app.core.ui.GotestFormat
 import com.gotest.app.feature.ruang.domain.RuangPractice
 
 /**
@@ -44,6 +45,8 @@ data class FamilyPracticeSpace(
     val code: String,
     val name: String,
     val practice: List<RuangPractice>,
+    /** The child's "{n} soal dikerjakan" in this keluarga (DEC-193); null from an older server. */
+    val questionsDone: Int? = null,
 )
 
 /** Up to three Latihan on the card; "Lihat semua" opens the Ruang keluarga. */
@@ -92,6 +95,12 @@ private fun FamilySpaces(
     onContinue: (Long, String) -> Unit,
     onOpenRuang: (String) -> Unit,
 ) {
+    spaces.forEach { space ->
+        space.questionsDone?.let { done ->
+            val text = stringResource(R.string.home_space_questions_done, GotestFormat.number(done))
+            FamilyText(if (spaces.size > 1) "${space.name}: $text" else text)
+        }
+    }
     if (spaces.all { it.practice.isEmpty() }) {
         FamilyText(stringResource(R.string.home_family_practice_empty))
         return

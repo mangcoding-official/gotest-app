@@ -2,6 +2,7 @@ package com.gotest.app.feature.ruang.data
 
 import com.gotest.app.core.data.fake.simulateLatency
 import com.gotest.app.core.network.ApiError
+import com.gotest.app.feature.home.domain.DashboardStats
 import com.gotest.app.feature.mitra.data.FakeMitraPortalRepository
 import com.gotest.app.feature.practice.data.FakePracticeRepository
 import com.gotest.app.feature.ruang.domain.EmailProof
@@ -96,6 +97,8 @@ class FakeRuangRepository
                     sessions = tryouts.ruangSessions(code),
                     practice = practice.ruangCards(code),
                     progress = progressOf(code),
+                    // Bimbel Cerdas: nothing done there yet, so the cards show 0.
+                    stats = if (code == SMP) DashboardStats(35, 62, 3) else DashboardStats(),
                 ),
             )
         }
