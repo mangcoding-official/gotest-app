@@ -28,6 +28,7 @@
     <string name="insight_staff_teacher">guru</string>
     <string name="insight_attempts_title">Try Out dan Latihan</string>
     <string name="insight_attempts_empty">%1$s ini belum menyelesaikan Try Out atau latihan dari Mitra.</string>
+    <string name="insight_attempts_empty_family">Anak ini belum menyelesaikan Latihan dari keluarga.</string>
 
     <!-- Progres -->
     <string name="insight_list_subtitle">Tugas selesai, status minggu ini, dan topik setiap %1$s menurut rencana utamanya.</string>

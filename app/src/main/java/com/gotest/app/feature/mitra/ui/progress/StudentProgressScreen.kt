@@ -89,7 +89,14 @@ fun StudentProgressScreen(
             PortalSectionHeader(stringResource(R.string.insight_attempts_title))
         }
         if (loaded.progress.attempts.isEmpty()) {
-            Body(stringResource(R.string.insight_attempts_empty, words.studentCap))
+            // A keluarga has no Try Out: the web's family text (Mitra/Students/Progress).
+            Body(
+                if (family) {
+                    stringResource(R.string.insight_attempts_empty_family)
+                } else {
+                    stringResource(R.string.insight_attempts_empty, words.studentCap)
+                },
+            )
         } else {
             MitraProgressView(loaded.progress)
         }
