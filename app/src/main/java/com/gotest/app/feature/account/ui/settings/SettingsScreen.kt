@@ -62,6 +62,8 @@ data class SettingsNavigation(
     val onOpenPersonalData: () -> Unit,
     /** Null while Unduh Data Akun is hidden (AppFeatures): no row. */
     val onOpenDownloadData: (() -> Unit)?,
+    /** Kunci AI of the account (Ardy, 12 Desember 2026). */
+    val onOpenAiKeys: () -> Unit = {},
 )
 
 /** [notice] reports Jenjang Utama and Unduh Data Akun results. */
@@ -197,6 +199,14 @@ private fun SettingsContent(
             )
         }
         navigation.onOpenSubscription?.let { SubscriptionSection(state = state, onOpenSubscription = it) }
+        AccountSectionTitle(title = stringResource(R.string.aikey_settings_section))
+        AccountListCard {
+            ClickableSettingRow(
+                title = stringResource(R.string.aikey_title),
+                subtitle = stringResource(R.string.aikey_settings_row_subtitle),
+                onClick = navigation.onOpenAiKeys,
+            )
+        }
         PrivacySection(
             promoEmails = settings.isOn(SettingSwitch.PromoEmails),
             onPromoEmailsChange = { onSwitchChange(SettingSwitch.PromoEmails, it) },

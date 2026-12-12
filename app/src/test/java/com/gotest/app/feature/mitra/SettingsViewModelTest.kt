@@ -2,6 +2,8 @@ package com.gotest.app.feature.mitra
 
 import androidx.lifecycle.SavedStateHandle
 import com.gotest.app.core.network.ApiError
+import com.gotest.app.feature.aikey.AiKeyDouble
+import com.gotest.app.feature.aikey.domain.AiKeyCard
 import com.gotest.app.feature.mitra.domain.ActionReply
 import com.gotest.app.feature.mitra.domain.ActivityEntries
 import com.gotest.app.feature.mitra.domain.ActivityEntry
@@ -49,7 +51,7 @@ class SettingsViewModelTest {
     fun aPlanRequestShowsItWasSentAndLoadsThePageAgain() =
         runTest(dispatcher) {
             val repo = SettingsDouble()
-            val vm = SettingsViewModel(handle(), repo)
+            val vm = SettingsViewModel(handle(), repo, AiKeyDouble())
             dispatcher.scheduler.advanceUntilIdle()
             vm.open(SettingsDialog.RequestPlan)
 
@@ -66,7 +68,7 @@ class SettingsViewModelTest {
             val message = "Pengajuan masih diproses."
             val refusal = ApiError(422, message, "validation", mapOf("plan_id" to listOf(message)))
             val repo = SettingsDouble(requestRefusal = refusal)
-            val vm = SettingsViewModel(handle(), repo)
+            val vm = SettingsViewModel(handle(), repo, AiKeyDouble())
             dispatcher.scheduler.advanceUntilIdle()
             vm.open(SettingsDialog.RequestPlan)
 
@@ -77,10 +79,28 @@ class SettingsViewModelTest {
         }
 
     @Test
+    fun kunciAiShowsOnlyWhenTheMitraCardIsAvailable() =
+        runTest(dispatcher) {
+            val open = SettingsViewModel(handle(), SettingsDouble(), AiKeyDouble())
+            val closed =
+                SettingsViewModel(
+                    handle(),
+                    SettingsDouble(),
+                    AiKeyDouble(card = Result.success(AiKeyCard(available = false))),
+                )
+            val refusal = ApiError(403, "Paket belum termasuk AI.", "feature_not_in_plan")
+            val refused = SettingsViewModel(handle(), SettingsDouble(), AiKeyDouble(card = Result.failure(refusal)))
+            dispatcher.scheduler.advanceUntilIdle()
+            assertTrue(open.aiKeysOpen.value)
+            assertFalse(closed.aiKeysOpen.value)
+            assertFalse(refused.aiKeysOpen.value)
+        }
+
+    @Test
     fun aSavedRegistrySaysSoUntilItIsEditedAgain() =
         runTest(dispatcher) {
             val repo = SettingsDouble()
-            val vm = SettingsViewModel(handle(), repo)
+            val vm = SettingsViewModel(handle(), repo, AiKeyDouble())
             dispatcher.scheduler.advanceUntilIdle()
 
             vm.saveRegistry("12345678")

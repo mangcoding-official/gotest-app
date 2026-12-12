@@ -43,6 +43,7 @@ data class SettingsNavigation(
     val onBack: () -> Unit,
     val onOpenStudents: () -> Unit,
     val onOpenHelp: () -> Unit,
+    val onOpenAiKeys: () -> Unit = {},
 )
 
 /** Everything Pengaturan can do. */
@@ -54,6 +55,7 @@ data class SettingsActions(
     val onRequestPlan: (planId: Long, note: String) -> Unit = { _, _ -> },
     val onOpenStudents: () -> Unit = {},
     val onOpenHelp: () -> Unit = {},
+    val onOpenAiKeys: () -> Unit = {},
 )
 
 @Composable
@@ -64,12 +66,14 @@ fun SettingsRoute(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val registrySaved by viewModel.registrySaved.collectAsStateWithLifecycle()
+    val aiKeysOpen by viewModel.aiKeysOpen.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     PortalEffectsHandler(viewModel.effects, snackbar)
     SettingsScreen(
         state = state,
         words = portalWords(viewModel.family),
         registrySaved = registrySaved,
+        aiKeysOpen = aiKeysOpen,
         actions =
             SettingsActions(
                 frame = PortalFrameActions(navigation.onBack, viewModel::retry, viewModel::pullRefresh),
@@ -79,6 +83,7 @@ fun SettingsRoute(
                 onRequestPlan = viewModel::requestPlan,
                 onOpenStudents = navigation.onOpenStudents,
                 onOpenHelp = navigation.onOpenHelp,
+                onOpenAiKeys = navigation.onOpenAiKeys,
             ),
         snackbar = snackbar,
         modifier = modifier,
@@ -91,6 +96,7 @@ fun SettingsScreen(
     state: PortalPageState<SettingsPage, SettingsDialog>,
     words: PortalWords,
     registrySaved: Boolean,
+    aiKeysOpen: Boolean,
     actions: SettingsActions,
     snackbar: SnackbarHostState,
     modifier: Modifier = Modifier,
@@ -105,6 +111,7 @@ fun SettingsScreen(
     ) { page ->
         ProfileCard(page, state, registrySaved, actions)
         PlanCard(page, words, actions)
+        if (aiKeysOpen) AiKeysCard(actions.onOpenAiKeys)
     }
     val page = state.page ?: return
     when (state.dialog) {
@@ -190,6 +197,20 @@ private fun RegistryForm(
         }
         error?.let { FieldError(it) }
         if (saved) Body(stringResource(R.string.settings_registry_saved))
+    }
+}
+
+/** Kunci AI of the Mitra: the keys its pengelola save for Buat dengan AI. */
+@Composable
+private fun AiKeysCard(onOpen: () -> Unit) {
+    SettingsCard(stringResource(R.string.aikey_title)) {
+        Body(stringResource(R.string.aikey_subtitle_mitra))
+        GotestButton(
+            text = stringResource(R.string.aikey_open),
+            onClick = onOpen,
+            variant = GotestButtonVariant.Plain,
+            size = GotestButtonSize.Medium,
+        )
     }
 }
 

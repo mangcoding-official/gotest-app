@@ -69,6 +69,8 @@ data class AiActions(
     val onFollow: (Long) -> Unit = {},
     /** Riwayat Buat dengan AI of this bank or paper. */
     val onOpenHistory: () -> Unit = {},
+    /** "Pakai kunci sendiri": the Mitra's Kunci AI, for a pengelola. */
+    val onOpenAiKeys: () -> Unit = {},
 )
 
 /** What the AI page shows besides its options. */
@@ -79,6 +81,8 @@ data class AiView(
     val maker: TopicMakerState,
     val target: AiTarget,
     val words: PortalWords,
+    /** A pengelola, who may open the Mitra's Kunci AI. */
+    val manager: Boolean = false,
 ) {
     val toBank: Boolean get() = target == AiTarget.Bank || settings.toBank
 }
@@ -88,6 +92,7 @@ fun AiRoute(
     onBack: () -> Unit,
     onOpenHistory: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenAiKeys: () -> Unit = {},
     viewModel: AiViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -106,7 +111,16 @@ fun AiRoute(
     }
     AiScreen(
         state = state,
-        view = AiView(settings, work, run, maker, viewModel.target, portalWords(viewModel.family)),
+        view =
+            AiView(
+                settings,
+                work,
+                run,
+                maker,
+                viewModel.target,
+                portalWords(viewModel.family),
+                viewModel.manager,
+            ),
         actions =
             AiActions(
                 frame =
@@ -137,6 +151,7 @@ fun AiRoute(
                 },
                 onFollow = { id -> viewModel.follower.follow(id, waitFirst = false) },
                 onOpenHistory = onOpenHistory,
+                onOpenAiKeys = onOpenAiKeys,
             ),
         snackbar = snackbar,
         modifier = modifier,
@@ -224,6 +239,7 @@ private fun AiWorkArea(
         }
         if (page.ai.closed) {
             NoticeBox(text = stringResource(R.string.ai_no_key), tone = NoticeTone.Info)
+            if (view.manager) AiOwnKeyButton(actions.onOpenAiKeys)
             return@Column
         }
         val retryNote = stringResource(retryNote(view.settings.form.sourceFor(page.ai)))
@@ -262,6 +278,7 @@ private fun AiRequestForm(
     val edit = { next: AiForm -> actions.onSettings { it.copy(form = next) } }
     val source = form.sourceFor(options)
     if (source == AiSource.Credit) AiCreditCard(options, view.settings)
+    if (view.manager) AiOwnKeyButton(actions.onOpenAiKeys)
     GotestTextField(
         value = form.topic,
         onValueChange = { edit(form.copy(topic = it.take(TOPIC_MAX))) },

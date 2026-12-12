@@ -34,6 +34,7 @@ import com.gotest.app.feature.mitra.ui.students.StudentsNavigation
 import com.gotest.app.feature.mitra.ui.students.StudentsRoute
 import com.gotest.app.feature.mitra.ui.teachers.TeachersRoute
 import com.gotest.app.feature.ruang.domain.PortalPages
+import com.gotest.app.navigation.AiKeyDestination
 import com.gotest.app.navigation.HelpDestination
 import com.gotest.app.navigation.MitraActivityDestination
 import com.gotest.app.navigation.MitraAiDestination
@@ -341,6 +342,7 @@ private fun NavGraphBuilder.mitraSettingsScreens(navController: NavController) {
                         navController.navigate(MitraStudentsDestination(route.code, route.family, route.closed))
                     },
                     onOpenHelp = { navController.navigate(HelpDestination) },
+                    onOpenAiKeys = { navController.navigate(AiKeyDestination(route.code)) },
                 ),
         )
     }

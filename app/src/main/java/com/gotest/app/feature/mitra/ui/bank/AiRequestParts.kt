@@ -47,6 +47,21 @@ internal fun AiCreditCard(
     if (enough == 0L) NoticeBox(text = stringResource(outOfCredit(pool)), tone = NoticeTone.Danger)
 }
 
+/** "Pakai kunci sendiri" next to the credit: the Mitra's Kunci AI, for a pengelola. */
+@Composable
+internal fun AiOwnKeyButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    GotestButton(
+        text = stringResource(R.string.aikey_use_own),
+        onClick = onClick,
+        modifier = modifier,
+        variant = GotestButtonVariant.Text,
+        size = GotestButtonSize.Small,
+    )
+}
+
 /** Why Buat soal cannot be pressed yet, said right above it (T-063 B2, peta A-10); null when it can. */
 @Composable
 internal fun aiBlockReason(

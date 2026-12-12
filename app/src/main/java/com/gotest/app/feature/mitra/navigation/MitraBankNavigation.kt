@@ -29,6 +29,7 @@ import com.gotest.app.feature.mitra.ui.build.BuilderNavigation
 import com.gotest.app.feature.mitra.ui.build.BuilderRoute
 import com.gotest.app.feature.mitra.ui.build.CommunityRoute
 import com.gotest.app.feature.mitra.ui.build.StatsRoute
+import com.gotest.app.navigation.AiKeyDestination
 import com.gotest.app.navigation.MitraAiDestination
 import com.gotest.app.navigation.MitraAiHistoryDestination
 import com.gotest.app.navigation.MitraBankDestination
@@ -68,7 +69,9 @@ fun NavGraphBuilder.mitraBankScreens(navController: NavController) {
                             MitraBankQuestionDestination(route.code, route.family, route.manager),
                         )
                     },
-                    onOpenAi = { navController.navigate(MitraAiDestination(route.code, route.family)) },
+                    onOpenAi = {
+                        navController.navigate(MitraAiDestination(route.code, route.family, manager = route.manager))
+                    },
                     onOpenAiHistory = { navController.navigate(MitraAiHistoryDestination(route.code, route.family)) },
                     onOpenFromExam = { navController.navigate(MitraBankFromExamDestination(route.code)) },
                     onOpenPassages = {
@@ -159,6 +162,7 @@ private fun NavGraphBuilder.mitraBankToolScreens(navController: NavController) {
             onOpenHistory = {
                 navController.navigate(MitraAiHistoryDestination(route.code, route.family, route.paperId))
             },
+            onOpenAiKeys = { navController.navigate(AiKeyDestination(route.code)) },
         )
     }
     mitraAiHistoryScreen(navController)
@@ -328,7 +332,7 @@ internal fun NavController.openBankPage(
         }
 
         PortalAppPage.BankAi -> {
-            navigate(MitraAiDestination(code, args.family))
+            navigate(MitraAiDestination(code, args.family, manager = args.manager))
         }
 
         PortalAppPage.BankFromExam -> {
