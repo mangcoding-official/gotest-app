@@ -23,6 +23,8 @@ data class PlanDraft(
     val daysPerWeek: Int = StudyPlanRow.DEFAULT_DAYS,
     val studentIds: Set<Long> = emptySet(),
     val classIds: Set<Long> = emptySet(),
+    /** True while [examDate] is the filled-in default (start + 30 days), not a date someone chose. */
+    val examDateAuto: Boolean = false,
 ) {
     /**
      * Ticks a child or unticks them. A new plan takes the exam and its date from the child's [profile] (F5, TF7)
@@ -35,12 +37,21 @@ data class PlanDraft(
     ): PlanDraft {
         val chosen = id in studentIds
         val fill = creating && !chosen
+        val profileDate = profile?.examDate?.takeIf { fill && (examDate.isEmpty() || examDateAuto) }
         return copy(
             studentIds = if (chosen) studentIds - id else studentIds + id,
-            examDate = profile?.examDate?.takeIf { fill && examDate.isEmpty() } ?: examDate,
+            examDate = profileDate ?: examDate,
+            examDateAuto = examDateAuto && profileDate == null,
             examTarget = profile?.examTarget?.takeIf { fill && examTarget.isEmpty() } ?: examTarget,
         )
     }
+
+    /** A new start moves a filled-in exam date along with it (start + 30 days). */
+    fun withStart(start: String): PlanDraft =
+        copy(startsOn = start, examDate = if (examDateAuto) defaultExamDate(start) else examDate)
+
+    /** A date chosen or cleared by hand is kept as it is. */
+    fun withExamDate(date: String): PlanDraft = copy(examDate = date, examDateAuto = false)
 
     fun toggleClass(id: Long): PlanDraft = copy(classIds = if (id in classIds) classIds - id else classIds + id)
 
@@ -74,13 +85,17 @@ data class PlanDraft(
         const val MAX_WEEKS = 53
         const val DEFAULT_EXAM_DAYS = 30L
 
+        /** [start] + 30 days, the server's default exam date (DEC-194); "" without a valid start. */
+        fun defaultExamDate(start: String): String =
+            dateOrNull(start)?.plusDays(DEFAULT_EXAM_DAYS)?.toString().orEmpty()
+
         /** The form of a new plan ([plan] null, starting [today]) or of [plan]. */
         fun of(
             plan: StudyPlanRow?,
             today: String,
         ): PlanDraft =
             if (plan == null) {
-                PlanDraft(startsOn = today)
+                PlanDraft(startsOn = today, examDate = defaultExamDate(today), examDateAuto = true)
             } else {
                 PlanDraft(
                     title = plan.title,

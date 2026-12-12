@@ -45,7 +45,7 @@
     <string name="plans_form_category_hint">Dipakai untuk daftar topik dan Latihan Gotest.</string>
     <string name="plans_form_starts">Tanggal mulai</string>
     <string name="plans_form_exam_date">Tanggal ujian</string>
-    <string name="plans_form_exam_date_hint">Boleh dikosongkan; bawaannya 30 hari dari tanggal mulai.</string>
+    <string name="plans_form_exam_date_hint">Terisi 30 hari dari tanggal mulai, atau tanggal ujian di profil anak. Boleh diubah.</string>
     <string name="plans_form_days">Hari latihan per minggu</string>
     <string name="plans_form_days_value">%1$d hari</string>
     <string name="plans_form_weeks">Rencana ini %1$d minggu, Senin sampai Minggu.</string>

@@ -79,8 +79,21 @@ class PlanDraftsTest {
     }
 
     @Test
+    fun aNewPlanFillsTheExamDateThirtyDaysOutUntilSomeoneChoosesOne() {
+        val draft = PlanDraft.of(null, "2026-12-07")
+        assertEquals("2027-01-06", draft.examDate)
+        // It follows a new start, gives way to the child's profile date, and stays once chosen by hand.
+        assertEquals("2027-01-09", draft.withStart("2026-12-10").examDate)
+        val budi = PlanStudentOption(1101, "Budi", "TKA SD", "2027-04-20")
+        assertEquals("2027-04-20", draft.toggleStudent(1101, budi, creating = true).examDate)
+        val chosen = draft.withExamDate("2027-02-01")
+        assertEquals("2027-02-01", chosen.withStart("2026-12-10").examDate)
+        assertEquals("2027-02-01", chosen.toggleStudent(1101, budi, creating = true).examDate)
+    }
+
+    @Test
     fun anEmptyExamDateIsLeftToTheServerAndRecordedScoresAlwaysCount() {
-        val draft = PlanDraft.of(null, "2026-12-07").copy(title = "PTS", studentIds = setOf(1101))
+        val draft = PlanDraft.of(null, "2026-12-07").withExamDate("").copy(title = "PTS", studentIds = setOf(1101))
 
         // The server's default: 30 days after Monday 7 December is Wednesday 6 January, five weeks.
         assertEquals("2027-01-06", draft.examDateOrDefault)

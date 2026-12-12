@@ -180,13 +180,13 @@ private fun DatesFields(
     PortalDateField(
         label = stringResource(R.string.plans_form_starts),
         value = draft.startsOn,
-        onValueChange = { onChange(draft.copy(startsOn = it)) },
+        onValueChange = { onChange(draft.withStart(it)) },
         error = state.error("starts_on"),
     )
     PortalDateField(
         label = stringResource(R.string.plans_form_exam_date),
         value = draft.examDate,
-        onValueChange = { onChange(draft.copy(examDate = it)) },
+        onValueChange = { onChange(draft.withExamDate(it)) },
         error = state.error("exam_date"),
         clearable = true,
     )
