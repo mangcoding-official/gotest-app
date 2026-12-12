@@ -7,6 +7,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import com.gotest.app.core.config.AppFeatures
 import com.gotest.app.feature.account.navigation.accountScreens
+import com.gotest.app.feature.aikey.navigation.aiKeyScreens
 import com.gotest.app.feature.assistant.navigation.assistantScreens
 import com.gotest.app.feature.auth.navigation.authScreens
 import com.gotest.app.feature.exam.navigation.examScreens
@@ -43,6 +44,7 @@ fun GotestNavHost(
     ) {
         authScreens(navController)
         accountScreens(navController)
+        aiKeyScreens(navController)
         homeScreens(navController)
         // The old runner, result, Pembahasan, and Ringkasan Pembahasan of T-018 (A2c-2 = a).
         if (AppFeatures.OLD_STUDY_SCREENS) examScreens(navController)

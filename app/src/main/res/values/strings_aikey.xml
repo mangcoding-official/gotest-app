@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Kunci AI of the account and of a Mitra (Ardy, 12 Desember 2026). One screen for both, so no "kamu" or "Anda". -->
+<resources>
+    <string name="aikey_title">Kunci AI</string>
+    <string name="aikey_subtitle_self">Kunci pribadi untuk Buat dengan AI</string>
+    <string name="aikey_subtitle_mitra">Kunci Mitra untuk Buat dengan AI</string>
+    <string name="aikey_unavailable">Kunci sendiri belum dibuka untuk akun ini.</string>
+
+    <string name="aikey_saved">Kunci tersimpan</string>
+    <string name="aikey_empty">Belum ada kunci.</string>
+    <string name="aikey_primary">Utama</string>
+    <string name="aikey_active">Aktif</string>
+    <string name="aikey_inactive">Tidak aktif</string>
+    <string name="aikey_not_allowed">Tidak diizinkan Gotest</string>
+    <string name="aikey_tested">Diuji %1$s</string>
+    <string name="aikey_not_tested">Belum diuji</string>
+    <string name="aikey_retest">Uji ulang</string>
+    <string name="aikey_testing">Menguji…</string>
+    <string name="aikey_balance">Cek saldo</string>
+    <string name="aikey_balance_checking">Mengecek saldo…</string>
+    <string name="aikey_balance_left">Sisa saldo: %1$s</string>
+    <string name="aikey_balance_unknown">Penyedia tidak memberi tahu sisa saldo.</string>
+    <string name="aikey_balance_failed">Saldo belum bisa dicek. Coba lagi nanti.</string>
+    <string name="aikey_delete">Hapus</string>
+    <string name="aikey_delete_title">Hapus kunci ini?</string>
+    <string name="aikey_delete_message">%1$s %2$s tidak bisa dipakai lagi untuk Buat dengan AI.</string>
+
+    <string name="aikey_add">Tambah kunci</string>
+    <string name="aikey_provider">Penyedia AI</string>
+    <string name="aikey_secret">Kunci API</string>
+    <string name="aikey_secret_placeholder">Tempel kunci dari penyedia</string>
+    <string name="aikey_save">Simpan</string>
+    <string name="aikey_saving">Menguji kunci ke penyedia…</string>
+
+    <string name="aikey_usage">30 hari terakhir</string>
+    <string name="aikey_usage_produced">Soal dibuat: %1$s</string>
+    <string name="aikey_usage_requests">Permintaan: %1$s</string>
+
+    <!-- Entry points -->
+    <string name="aikey_use_own">Pakai kunci sendiri</string>
+    <string name="aikey_settings_row_subtitle">Simpan kunci AI sendiri untuk Buat dengan AI</string>
+    <string name="aikey_settings_section">AI</string>
+    <string name="aikey_open">Atur Kunci AI</string>
+</resources>

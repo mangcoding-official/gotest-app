@@ -133,5 +133,7 @@ private fun ExamPaperNavigation.withSources(
 ): ExamPaperNavigation =
     copy(
         onOpenBankPick = { navController.navigate(MitraBankPickDestination(route.code, paperId = route.paperId)) },
-        onOpenAi = { navController.navigate(MitraAiDestination(route.code, route.family, route.paperId)) },
+        onOpenAi = {
+            navController.navigate(MitraAiDestination(route.code, route.family, route.paperId, manager = route.manager))
+        },
     )

@@ -29,6 +29,7 @@ import com.gotest.app.feature.support.ui.SupportRoute
 import com.gotest.app.feature.support.ui.SupportTopicRoute
 import com.gotest.app.navigation.AccountPhoneDestination
 import com.gotest.app.navigation.ActiveSessionsDestination
+import com.gotest.app.navigation.AiKeyDestination
 import com.gotest.app.navigation.ChangePasswordDestination
 import com.gotest.app.navigation.DeleteAccountDestination
 import com.gotest.app.navigation.DownloadAccountDataDestination
@@ -176,6 +177,7 @@ private fun NavGraphBuilder.settingsScreens(navController: NavController) {
                         {
                             navController.navigate(DownloadAccountDataDestination)
                         }.takeIf { AppFeatures.ACCOUNT_DATA_DOWNLOAD },
+                    onOpenAiKeys = { navController.navigate(AiKeyDestination()) },
                 ),
             notice = entry.accountNotice(),
             onNoticeConsume = entry::consumeAccountNotice,

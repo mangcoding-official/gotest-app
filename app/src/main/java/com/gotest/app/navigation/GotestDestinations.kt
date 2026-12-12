@@ -595,6 +595,8 @@ import kotlinx.serialization.Serializable
     val generation: Long = 0,
     /** Lanjutkan from the Riwayat (T-069): the quick [generation] goes on with its next groups once opened. */
     val resume: Boolean = false,
+    /** A pengelola: "Pakai kunci sendiri" opens the Mitra's Kunci AI. */
+    val manager: Boolean = false,
 )
 
 /**
@@ -604,6 +606,11 @@ import kotlinx.serialization.Serializable
     val code: String,
     val family: Boolean = false,
     val paperId: Long = 0,
+)
+
+/** Kunci AI (Ardy, 12 Desember 2026): the account's own keys with an empty [code], else the Mitra's (pengelola). */
+@Serializable data class AiKeyDestination(
+    val code: String = "",
 )
 
 /** Pemberitahuan: Buat di latar belakang finished or stopped (keputusan Ardy 9 Desember 2026). */

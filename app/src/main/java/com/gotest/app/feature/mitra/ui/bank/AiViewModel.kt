@@ -93,6 +93,9 @@ class AiViewModel
     ) : PortalPageViewModel<AiWorkPage, Unit>() {
         val code: String = checkNotNull(savedStateHandle[ARG_CODE])
         val family: Boolean = savedStateHandle[ARG_FAMILY] ?: false
+
+        /** A pengelola: "Pakai kunci sendiri" opens the Mitra's Kunci AI (pengelola only, like its API). */
+        val manager: Boolean = savedStateHandle[ARG_MANAGER] ?: false
         private val paperId: Long = savedStateHandle[ARG_PAPER] ?: 0L
         val target: AiTarget = if (paperId > 0) AiTarget.Paper(paperId) else AiTarget.Bank
         private val settingState = MutableStateFlow(AiSettings(toBank = target == AiTarget.Bank))
@@ -450,6 +453,7 @@ class AiViewModel
             const val ARG_CODE = "code"
             const val ARG_FAMILY = "family"
             const val ARG_PAPER = "paperId"
+            const val ARG_MANAGER = "manager"
 
             /** The generation to open (a notice): also where the one on screen is kept. */
             const val KEY_GENERATION = "generation"

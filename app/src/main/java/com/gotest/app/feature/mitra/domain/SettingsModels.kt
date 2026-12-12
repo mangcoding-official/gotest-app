@@ -7,7 +7,7 @@ import kotlinx.serialization.Serializable
 /*
  * Pengaturan, Catatan Aktivitas, and Panduan of the portal (API H1, SettingsPortal), the web's Mitra/Settings,
  * Mitra/Activity, and Mitra/Guide props, camelCase like the web. The app reads no price, order, or AI key: the API
- * sends none for Ajukan paket (API-K12 = A), and payments and AI keys stay on gotest.id.
+ * sends none for Ajukan paket (API-K12 = A), and payments stay on gotest.id; AI keys have their own Kunci AI screen.
  */
 
 @Serializable
