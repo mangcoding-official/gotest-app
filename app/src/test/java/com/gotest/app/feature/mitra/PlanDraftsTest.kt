@@ -79,6 +79,19 @@ class PlanDraftsTest {
     }
 
     @Test
+    fun anEmptyExamDateIsLeftToTheServerAndRecordedScoresAlwaysCount() {
+        val draft = PlanDraft.of(null, "2026-12-07").copy(title = "PTS", studentIds = setOf(1101))
+
+        // The server's default: 30 days after Monday 7 December is Wednesday 6 January, five weeks.
+        assertEquals("2027-01-06", draft.examDateOrDefault)
+        assertEquals(5, draft.weekCount())
+        assertEquals(1, draft.tasksOutside(listOf(task(1, "2027-01-07"), task(2, "2027-01-06"))))
+        assertNull(draft.body().examDate)
+        assertTrue(draft.body().countManualScores)
+        assertEquals("2027-01-15", draft.copy(examDate = "2027-01-15").body().examDate)
+    }
+
+    @Test
     fun movingTheDatesInwardCountsTheTasksWithoutResultsThatGo() {
         val tasks =
             listOf(

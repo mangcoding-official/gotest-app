@@ -100,8 +100,10 @@ data class PlanBody(
     @SerialName("exam_target") val examTarget: String? = null,
     @SerialName("category_id") val categoryId: Long? = null,
     @SerialName("starts_on") val startsOn: String,
-    @SerialName("exam_date") val examDate: String,
+    /** Null is left out (`explicitNulls = false`): the server takes 30 days after [startsOn] (DEC-195). */
+    @SerialName("exam_date") val examDate: String?,
     @SerialName("days_per_week") val daysPerWeek: Int,
+    /** Always true, for older servers; newer ones ignore it (DEC-195). No default, so it is always encoded. */
     @SerialName("count_manual_scores") val countManualScores: Boolean,
     @SerialName("student_ids") val studentIds: List<Long>,
     @SerialName("class_ids") val classIds: List<Long>,

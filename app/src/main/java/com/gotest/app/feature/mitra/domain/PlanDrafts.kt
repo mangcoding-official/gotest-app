@@ -21,7 +21,6 @@ data class PlanDraft(
     val startsOn: String,
     val examDate: String = "",
     val daysPerWeek: Int = StudyPlanRow.DEFAULT_DAYS,
-    val countManualScores: Boolean = true,
     val studentIds: Set<Long> = emptySet(),
     val classIds: Set<Long> = emptySet(),
 ) {
@@ -45,12 +44,18 @@ data class PlanDraft(
 
     fun toggleClass(id: Long): PlanDraft = copy(classIds = if (id in classIds) classIds - id else classIds + id)
 
+    /** The exam date the server keeps: the one chosen, else 30 days after the start (DEC-195); "" without a start. */
+    val examDateOrDefault: String
+        get() = examDate.ifEmpty { dateOrNull(startsOn)?.plusDays(DEFAULT_EXAM_DAYS)?.toString().orEmpty() }
+
     /** The weeks from the start to the exam, Monday to Sunday, as the server counts them; null without a date. */
-    fun weekCount(): Int? = weekCountOf(startsOn, examDate)
+    fun weekCount(): Int? = weekCountOf(startsOn, examDateOrDefault)
 
     /** Tasks without results whose day falls outside the new dates, removed when saved (7.11). */
-    fun tasksOutside(tasks: List<PlanTask>): Int =
-        tasks.count { !it.hasResults && (it.workOn < startsOn || (examDate.isNotEmpty() && it.workOn > examDate)) }
+    fun tasksOutside(tasks: List<PlanTask>): Int {
+        val exam = examDateOrDefault
+        return tasks.count { !it.hasResults && (it.workOn < startsOn || (exam.isNotEmpty() && it.workOn > exam)) }
+    }
 
     fun body(): PlanBody =
         PlanBody(
@@ -58,15 +63,16 @@ data class PlanDraft(
             examTarget = examTarget.trim().ifEmpty { null },
             categoryId = categoryId,
             startsOn = startsOn,
-            examDate = examDate,
+            examDate = examDate.ifEmpty { null },
             daysPerWeek = daysPerWeek,
-            countManualScores = countManualScores,
+            countManualScores = true,
             studentIds = studentIds.toList(),
             classIds = classIds.toList(),
         )
 
     companion object {
         const val MAX_WEEKS = 53
+        const val DEFAULT_EXAM_DAYS = 30L
 
         /** The form of a new plan ([plan] null, starting [today]) or of [plan]. */
         fun of(
@@ -83,7 +89,6 @@ data class PlanDraft(
                     startsOn = plan.startsOn,
                     examDate = plan.examDate,
                     daysPerWeek = plan.daysPerWeek,
-                    countManualScores = plan.countManualScores,
                     studentIds =
                         plan.targets.students
                             .map { it.id }

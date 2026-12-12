@@ -39,7 +39,7 @@ data class PlanFormChoices(
 
 /**
  * Buat Rencana and Ubah Rencana (web PlanFormModal): title, the classes and children it is for, exam, category, dates,
- * days per week, and whether recorded scores count.
+ * and days per week.
  */
 @Composable
 fun PlanFormSheet(
@@ -57,7 +57,7 @@ fun PlanFormSheet(
                 title = stringResource(if (creating) R.string.plans_create else R.string.plans_form_edit),
                 submitText = stringResource(if (creating) R.string.plans_create else R.string.people_save),
                 busyText = stringResource(R.string.people_saving),
-                submitEnabled = draft.title.isNotBlank() && draft.examDate.isNotEmpty(),
+                submitEnabled = draft.title.isNotBlank(),
             ),
         busy = state.busy,
         onSubmit = onSubmit,
@@ -92,12 +92,6 @@ fun PlanFormSheet(
         )
         Body(stringResource(R.string.plans_form_category_hint))
         DatesFields(draft, state, onChange)
-        PlanCheckRow(
-            label = stringResource(R.string.plans_form_count),
-            checked = draft.countManualScores,
-            onToggle = { onChange(draft.copy(countManualScores = !draft.countManualScores)) },
-            hint = stringResource(R.string.plans_form_count_hint),
-        )
     }
 }
 
@@ -194,7 +188,9 @@ private fun DatesFields(
         value = draft.examDate,
         onValueChange = { onChange(draft.copy(examDate = it)) },
         error = state.error("exam_date"),
+        clearable = true,
     )
+    Body(stringResource(R.string.plans_form_exam_date_hint))
     PlanPills(
         label = stringResource(R.string.plans_form_days),
         options =

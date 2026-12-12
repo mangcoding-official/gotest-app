@@ -145,6 +145,15 @@ class ApiMitraPlansTest {
             )
             assertEquals(44L, created.id)
 
+            // An empty exam date is left out, so the server takes 30 days after the start (DEC-195).
+            reply(200, """{"message":"Rencana disimpan."}""")
+            plans().updatePlan("SMANUS", 44, body.copy(examDate = null)).getOrThrow()
+            assertEquals(
+                """{"title":"PTS","category_id":5,"starts_on":"2026-12-07",""" +
+                    """"days_per_week":5,"count_manual_scores":true,"student_ids":[1101],"class_ids":[]}""",
+                server.takeRequest().body?.utf8(),
+            )
+
             reply(201, """{"message":"Rencana disalin.","id":45}""")
             plans().copyPlan("SMANUS", 31, CopyBody(listOf(1102L))).getOrThrow()
             val copy = server.takeRequest()

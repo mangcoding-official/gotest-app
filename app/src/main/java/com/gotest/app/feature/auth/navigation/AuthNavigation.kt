@@ -18,6 +18,7 @@ import com.gotest.app.feature.auth.ui.onboarding.OnboardingRoute
 import com.gotest.app.feature.auth.ui.phoneregister.PhoneRegisterRoute
 import com.gotest.app.feature.auth.ui.register.RegisterRoute
 import com.gotest.app.feature.auth.ui.resetpassword.ResetPasswordRoute
+import com.gotest.app.feature.home.ui.home.SignInPortalViewModel
 import com.gotest.app.feature.mitra.domain.GateKind
 import com.gotest.app.feature.mitra.domain.GateProgress
 import com.gotest.app.feature.mitra.navigation.continueMitraGate
@@ -50,7 +51,8 @@ fun NavGraphBuilder.authScreens(navController: NavController) {
     accountScreens(navController)
     composable<ChildLoginDestination> {
         ChildLoginRoute(
-            onSignInSuccess = navController::navigateToHomeClearingAuth,
+            // A child account has no staff Mitra, so it stays on Beranda.
+            onSignInSuccess = navController::navigateToHomeAfterSignIn,
             onOtherSignIn = {
                 navController.navigate(LoginDestination()) { popUpTo<ChildLoginDestination> { inclusive = true } }
             },
@@ -165,7 +167,13 @@ private fun NavGraphBuilder.accountScreens(navController: NavController) {
 
 /** Beranda after Masuk or Daftar, or the gate's Data dan paket step while a guest was in the Mitra gate. */
 private fun NavController.afterSignIn(gateType: String?) {
-    if (gateType != null) continueMitraGate(gateType) else navigateToHomeClearingAuth()
+    if (gateType != null) continueMitraGate(gateType) else navigateToHomeAfterSignIn()
+}
+
+/** Beranda, which then opens the newest Mitra portal of a pengelola or pengajar over it (DEC-196). */
+private fun NavController.navigateToHomeAfterSignIn() {
+    navigateToHomeClearingAuth()
+    getBackStackEntry<HomeDestination>().savedStateHandle[SignInPortalViewModel.KEY_PENDING] = true
 }
 
 /**

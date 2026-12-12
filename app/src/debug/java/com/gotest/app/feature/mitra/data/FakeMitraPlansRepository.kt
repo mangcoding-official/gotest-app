@@ -10,9 +10,11 @@ import com.gotest.app.feature.mitra.domain.MitraPlansRepository
 import com.gotest.app.feature.mitra.domain.NamedOption
 import com.gotest.app.feature.mitra.domain.PlanBody
 import com.gotest.app.feature.mitra.domain.PlanDetailPage
+import com.gotest.app.feature.mitra.domain.PlanDraft
 import com.gotest.app.feature.mitra.domain.PlanTargets
 import com.gotest.app.feature.mitra.domain.PlansPage
 import com.gotest.app.feature.mitra.domain.StudyPlanRow
+import java.time.LocalDate
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -137,11 +139,7 @@ class FakeMitraPlansRepository
                     refused("title", "Tulis judul rencana.")
                 }
 
-                body.examDate.isEmpty() -> {
-                    refused("exam_date", "Tulis tanggal ujian ${word(code)}.")
-                }
-
-                body.examDate < body.startsOn -> {
+                body.examDate != null && body.examDate < body.startsOn -> {
                     refused("exam_date", "Tanggal ujian tidak boleh sebelum tanggal mulai.")
                 }
 
@@ -166,18 +164,21 @@ class FakeMitraPlansRepository
                 id = id,
                 title = body.title.trim(),
                 examTarget = body.examTarget,
-                examDate = body.examDate,
+                // Like the server (DEC-195): an empty exam date is 30 days after the start.
+                examDate = body.examDate ?: defaultExamDate(body.startsOn),
                 startsOn = body.startsOn,
                 weekCount = 1,
                 state = old?.state ?: StudyPlanRow.STATE_RUNNING,
                 targets = PlanTargets(students.map { NamedOption(it.userId, it.name) }, classes),
                 createdBy = old?.createdBy ?: "Anda",
                 canManage = true,
-                countManualScores = body.countManualScores,
                 categoryId = body.categoryId,
                 daysPerWeek = body.daysPerWeek,
             )
         }
+
+        private fun defaultExamDate(startsOn: String) =
+            LocalDate.parse(startsOn).plusDays(PlanDraft.DEFAULT_EXAM_DAYS).toString()
 
         private fun word(code: String) = if (code == FakeMitraPortalRepository.FAMILY_CODE) "anak" else "siswa"
     }

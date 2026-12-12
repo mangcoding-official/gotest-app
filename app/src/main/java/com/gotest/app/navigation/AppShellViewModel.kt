@@ -46,7 +46,8 @@ class AppShellViewModel
 
         /**
          * A parent whose only Mitra is the keluarga they manage opens the app on its Beranda keluarga instead of the
-         * student Dashboard (T-061 P-18). Read when the app starts with a saved session and after each sign-in;
+         * student Dashboard (T-061 P-18). Read only when the app starts with a saved session: after Masuk or Daftar,
+         * Beranda opens the newest portal of any pengelola or pengajar instead (DEC-196, SignInPortalLanding).
          * Kembali leads to the Dashboard as before.
          */
         val familyHome: StateFlow<String?> = _familyHome.asStateFlow()
@@ -73,14 +74,13 @@ class AppShellViewModel
         val joined: StateFlow<JoinedMitra?> = join.joined
 
         init {
-            // Each sign-in (and a saved session at start) checks once whether this is a parent's account.
-            viewModelScope.launch {
-                auth.isSignedIn.collect { signedIn -> if (signedIn) findFamilyHome() else _familyHome.value = null }
-            }
-            // Waiting for a parent belongs to one account: it ends with that account's session.
+            // A saved session at start checks once whether this is a parent's account.
+            if (startSignedIn) viewModelScope.launch { findFamilyHome() }
+            // The parent's Beranda and waiting for a parent belong to one account: they end with its session.
             viewModelScope.launch {
                 auth.isSignedIn.collect { signedIn ->
                     if (!signedIn) {
+                        _familyHome.value = null
                         signals.clearAwaitingConsent()
                         signals.clearAwaitingEmailVerification()
                         join.clear()

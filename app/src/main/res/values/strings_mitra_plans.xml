@@ -45,12 +45,11 @@
     <string name="plans_form_category_hint">Dipakai untuk daftar topik dan Latihan Gotest.</string>
     <string name="plans_form_starts">Tanggal mulai</string>
     <string name="plans_form_exam_date">Tanggal ujian</string>
+    <string name="plans_form_exam_date_hint">Boleh dikosongkan; bawaannya 30 hari dari tanggal mulai.</string>
     <string name="plans_form_days">Hari latihan per minggu</string>
     <string name="plans_form_days_value">%1$d hari</string>
     <string name="plans_form_weeks">Rencana ini %1$d minggu, Senin sampai Minggu.</string>
     <string name="plans_form_weeks_max">Rencana paling panjang %1$d minggu.</string>
-    <string name="plans_form_count">Hitung nilai tugas luar</string>
-    <string name="plans_form_count_hint">Bila tidak dicentang, nilai yang dicatat manual tidak ikut nilai rata-rata dan warna topik, tetapi tugasnya tetap terhitung selesai.</string>
     <string name="plans_dates_title">Simpan tanggal baru?</string>
     <string name="plans_dates_text">%1$d tugas yang belum dikerjakan berada di luar tanggal baru dan ikut terhapus. Tugas yang sudah punya hasil tetap tersimpan.</string>
 
@@ -65,7 +64,6 @@
     <string name="plans_no_new_task">Tugas baru belum bisa ditambahkan karena paket Mitra tidak berjalan.</string>
     <string name="plans_days_per_week">%1$d hari latihan per minggu</string>
     <string name="plans_go_current">Ke minggu ini</string>
-    <string name="plans_manual_off">Nilai tugas luar tidak ikut nilai rata-rata dan warna topik.</string>
     <string name="plans_primary_text">Tugas hari ini di ruang %1$s diambil dari rencana utamanya.</string>
     <string name="plans_suggestion_body">Soal Gotest untuk %1$s sekarang tersedia: %2$d soal, tenggat %3$s.</string>
     <string name="plans_suggestion_add">Tambahkan</string>

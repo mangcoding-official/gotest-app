@@ -8,6 +8,7 @@ import com.gotest.app.core.config.AppFeatures
 import com.gotest.app.core.web.rememberWebOpener
 import com.gotest.app.feature.home.ui.home.HomeActions
 import com.gotest.app.feature.home.ui.home.HomeRoute
+import com.gotest.app.feature.home.ui.home.SignInPortalLanding
 import com.gotest.app.feature.home.ui.notification.NotificationRoute
 import com.gotest.app.feature.home.ui.search.SearchActions
 import com.gotest.app.feature.home.ui.search.SearchRoute
@@ -37,7 +38,8 @@ import com.gotest.app.navigation.navigateToTab
 
 /** Beranda (Dashboard tab), Pencarian, Pemberitahuan, and the hidden Notifikasi. */
 fun NavGraphBuilder.homeScreens(navController: NavController) {
-    composable<HomeDestination> {
+    composable<HomeDestination> { entry ->
+        SignInPortalLanding(entry, onOpenPortal = { code -> navController.openPortal(code) })
         val openWeb = rememberWebOpener()
         HomeRoute(
             actions =
@@ -51,7 +53,7 @@ fun NavGraphBuilder.homeScreens(navController: NavController) {
                     onOpenTryoutRunner = { id, name -> navController.navigate(TryoutRunnerDestination(id, name)) },
                     onOpenTryoutResult = { id -> navController.navigate(TryoutResultDestination(id)) },
                     onOpenRuang = { code -> navController.navigate(RuangDestination(code)) },
-                    onOpenPortal = { code -> navController.navigate(MitraPortalDestination(code)) },
+                    onOpenPortal = navController::openPortal,
                     onOpenLink = openWeb,
                     onJoinGame = { navController.openMainBareng(MainBarengViewModel.ACTION_JOIN) },
                     onCreateGame = { navController.openMainBareng(MainBarengViewModel.ACTION_CREATE) },
@@ -110,6 +112,8 @@ private fun NavGraphBuilder.notificationScreen(navController: NavController) {
 }
 
 private fun NavController.openTab(tab: TopLevelDestination) = navigateToTab(tab)
+
+private fun NavController.openPortal(code: String) = navigate(MitraPortalDestination(code))
 
 /** Main Bareng of Gotest.id with its join or create dialog open, as the web's `?aksi=gabung|buat`. */
 private fun NavController.openMainBareng(action: String) = navigate(MultiplayerDestination(action = action))

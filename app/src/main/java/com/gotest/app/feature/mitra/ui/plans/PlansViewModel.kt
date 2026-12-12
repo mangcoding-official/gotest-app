@@ -100,7 +100,6 @@ class PlansViewModel
                     "starts_on",
                     "exam_date",
                     "days_per_week",
-                    "count_manual_scores",
                     "student_ids",
                     "class_ids",
                     FIELD_PLAN,

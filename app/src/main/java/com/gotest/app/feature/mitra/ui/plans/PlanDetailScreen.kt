@@ -274,7 +274,6 @@ private fun PlanHead(
                 )
             }
         }
-        if (!plan.countManualScores) Body(stringResource(R.string.plans_manual_off))
     }
 }
 
