@@ -260,9 +260,12 @@ private fun LazyListScope.homeHeaderItems(
     items(page.mitraTasks, key = { "tasks-${it.organizationCode}" }) { card ->
         HomeMitraTaskCard(card = card, onOpen = { actions.onOpenRuang(card.organizationCode) })
     }
+    // A keluarga already on "Latihan dari keluarga" shows its "{n} soal dikerjakan" there only, not twice.
+    val familyCodes = (uiState.familyPractice as? FamilyPracticeLoad.Loaded)?.spaces?.map { it.code }.orEmpty()
     items(page.schoolSpaces, key = { "space-${it.code}" }) { space ->
         HomeSchoolSpaceCard(
             space = space,
+            showQuestionsDone = space.code !in familyCodes,
             onOpenRuang = { actions.onOpenRuang(space.code) },
             onOpenPortal = { actions.onOpenPortal(space.code) },
             hasSessions = space.code !in uiState.noSessionSpaces,

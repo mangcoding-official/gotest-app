@@ -101,6 +101,8 @@ internal fun HomeSchoolSpaceCard(
     modifier: Modifier = Modifier,
     /** False for a Mitra without Try Out sekolah (`pages.sessions`, a keluarga): no word of Try Out (T-12). */
     hasSessions: Boolean = true,
+    /** False when the same number is already on the "Latihan dari keluarga" card. */
+    showQuestionsDone: Boolean = true,
 ) {
     val next = space.nextSession
     val line =
@@ -133,7 +135,7 @@ internal fun HomeSchoolSpaceCard(
         label = stringResource(if (space.isStudent) R.string.home_space_ruang else R.string.home_space_portal),
         name = space.name,
         line = line,
-        questionsDone = space.questionsDone,
+        questionsDone = space.questionsDone?.takeIf { showQuestionsDone },
         action =
             stringResource(
                 when {
