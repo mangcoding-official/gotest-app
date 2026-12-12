@@ -149,6 +149,7 @@ private fun NavGraphBuilder.profileScreen(navController: NavController) {
                     onOpenRuang = { code -> navController.navigate(RuangDestination(code)) },
                     onOpenPortal = { code -> navController.navigate(MitraPortalDestination(code)) },
                     onJoinWithCode = { navController.navigate(JoinWithCodeDestination) },
+                    onOpenAiKeys = { navController.navigate(AiKeyDestination()) },
                 ),
             notice = entry.accountNotice(),
             onNoticeConsume = entry::consumeAccountNotice,

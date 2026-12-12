@@ -84,6 +84,8 @@ data class ProfileNavigation(
     val onOpenPortal: (String) -> Unit = {},
     /** "Gabung ke kelas"; null for a child account (DEC-145). */
     val onJoinWithCode: (() -> Unit)? = null,
+    /** Kunci AI of the account; on Profil because Pengaturan stays hidden (Ardy, 12 Des 2026). */
+    val onOpenAiKeys: (() -> Unit)? = null,
 )
 
 @Composable
@@ -443,6 +445,13 @@ private fun AccountSection(
                     label = stringResource(R.string.account_profile_sessions),
                     icon = GotestIcons.Linear.MenuBoard,
                     onClick = navigation.onOpenSessions,
+                )
+            }
+            navigation.onOpenAiKeys?.takeIf { adult }?.let { onClick ->
+                AccountMenuRow(
+                    label = stringResource(R.string.aikey_title),
+                    icon = GotestIcons.Linear.Lock,
+                    onClick = onClick,
                 )
             }
             // Notifikasi lives in Pengaturan: without Pengaturan the row has nowhere to go, so it is hidden too.
