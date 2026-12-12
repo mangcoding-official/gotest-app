@@ -35,6 +35,8 @@ data class MitraPortalPage(
     @SerialName("bankQuestionsCount") val bankQuestionsCount: Int? = null,
     /** Null when Latihan is not in the plan: the "latihan" step is left out. */
     @SerialName("publishedPracticeCount") val publishedPracticeCount: Int? = null,
+    /** Each child of a keluarga (T-060 BE-1, T-108); null for any other Mitra or from an older server. */
+    @SerialName("children") val children: List<FamilyChildRow>? = null,
 ) {
     val isManager: Boolean get() = role == ROLE_MANAGER
 

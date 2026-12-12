@@ -4,6 +4,8 @@ import androidx.lifecycle.SavedStateHandle
 import com.gotest.app.core.network.ApiError
 import com.gotest.app.feature.mitra.data.PortalStartStore
 import com.gotest.app.feature.mitra.domain.ActionReply
+import com.gotest.app.feature.mitra.domain.ChildLastAttempt
+import com.gotest.app.feature.mitra.domain.FamilyChildRow
 import com.gotest.app.feature.mitra.domain.FamilyResults
 import com.gotest.app.feature.mitra.domain.MitraPortalPage
 import com.gotest.app.feature.mitra.domain.MitraPortalRepository
@@ -147,11 +149,11 @@ class PortalViewModelTest {
             assertEquals(
                 "Latihan Baru",
                 results.children
-                    .first { it.id == RAKA }
-                    .latest
-                    ?.title,
+                    .first { it.userId == RAKA }
+                    .lastAttempt
+                    ?.practiceName,
             )
-            assertNull(results.children.first { it.id == NADIA }.latest)
+            assertNull(results.children.first { it.userId == NADIA }.lastAttempt)
             val step = checkNotNull(vm.uiState.value.beranda).checklist.steps.last()
             assertEquals(StartStepKey.Results, step.key)
             assertEquals(1, step.count)
@@ -169,6 +171,31 @@ class PortalViewModelTest {
             val school = viewModel(Portal(Result.success(PAGE)))
             dispatcher.scheduler.advanceUntilIdle()
             assertNull(school.uiState.value.familyResults)
+        }
+
+    @Test
+    fun theChildrenOfThePageAreShownWithoutAskingProgres() =
+        runTest(dispatcher) {
+            val family =
+                MEMBERS.map { if (it.code == CODE) it.copy(type = MitraMembership.TYPE_FAMILY) else it }
+            val children =
+                listOf(
+                    FamilyChildRow(RAKA, "Raka", lastAttempt = ChildLastAttempt("Latihan Pecahan", 80.0)),
+                    FamilyChildRow(NADIA, "Nadia"),
+                )
+            // Progres fails: with `children` on the page it is never asked.
+            val vm = viewModel(Portal(Result.success(PAGE.copy(children = children))), Result.success(family))
+            dispatcher.scheduler.advanceUntilIdle()
+
+            val results = vm.uiState.value.familyResults as FamilyResults.Loaded
+            assertEquals(children, results.children)
+            val step = checkNotNull(vm.uiState.value.beranda).checklist.steps.last()
+            assertEquals(StartStepKey.Results, step.key)
+            assertEquals(1, step.count)
+
+            val none = viewModel(Portal(Result.success(PAGE.copy(children = emptyList()))), Result.success(family))
+            dispatcher.scheduler.advanceUntilIdle()
+            assertNull(none.uiState.value.familyResults)
         }
 
     @Before

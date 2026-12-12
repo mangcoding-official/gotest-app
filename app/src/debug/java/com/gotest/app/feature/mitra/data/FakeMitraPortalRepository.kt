@@ -99,13 +99,14 @@ class FakeMitraPortalRepository
             MitraPortalPage(
                 organization = MitraRef(name = "Keluarga Pratama", code = FAMILY_CODE),
                 role = "pengelola",
-                seats = PortalSeats(limit = 3, entryLimit = 3, planSeats = 3, active = 2, pending = 0, used = 2),
+                seats = PortalSeats(limit = 5, entryLimit = 5, planSeats = 5, active = 4, pending = 0, used = 4),
                 teachers = PortalTeachers(used = 0, pending = 0, limit = 1),
                 subscription = PortalSubscription(planName = "Paket Keluarga", endsAt = days(300)),
                 planActive = true,
-                studentsCount = 2,
-                activeStudents = 1,
+                studentsCount = 4,
+                activeStudents = 3,
                 publishedPracticeCount = 1,
+                children = fakeFamilyChildren(),
             )
 
         private fun days(count: Long): String = Instant.now().plus(count, ChronoUnit.DAYS).toString()

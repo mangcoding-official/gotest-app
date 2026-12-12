@@ -126,7 +126,7 @@ class FakeMitraPeopleStore
             StudentsPage(
                 organization = organization(FakeMitraPortalRepository.FAMILY_CODE),
                 canManageStudents = true,
-                seats = StudentSeats(used = 2, pending = 0, limit = 3, entryLimit = 3),
+                seats = StudentSeats(used = 4, pending = 0, limit = 5, entryLimit = 5),
                 canAddChild = true,
                 familyCode = "PRT482",
                 childLoginUrl = "https://gotest.id/masuk-anak",
@@ -136,6 +136,8 @@ class FakeMitraPeopleStore
                     listOf(
                         student(201, "Budi", null, managed = true, level = "smp", target = "TKA SMP 2027"),
                         student(202, "Sari", null, managed = true, level = "sd"),
+                        student(203, "Rani", null, managed = true, level = "sma"),
+                        student(204, "Tono", null, managed = true, level = "sd"),
                     ),
             )
 

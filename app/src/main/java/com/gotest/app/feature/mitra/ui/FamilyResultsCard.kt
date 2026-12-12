@@ -1,22 +1,13 @@
 package com.gotest.app.feature.mitra.ui
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
@@ -26,10 +17,13 @@ import com.gotest.app.core.designsystem.component.GotestButtonSize
 import com.gotest.app.core.designsystem.component.GotestButtonVariant
 import com.gotest.app.core.designsystem.component.GotestCard
 import com.gotest.app.core.designsystem.component.GotestSkeletonCardList
-import com.gotest.app.core.designsystem.icon.GotestIcons
 import com.gotest.app.core.designsystem.theme.GotestTheme
 import com.gotest.app.core.ui.GotestFormat
-import com.gotest.app.feature.mitra.domain.ChildResult
+import com.gotest.app.feature.mitra.domain.ChildLastAttempt
+import com.gotest.app.feature.mitra.domain.ChildPlan
+import com.gotest.app.feature.mitra.domain.ChildTopic
+import com.gotest.app.feature.mitra.domain.ChildTopicRef
+import com.gotest.app.feature.mitra.domain.FamilyChildRow
 import com.gotest.app.feature.mitra.domain.FamilyResults
 import com.gotest.app.feature.ruang.data.parseServerTime
 import com.gotest.app.feature.ruang.domain.ProgressAttempt
@@ -38,17 +32,18 @@ import java.time.format.DateTimeParseException
 import kotlin.math.roundToLong
 
 /**
- * "Hasil terbaru anak" at the top of a parent's Beranda (T-061 L6): one row per child with the last Latihan, its
- * score, and the day; a row opens that child's Perkembangan.
+ * "Hasil terbaru anak" at the top of a parent's Beranda (T-061 L6, T-108): one card per child ([FamilyChildCard]);
+ * Lihat perkembangan and the card's next step open portal pages by path.
  */
 @Composable
 fun FamilyResultsCard(
     results: FamilyResults,
-    onOpenChild: (Long) -> Unit,
+    practiceOpen: Boolean,
+    onOpenPage: (path: String) -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    GotestCard(modifier = modifier.fillMaxWidth()) {
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(GotestTheme.spacing.md)) {
         Text(
             text = stringResource(R.string.family_results_title),
             modifier = Modifier.semantics { heading() },
@@ -61,62 +56,27 @@ fun FamilyResultsCard(
             }
 
             FamilyResults.Failed -> {
-                Text(
-                    text = stringResource(R.string.family_results_failed),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = GotestTheme.colors.textSecondary,
-                )
-                GotestButton(
-                    text = stringResource(R.string.state_error_retry),
-                    onClick = onRetry,
-                    variant = GotestButtonVariant.Plain,
-                    size = GotestButtonSize.Medium,
-                )
+                GotestCard(modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = stringResource(R.string.family_results_failed),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = GotestTheme.colors.textSecondary,
+                    )
+                    GotestButton(
+                        text = stringResource(R.string.state_error_retry),
+                        onClick = onRetry,
+                        variant = GotestButtonVariant.Plain,
+                        size = GotestButtonSize.Medium,
+                    )
+                }
             }
 
             is FamilyResults.Loaded -> {
-                results.children.forEachIndexed { index, child ->
-                    if (index > 0) HorizontalDivider(color = GotestTheme.colors.borderSubtle)
-                    ChildRow(child = child, onOpen = { onOpenChild(child.id) })
+                results.children.forEach { child ->
+                    FamilyChildCard(child = child, practiceOpen = practiceOpen, onOpenPage = onOpenPage)
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun ChildRow(
-    child: ChildResult,
-    onOpen: () -> Unit,
-) {
-    val open = stringResource(R.string.family_results_open, child.name)
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .clickable(onClickLabel = open, role = Role.Button, onClick = onOpen)
-                .padding(vertical = GotestTheme.spacing.sm),
-        horizontalArrangement = Arrangement.spacedBy(GotestTheme.spacing.md),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(GotestTheme.spacing.xxs)) {
-            Text(
-                text = child.name,
-                style = MaterialTheme.typography.titleSmall,
-                color = GotestTheme.colors.textPrimary,
-            )
-            Text(
-                text = child.latest?.let { resultLine(it) } ?: stringResource(R.string.family_results_none),
-                style = MaterialTheme.typography.bodySmall,
-                color = GotestTheme.colors.textSecondary,
-            )
-        }
-        Icon(
-            painter = painterResource(GotestIcons.Linear.ArrowRight),
-            contentDescription = null,
-            tint = GotestTheme.colors.iconMuted,
-            modifier = Modifier.size(GotestTheme.sizes.iconSm),
-        )
     }
 }
 
@@ -152,21 +112,34 @@ private fun FamilyResultsCardPreview() {
             results =
                 FamilyResults.Loaded(
                     listOf(
-                        ChildResult(
-                            1,
-                            "Raka",
-                            ProgressAttempt(
-                                9,
-                                "latihan",
-                                "Latihan Matematika",
-                                "2026-12-10T03:33:00+00:00",
-                                score = 10.0,
-                            ),
+                        FamilyChildRow(
+                            userId = 1,
+                            name = "Raka",
+                            educationLevelLabel = "SMA",
+                            lastAttempt =
+                                ChildLastAttempt("Latihan Matematika", 80.0, correct = 8, wrong = 1, empty = 1),
+                            plan =
+                                ChildPlan(
+                                    id = 31,
+                                    title = "Persiapan UTBK",
+                                    examTarget = "UTBK 2027",
+                                    examDate = "2027-04-20",
+                                    daysLeft = 129,
+                                    percentDone = 42.0,
+                                    weekStatus = "on_track",
+                                    weekDone = 2,
+                                    weekCounted = 3,
+                                    topics = listOf(ChildTopic("mat.peluang", "Peluang", "red")),
+                                    suggestionTopic = ChildTopicRef("mat.peluang", "Peluang"),
+                                ),
+                            activeDays7 = 4,
+                            lastActiveAt = "2026-12-10T03:33:00+00:00",
                         ),
-                        ChildResult(2, "Nadia", null),
+                        FamilyChildRow(userId = 2, name = "Nadia", activeDays7 = 0),
                     ),
                 ),
-            onOpenChild = {},
+            practiceOpen = true,
+            onOpenPage = {},
             onRetry = {},
         )
     }

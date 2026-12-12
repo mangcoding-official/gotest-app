@@ -5,7 +5,6 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gotest.app.core.network.ApiError
-import com.gotest.app.feature.mitra.domain.ChildResult
 import com.gotest.app.feature.mitra.domain.FamilyResults
 import com.gotest.app.feature.mitra.domain.MitraPortalPage
 import com.gotest.app.feature.mitra.domain.MitraPortalRepository
@@ -96,7 +95,7 @@ data class PortalUiState(
      * the Mitra's Isi paket is still loading.
      */
     val menu: PortalBeranda? = null,
-    /** A parent's "Hasil terbaru anak" (T-061 L6); null for any other Mitra or before the page loaded. */
+    /** A parent's "Hasil terbaru anak" (T-061 L6, T-108); null for any other Mitra or before the page loaded. */
     val familyResults: FamilyResults? = null,
 )
 
@@ -170,6 +169,10 @@ class PortalViewModel
                     val loaded = page.getOrNull()
                     val list = all.getOrNull()
                     if (loaded != null && list != null) {
+                        loaded.children?.let { children ->
+                            val results = FamilyResults.Loaded(children).takeIf { children.isNotEmpty() }
+                            _uiState.update { it.copy(familyResults = results) }
+                        }
                         val beranda = beranda(loaded, list)
                         show(beranda)
                         loadFamilyResults(beranda)
@@ -202,10 +205,12 @@ class PortalViewModel
             }
 
         /**
-         * A parent's Beranda shows each child's last result (T-061 L6): the children from Progres, then each child's
-         * Perkembangan, side by side. Kept on screen during a refresh; a failure says so with Coba Lagi.
+         * A parent's Beranda shows each child (T-061 L6, T-108). The page's `children` comes with it; from a server
+         * without it, the children from Progres, then each child's Perkembangan, side by side. Kept on screen during a
+         * refresh; a failure says so with Coba Lagi.
          */
         private fun loadFamilyResults(beranda: PortalBeranda) {
+            if (beranda.page.children != null) return
             if (!beranda.family || !beranda.manager || beranda.page.studentsCount == 0) {
                 _uiState.update { it.copy(familyResults = null) }
                 return
@@ -229,7 +234,7 @@ class PortalViewModel
                                 async {
                                     val page = progress.studentProgress(code, child.userId, null).getOrNull()
                                     val latest = page?.let { FamilyResults.latestOf(it.progress.attempts) }
-                                    ChildResult(child.userId, child.name, latest)
+                                    FamilyResults.childOf(child.userId, child.name, latest)
                                 }
                             }.map { it.await() }
                     val loaded = FamilyResults.Loaded(results)

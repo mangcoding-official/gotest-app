@@ -138,9 +138,10 @@ sealed interface PortalAppPage {
         val anchor: String? = null,
     ) : PortalAppPage
 
-    /** Perkembangan of one student, by account id. */
+    /** Perkembangan of one student, by account id, on [planId] when given (`?rencana=`). */
     data class StudentProgress(
         val userId: Long,
+        val planId: Long? = null,
     ) : PortalAppPage
 
     /** Try Out sekolah. */
@@ -254,14 +255,23 @@ private const val ITEM_PARTS = 2
 private const val PACKAGE_PARTS = 3
 
 /**
- * A page of one item: `perkembangan/{user}`, `rencana/{plan}`, `simulasi/{session}`, `latihan/{package}`, or
- * `ujian/{assessment}`.
+ * A page of one item: `perkembangan/{user}` (with `?rencana={plan}`), `rencana/{plan}`, `simulasi/{session}`,
+ * `latihan/{package}`, or `ujian/{assessment}`.
  */
 private fun itemPage(page: String): PortalAppPage? {
     val prefix = ITEM_PAGES.keys.firstOrNull { page.startsWith(it) }
-    val id = prefix?.let { page.removePrefix(it).toLongOrNull() }
-    return if (prefix == null || id == null) null else ITEM_PAGES.getValue(prefix)(id)
+    val rest = prefix?.let { page.removePrefix(it) }
+    val id = rest?.substringBefore('?')?.toLongOrNull()
+    val plan = rest?.substringAfter("?rencana=", "")?.toLongOrNull()
+    return when {
+        prefix == null || id == null -> null
+        prefix == PROGRESS_PREFIX -> PortalAppPage.StudentProgress(id, plan)
+        rest?.contains('?') == true -> null
+        else -> ITEM_PAGES.getValue(prefix)(id)
+    }
 }
+
+private const val PROGRESS_PREFIX = "perkembangan/"
 
 private val FIXED_PAGES: Map<String, PortalAppPage> =
     mapOf(

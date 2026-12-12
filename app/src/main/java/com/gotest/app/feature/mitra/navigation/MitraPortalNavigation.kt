@@ -176,7 +176,7 @@ private fun NavController.openPeoplePage(
         }
 
         is PortalAppPage.StudentProgress -> {
-            navigate(MitraStudentProgressDestination(code, page.userId, args.family, closed = closed))
+            navigate(MitraStudentProgressDestination(code, page.userId, args.family, page.planId, closed))
         }
 
         PortalAppPage.Activity -> {

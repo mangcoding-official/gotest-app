@@ -246,11 +246,12 @@ private fun PortalContent(
         beranda.teacherSeatsFull?.let { message ->
             NoticeBox(text = message, tone = NoticeTone.Danger)
         }
-        // A parent's first question is how the children are doing (T-061 L6).
+        // A parent's first question is how the children are doing (T-061 L6, T-108).
         familyResults?.let { results ->
             FamilyResultsCard(
                 results = results,
-                onOpenChild = { id -> actions.onOpenPage("perkembangan/$id") },
+                practiceOpen = page.publishedPracticeCount != null,
+                onOpenPage = actions.onOpenPage,
                 onRetry = actions.onRetryFamilyResults,
             )
         }
