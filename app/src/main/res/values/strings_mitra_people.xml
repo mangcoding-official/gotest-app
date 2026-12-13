@@ -290,4 +290,5 @@
     <string name="child_delete_active_family">Nama dan akun anak dihapus dan tidak bisa dipakai masuk lagi. Hasil pengerjaannya tetap tersimpan tanpa nama, dan tempatnya kembali. Tindakan ini tidak bisa dibatalkan. Unduh datanya dulu bila perlu.</string>
     <string name="pin_title_family">Ganti PIN %1$s</string>
     <string name="pin_confirm_family">Ganti PIN</string>
+    <string name="students_remove_child_family">%1$s Ini dihitung sebagai satu penggantian anak.</string>
 </resources>

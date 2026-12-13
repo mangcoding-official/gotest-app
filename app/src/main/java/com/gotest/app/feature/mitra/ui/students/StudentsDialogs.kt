@@ -91,7 +91,12 @@ private fun StudentsConfirms(
             val child = student.managed && page.replacements.limit != null
             PortalConfirm(
                 title = stringResource(R.string.people_remove_title, student.name.orEmpty()),
-                message = if (child) stringResource(R.string.students_remove_child, message) else message,
+                message =
+                    when {
+                        !child -> message
+                        words.family -> stringResource(R.string.students_remove_child_family, message)
+                        else -> stringResource(R.string.students_remove_child, message)
+                    },
                 confirmText = stringResource(R.string.people_remove),
                 onConfirm = { actions.onStudent(StudentAction.Remove(student.id)) },
                 onDismiss = close,
