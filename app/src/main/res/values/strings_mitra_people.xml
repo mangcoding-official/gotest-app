@@ -263,7 +263,7 @@
     <string name="family_remove_note">Data disimpan. Memakai jatah ganti anak (%1$d dari %2$d setahun).</string>
     <string name="family_remove_note_plain">Data disimpan. Memakai jatah ganti anak.</string>
     <string name="family_delete">Hapus akun %1$s</string>
-    <string name="family_delete_note">Akun dan hasil latihannya dihapus permanen.</string>
+    <string name="family_delete_note">Akun dihapus permanen. Hasil latihannya tetap tersimpan tanpa nama.</string>
     <string name="family_stats_not_started">%1$s belum mulai latihan.</string>
     <string name="family_stats_active">Aktif minggu ini</string>
     <string name="family_stats_active_days">%1$d dari 7 hari</string>
@@ -284,4 +284,10 @@
     <string name="child_add_submit_family">Tambah anak</string>
     <string name="child_target_placeholder_sd">Contoh: TKA SD 2027</string>
     <string name="child_target_placeholder_smp">Contoh: TKA SMP 2027</string>
+    <!-- Keluarga: "tempat anak" instead of "kursi" (uji ruang keluarga putaran 2, 13 Des 2026). -->
+    <string name="students_remove_message_family">Anak ini tidak bisa lagi masuk ke ruang keluarga, dan tempatnya bisa dipakai anak lain. Hasil yang sudah ada tetap tersimpan.</string>
+    <string name="students_revoke_message_family">Tautan undangan untuk %1$s tidak berlaku lagi, dan tempat yang ditahannya bisa dipakai anak lain.</string>
+    <string name="child_delete_active_family">Nama dan akun anak dihapus dan tidak bisa dipakai masuk lagi. Hasil pengerjaannya tetap tersimpan tanpa nama, dan tempatnya kembali. Tindakan ini tidak bisa dibatalkan. Unduh datanya dulu bila perlu.</string>
+    <string name="pin_title_family">Ganti PIN %1$s</string>
+    <string name="pin_confirm_family">Ganti PIN</string>
 </resources>

@@ -78,7 +78,7 @@ internal fun StudentsForms(
         }
 
         is StudentsDialog.DeleteChild -> {
-            DeleteChildSheet(dialog, state, onSubmit = {
+            DeleteChildSheet(dialog, state, words.family, onSubmit = {
                 actions.onChild(ChildAction.Delete(dialog.memberId, it))
             }, onDismiss = close)
         }
@@ -300,6 +300,7 @@ private fun ChildSheet(
 private fun DeleteChildSheet(
     dialog: StudentsDialog.DeleteChild,
     state: PortalPageState<StudentsPage, StudentsDialog>,
+    family: Boolean,
     onSubmit: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -313,7 +314,11 @@ private fun DeleteChildSheet(
                 busyText = stringResource(R.string.child_deleting),
                 description =
                     stringResource(
-                        if (dialog.removed) R.string.child_delete_removed else R.string.child_delete_active,
+                        when {
+                            dialog.removed -> R.string.child_delete_removed
+                            family -> R.string.child_delete_active_family
+                            else -> R.string.child_delete_active
+                        },
                     ),
                 submitEnabled = matches,
             ),

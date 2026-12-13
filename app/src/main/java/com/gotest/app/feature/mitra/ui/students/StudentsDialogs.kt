@@ -82,7 +82,12 @@ private fun StudentsConfirms(
     when (dialog) {
         is StudentsDialog.Remove -> {
             val student = dialog.student
-            val message = stringResource(R.string.students_remove_message, words.studentCap, words.student)
+            val message =
+                if (words.family) {
+                    stringResource(R.string.students_remove_message_family)
+                } else {
+                    stringResource(R.string.students_remove_message, words.studentCap, words.student)
+                }
             val child = student.managed && page.replacements.limit != null
             PortalConfirm(
                 title = stringResource(R.string.people_remove_title, student.name.orEmpty()),
@@ -97,7 +102,12 @@ private fun StudentsConfirms(
         is StudentsDialog.Revoke -> {
             PortalConfirm(
                 title = stringResource(R.string.people_revoke_title),
-                message = stringResource(R.string.students_revoke_message, dialog.invitation.email, words.student),
+                message =
+                    if (words.family) {
+                        stringResource(R.string.students_revoke_message_family, dialog.invitation.email)
+                    } else {
+                        stringResource(R.string.students_revoke_message, dialog.invitation.email, words.student)
+                    },
                 confirmText = stringResource(R.string.people_revoke_confirm),
                 onConfirm = { actions.onStudent(StudentAction.Revoke(dialog.invitation.id)) },
                 onDismiss = close,
@@ -127,7 +137,7 @@ private fun StudentsConfirms(
         }
 
         else -> {
-            ChildConfirms(dialog = dialog, actions = actions)
+            ChildConfirms(dialog = dialog, family = words.family, actions = actions)
         }
     }
 }
@@ -135,15 +145,20 @@ private fun StudentsConfirms(
 @Composable
 private fun ChildConfirms(
     dialog: StudentsDialog,
+    family: Boolean,
     actions: StudentsActions,
 ) {
     val close = { actions.onOpen(null) }
     when (dialog) {
         is StudentsDialog.ResetPin -> {
             PortalConfirm(
-                title = stringResource(R.string.pin_title, dialog.student.name.orEmpty()),
+                title =
+                    stringResource(
+                        if (family) R.string.pin_title_family else R.string.pin_title,
+                        dialog.student.name.orEmpty(),
+                    ),
                 message = stringResource(R.string.pin_message),
-                confirmText = stringResource(R.string.pin_confirm),
+                confirmText = stringResource(if (family) R.string.pin_confirm_family else R.string.pin_confirm),
                 onConfirm = { actions.onChild(ChildAction.ResetPin(dialog.student.id)) },
                 onDismiss = close,
             )
