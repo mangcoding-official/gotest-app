@@ -1,37 +1,19 @@
 package com.gotest.app.core.data.api
 
-import com.gotest.app.core.network.apiCall
 import com.gotest.app.feature.auth.domain.SignInOptions
 import com.gotest.app.feature.auth.domain.SignInOptionsRepository
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
-import kotlinx.serialization.json.Json
-import retrofit2.Retrofit
 import javax.inject.Inject
-import javax.inject.Singleton
 
 /**
- * The sign-in options from `GET /referensi`, read once per app run; a failed read is tried again the next
- * time a sign-in screen opens.
+ * The sign-in options from `GET /referensi`, read once per app run ([ApiReferenceSource]); a failed read is
+ * tried again the next time a sign-in screen opens.
  */
-@Singleton
 class ApiSignInOptionsRepository
     @Inject
     constructor(
-        retrofit: Retrofit,
-        private val json: Json,
+        private val source: ApiReferenceSource,
     ) : SignInOptionsRepository {
-        private val api = retrofit.create(AuthApi::class.java)
-        private val lock = Mutex()
-        private var cached: SignInOptions? = null
-
-        override suspend fun options(): SignInOptions =
-            lock.withLock {
-                cached ?: apiCall(json) { api.reference() }
-                    .map { it.toOptions() }
-                    .onSuccess { cached = it }
-                    .getOrDefault(SignInOptions())
-            }
+        override suspend fun options(): SignInOptions = source.reference()?.toOptions() ?: SignInOptions()
     }
 
 internal fun Reference.toOptions(): SignInOptions =

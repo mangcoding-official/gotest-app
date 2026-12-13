@@ -38,6 +38,16 @@
     <string name="update_required_title">Perbarui aplikasi Gotest untuk melanjutkan.</string>
     <string name="update_required_message">Versi ini sudah tidak bisa dipakai. Pasang versi terbaru dari Play Store.</string>
     <string name="update_required_action">Buka Play Store</string>
+    <!-- 426 with `tautan`: the APK is downloaded from that address (DEC-198) -->
+    <string name="update_required_message_download">Versi ini sudah tidak bisa dipakai. Unduh dan pasang versi terbaru.</string>
+    <string name="update_required_action_download">Unduh versi terbaru</string>
+
+    <!-- New version box when the app opens (DEC-198) -->
+    <string name="app_update_title">Versi baru Gotest sudah ada</string>
+    <string name="app_update_message_default">Perbarui supaya fitur terbaru bisa dipakai.</string>
+    <string name="app_update_version">Versi %1$s</string>
+    <string name="app_update_download">Unduh</string>
+    <string name="app_update_later">Nanti</string>
 
     <!-- Question content: image shown full screen (T-026) -->
     <string name="rich_image_description">Gambar soal</string>

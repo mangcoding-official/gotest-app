@@ -20,8 +20,8 @@ data class ApiErrorBody(
 /**
  * A refused request; [message] is the server's own text, the same as on the web. The whole body stays in
  * [details], so a screen can read what some refusals carry (T-026 required 1): `registration_token`, `phone`,
- * `name`, `email` of 422 `phone_not_registered` and `google_not_registered`, `min_version` of 426, `kind` of the
- * Main Bareng rules. [retryAfterSeconds] is the `Retry-After` header of a 429.
+ * `name`, `email` of 422 `phone_not_registered` and `google_not_registered`, `min_version` and `tautan` of 426,
+ * `kind` of the Main Bareng rules. [retryAfterSeconds] is the `Retry-After` header of a 429.
  */
 class ApiError(
     val status: Int,
@@ -42,6 +42,9 @@ class ApiError(
 
     /** 426: the lowest app version the server still serves. */
     val minVersion: Int? get() = (details["min_version"] as? JsonPrimitive)?.intOrNull
+
+    /** 426: where the new build is downloaded (DEC-198); null when the server sends none. */
+    val updateLink: String? get() = detail("tautan")?.trim()?.takeIf { it.isNotEmpty() }
 
     companion object {
         const val UNAUTHORIZED = 401

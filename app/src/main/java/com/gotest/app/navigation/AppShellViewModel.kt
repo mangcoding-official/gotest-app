@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.gotest.app.core.domain.repository.AuthRepository
 import com.gotest.app.core.network.ConnectivityMonitor
 import com.gotest.app.core.network.SessionSignals
+import com.gotest.app.core.network.UpdateRequired
 import com.gotest.app.core.session.SignUpDraftStore
 import com.gotest.app.core.session.SignUpJoin
 import com.gotest.app.feature.ruang.domain.JoinedMitra
@@ -38,7 +39,7 @@ class AppShellViewModel
         val startSignedIn: Boolean = auth.isSignedIn.value
 
         val expired: StateFlow<Boolean> = signals.expired
-        val updateRequired: StateFlow<Boolean> = signals.updateRequired
+        val updateRequired: StateFlow<UpdateRequired?> = signals.updateRequired
         val awaitingConsent: StateFlow<Boolean> = signals.awaitingConsent
         val awaitingEmailVerification: StateFlow<Boolean> = signals.awaitingEmailVerification
 

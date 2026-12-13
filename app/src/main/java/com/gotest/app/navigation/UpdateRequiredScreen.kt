@@ -18,17 +18,29 @@ import com.gotest.app.R
 import com.gotest.app.core.designsystem.component.GotestEmptyView
 import com.gotest.app.core.designsystem.icon.GotestIcons
 import com.gotest.app.core.designsystem.theme.GotestTheme
+import com.gotest.app.core.ui.openLink
 
-/** 426 `update_required` (API preflight 4.2): this version can no longer talk to the server. */
+/**
+ * 426 `update_required` (API preflight 4.2): this version can no longer talk to the server. With the 426's
+ * `tautan` the new build is downloaded from there (DEC-198); without it the Play Store opens.
+ */
 @Composable
-fun UpdateRequiredRoute(modifier: Modifier = Modifier) {
+fun UpdateRequiredRoute(
+    link: String?,
+    modifier: Modifier = Modifier,
+) {
     val context = LocalContext.current
-    UpdateRequiredScreen(onOpenStore = { openStore(context) }, modifier = modifier)
+    UpdateRequiredScreen(
+        canDownload = link != null,
+        onUpdate = { if (link != null) context.openLink(link) else openStore(context) },
+        modifier = modifier,
+    )
 }
 
 @Composable
 fun UpdateRequiredScreen(
-    onOpenStore: () -> Unit,
+    canDownload: Boolean,
+    onUpdate: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Box(
@@ -42,9 +54,15 @@ fun UpdateRequiredScreen(
         GotestEmptyView(
             icon = GotestIcons.Linear.InfoCircle,
             title = stringResource(R.string.update_required_title),
-            message = stringResource(R.string.update_required_message),
-            actionText = stringResource(R.string.update_required_action),
-            onAction = onOpenStore,
+            message =
+                stringResource(
+                    if (canDownload) R.string.update_required_message_download else R.string.update_required_message,
+                ),
+            actionText =
+                stringResource(
+                    if (canDownload) R.string.update_required_action_download else R.string.update_required_action,
+                ),
+            onAction = onUpdate,
         )
     }
 }
@@ -62,5 +80,11 @@ private fun openStore(context: Context) {
 @Preview(showBackground = true)
 @Composable
 private fun UpdateRequiredScreenPreview() {
-    GotestTheme { UpdateRequiredScreen(onOpenStore = {}) }
+    GotestTheme { UpdateRequiredScreen(canDownload = false, onUpdate = {}) }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun UpdateRequiredDownloadPreview() {
+    GotestTheme { UpdateRequiredScreen(canDownload = true, onUpdate = {}) }
 }

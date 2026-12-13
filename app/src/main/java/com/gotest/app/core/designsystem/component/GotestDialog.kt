@@ -32,7 +32,8 @@ data class GotestIconBadgeColors(
 
 /**
  * Centred confirmation dialog from the design (icon badge, title, message, up to two
- * buttons side by side). Omit [dismissText] for a single full-width button.
+ * buttons side by side). Omit [dismissText] for a single full-width button. [note] is a small line under the
+ * message, such as a version number.
  */
 @Composable
 fun GotestDialog(
@@ -47,6 +48,7 @@ fun GotestDialog(
         GotestIconBadgeColors(GotestTheme.colors.bgBrandSoft, GotestTheme.colors.iconBrand),
     dismissText: String? = null,
     onDismiss: () -> Unit = onDismissRequest,
+    note: String? = null,
 ) {
     Dialog(onDismissRequest = onDismissRequest) {
         GotestDialogContent(
@@ -59,6 +61,7 @@ fun GotestDialog(
             iconColors = iconColors,
             dismissText = dismissText,
             onDismiss = onDismiss,
+            note = note,
         )
     }
 }
@@ -76,6 +79,7 @@ fun GotestDialogContent(
         GotestIconBadgeColors(GotestTheme.colors.bgBrandSoft, GotestTheme.colors.iconBrand),
     dismissText: String? = null,
     onDismiss: () -> Unit = {},
+    note: String? = null,
 ) {
     val spacing = GotestTheme.spacing
     val colors = GotestTheme.colors
@@ -106,6 +110,14 @@ fun GotestDialogContent(
                     color = colors.textSecondary,
                     textAlign = TextAlign.Center,
                 )
+                note?.let {
+                    Text(
+                        text = it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textSecondary,
+                        textAlign = TextAlign.Center,
+                    )
+                }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
                 if (dismissText != null) {

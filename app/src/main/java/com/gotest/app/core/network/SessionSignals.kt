@@ -16,15 +16,18 @@ class SessionSignals
     @Inject
     constructor() {
         private val expiredState = MutableStateFlow(false)
-        private val updateRequiredState = MutableStateFlow(false)
+        private val updateRequiredState = MutableStateFlow<UpdateRequired?>(null)
         private val awaitingConsentState = MutableStateFlow(false)
         private val awaitingEmailVerificationState = MutableStateFlow(false)
 
         /** 401 on a signed-in request: the session is gone and Masuk opens, until [consumeExpired]. */
         val expired: StateFlow<Boolean> = expiredState.asStateFlow()
 
-        /** 426 `update_required`: below the server's minimum version; nothing else opens for the rest of the run. */
-        val updateRequired: StateFlow<Boolean> = updateRequiredState.asStateFlow()
+        /**
+         * 426 `update_required`: below the server's minimum version; nothing else opens for the rest of the run.
+         * Null until the first 426.
+         */
+        val updateRequired: StateFlow<UpdateRequired?> = updateRequiredState.asStateFlow()
 
         /** 403 `guardian_consent`: the account sees only the waiting page until its session ends (API-K6 B). */
         val awaitingConsent: StateFlow<Boolean> = awaitingConsentState.asStateFlow()
@@ -44,8 +47,9 @@ class SessionSignals
             expiredState.value = false
         }
 
-        fun markUpdateRequired() {
-            updateRequiredState.value = true
+        /** A later 426 without [link] keeps the link an earlier one gave. */
+        fun markUpdateRequired(link: String? = null) {
+            updateRequiredState.value = UpdateRequired(link = link ?: updateRequiredState.value?.link)
         }
 
         fun markAwaitingConsent() {
@@ -66,3 +70,8 @@ class SessionSignals
             awaitingEmailVerificationState.value = false
         }
     }
+
+/** A 426: [link] is its `tautan`, where the new build is downloaded, or null for the Play Store (DEC-198). */
+data class UpdateRequired(
+    val link: String?,
+)

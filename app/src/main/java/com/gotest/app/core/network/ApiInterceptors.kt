@@ -37,7 +37,8 @@ class ApiHeadersInterceptor(
  * Session-wide answers: a 401 on a request that carried the current token signs out (back to Masuk), a 403
  * `guardian_consent` opens the waiting page of an account the parent has not approved (API-K6 B), a 403
  * `email_verification_pending` the waiting page of an account whose email is not proven (DEC-154), and a 426
- * asks to update the app. Other errors are left to the screen that made the request.
+ * asks to update the app, from its `tautan` when it has one (DEC-198). Other errors are left to the screen that
+ * made the request.
  */
 class SessionGuardInterceptor(
     private val session: SessionStore,
@@ -57,22 +58,22 @@ class SessionGuardInterceptor(
             }
 
             ApiError.FORBIDDEN -> {
-                when (if (signedIn) response.errorCode() else null) {
+                when (if (signedIn) response.error().code else null) {
                     ApiError.GUARDIAN_CONSENT -> signals.markAwaitingConsent()
                     ApiError.EMAIL_VERIFICATION_PENDING -> signals.markAwaitingEmailVerification()
                 }
             }
 
             ApiError.UPDATE_REQUIRED -> {
-                signals.markUpdateRequired()
+                signals.markUpdateRequired(link = response.error().updateLink)
             }
         }
         return response
     }
 
-    /** The `code` of the shared error body, read without consuming it for the screen. */
-    private fun Response.errorCode(): String? =
-        ApiError.from(code, peekBody(MAX_ERROR_BYTES).string(), json, fallbackMessage = "").code
+    /** The shared error body, read without consuming it for the screen. */
+    private fun Response.error(): ApiError =
+        ApiError.from(code, peekBody(MAX_ERROR_BYTES).string(), json, fallbackMessage = "")
 
     private companion object {
         const val MAX_ERROR_BYTES = 16_384L

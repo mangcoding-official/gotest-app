@@ -1,6 +1,7 @@
 package com.gotest.app.core.network
 
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -23,6 +24,6 @@ class SessionSignalsTest {
         signals.clearAwaitingConsent()
 
         assertFalse(signals.awaitingConsent.value)
-        assertTrue(signals.updateRequired.value)
+        assertNotNull(signals.updateRequired.value)
     }
 }

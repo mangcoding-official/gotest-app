@@ -26,7 +26,7 @@ class ApiSignInOptionsTest {
                 .newBuilder()
                 .baseUrl(server.url("/"))
                 .build()
-        repository = ApiSignInOptionsRepository(retrofit, json)
+        repository = ApiSignInOptionsRepository(ApiReferenceSource(retrofit, json))
     }
 
     @After

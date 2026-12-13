@@ -124,4 +124,17 @@ data class Reference(
     /** Lupa Sandi sends the link on WhatsApp, as the web's `whatsappAvailable` (DEC-125). */
     @SerialName("password_reset_whatsapp") val passwordResetWhatsApp: Boolean = false,
     @SerialName("min_app_version") val minAppVersion: Int? = null,
+    /** The newest Android build the server offers (DEC-198); null, or missing on an older server, when none. */
+    @SerialName("aplikasi_terbaru") val latestApp: ApiLatestApp? = null,
+)
+
+/** `aplikasi_terbaru` of `/referensi`. Every key may be missing, so a half-filled entry does not break the read. */
+@Serializable
+data class ApiLatestApp(
+    /** The version code of that build (`BuildConfig.VERSION_CODE`). */
+    @SerialName("versi") val versionCode: Int? = null,
+    @SerialName("nama_versi") val versionName: String? = null,
+    @SerialName("catatan") val notes: String? = null,
+    /** Where the APK is downloaded. */
+    @SerialName("tautan") val link: String? = null,
 )

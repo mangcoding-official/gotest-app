@@ -30,6 +30,7 @@ import com.gotest.app.core.designsystem.component.GotestBottomBar
 import com.gotest.app.core.designsystem.component.GotestBottomBarItem
 import com.gotest.app.core.designsystem.component.GotestOfflineStrip
 import com.gotest.app.core.designsystem.component.LocalIsOnline
+import com.gotest.app.feature.appupdate.ui.AppUpdatePrompt
 import com.gotest.app.feature.ruang.domain.JoinedMitra
 import com.gotest.app.feature.ruang.ui.join.STUDENT
 
@@ -47,8 +48,8 @@ fun GotestApp(
 ) {
     // 426 stays for the rest of the run: nothing else opens until the app is updated (T-018 review 4).
     val updateRequired by viewModel.updateRequired.collectAsStateWithLifecycle()
-    if (updateRequired) {
-        UpdateRequiredRoute(modifier = modifier)
+    updateRequired?.let {
+        UpdateRequiredRoute(link = it.link, modifier = modifier)
         return
     }
     val isSignedIn by viewModel.isSignedIn.collectAsStateWithLifecycle()
@@ -151,6 +152,8 @@ private fun AppContent(
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
         }
+        // Signed in or not, once the app has opened (DEC-198).
+        AppUpdatePrompt()
     }
 }
 

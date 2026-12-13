@@ -10,6 +10,22 @@ plugins {
     alias(libs.plugins.detekt)
 }
 
+// DEC-198: the version code is `-Pgotest.versionCode=…` when given (CI), otherwise the number of commits on HEAD,
+// so every build from a newer commit counts higher. Without git (a source archive) it is 1.
+val appVersionCode: Int =
+    providers.gradleProperty("gotest.versionCode").orNull?.let {
+        it.trim().toIntOrNull() ?: throw GradleException("gotest.versionCode must be a whole number, got \"$it\".")
+    } ?: runCatching {
+        providers
+            .exec {
+                commandLine("git", "rev-list", "--count", "HEAD")
+                isIgnoreExitValue = true
+            }.standardOutput.asText
+            .get()
+            .trim()
+            .toInt()
+    }.getOrDefault(1)
+
 android {
     namespace = "com.gotest.app"
     compileSdk {
@@ -20,8 +36,8 @@ android {
         applicationId = "com.gotest.app"
         minSdk = 24
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = appVersionCode
+        versionName = "1.0.$appVersionCode"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Server address per build type (T-018): release talks to gotest.id.
@@ -128,6 +144,8 @@ dependencies {
     implementation(libs.hilt.android)
     implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
     implementation(libs.kotlinx.serialization.json)
+    // "Nanti" on the new-version box: which version was put off, and on which day (DEC-198).
+    implementation(libs.androidx.datastore.preferences)
     implementation(libs.coil.compose)
     // Question and passage images from the server (`/storage/...`, T-026 A2b review 5).
     implementation(libs.coil.network.okhttp)

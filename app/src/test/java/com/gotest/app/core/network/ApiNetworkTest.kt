@@ -105,7 +105,7 @@ class ApiNetworkTest {
         server.enqueue(MockResponse.Builder().code(426).build())
         call()
 
-        assertTrue(signals.updateRequired.value)
+        assertEquals(UpdateRequired(link = null), signals.updateRequired.value)
     }
 
     @Test
