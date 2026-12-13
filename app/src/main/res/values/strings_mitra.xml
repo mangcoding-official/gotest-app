@@ -159,4 +159,6 @@
     <string name="portal_back">Kembali</string>
     <string name="portal_closed_title">Halaman ini tidak tersedia</string>
     <string name="portal_closed_text">Mitra ini tidak memakai halaman ini.</string>
+    <!-- Keluar dari menu portal: menyapa "Anda" (Ardy, 13 Des 2026); Profil tetap "Kamu". -->
+    <string name="portal_sign_out_message">Anda perlu masuk lagi untuk melanjutkan latihan dan tryout.</string>
 </resources>

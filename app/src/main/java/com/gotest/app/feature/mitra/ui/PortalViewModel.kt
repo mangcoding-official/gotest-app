@@ -279,7 +279,7 @@ class PortalViewModel
                         family,
                         member.openPages,
                         results?.childrenWithResults ?: 0,
-                        childCards = results?.children?.isNotEmpty() == true,
+                        childCards = results?.children?.any { it.needsFirstPractice } == true,
                     ),
                 otherPortals = others.filter { it.opensPortal },
                 studentSpaces = others.filter { it.role == MitraMembership.ROLE_STUDENT },
@@ -304,6 +304,6 @@ private fun PortalBeranda.withResults(results: FamilyResults.Loaded): PortalBera
                 family,
                 pages,
                 results.childrenWithResults,
-                childCards = results.children.isNotEmpty(),
+                childCards = results.children.any { it.needsFirstPractice },
             ),
     )

@@ -67,7 +67,7 @@ internal fun PortalSignOutDialog(
 ) {
     GotestDialog(
         title = stringResource(R.string.account_sign_out_title),
-        message = stringResource(R.string.account_sign_out_message),
+        message = stringResource(R.string.portal_sign_out_message),
         confirmText = stringResource(R.string.account_sign_out_confirm),
         onConfirm = onConfirm,
         onDismissRequest = onDismiss,

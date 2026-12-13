@@ -30,6 +30,9 @@ data class FamilyChildRow(
 
     val practiced: Boolean get() = lastSeenAt != null
 
+    /** The card offers "Beri latihan pertama": no plan yet and never practised (web childGivesPractice, 2320dfce). */
+    val needsFirstPractice: Boolean get() = plan == null && !practiced
+
     val subjects: List<ChildSubject> get() = listOfNotNull(weakestSubject, strongestSubject)
 }
 
