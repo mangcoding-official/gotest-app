@@ -84,23 +84,7 @@ fun NavGraphBuilder.mitraPortalScreens(navController: NavController) {
                 ),
         )
     }
-    composable<MitraStudentsDestination> { entry ->
-        val route = entry.toRoute<MitraStudentsDestination>()
-        StudentsRoute(
-            navigation =
-                StudentsNavigation(
-                    onBack = navController::navigateUp,
-                    onOpenProgress = { userId ->
-                        navController.navigate(
-                            MitraStudentProgressDestination(route.code, userId, route.family, closed = route.closed),
-                        )
-                    },
-                    onOpenSettings = {
-                        navController.navigate(MitraSettingsDestination(route.code, route.family, route.closed))
-                    },
-                ),
-        )
-    }
+    mitraStudentsScreen(navController)
     composable<MitraTeachersDestination> { entry ->
         val route = entry.toRoute<MitraTeachersDestination>()
         TeachersRoute(
@@ -135,6 +119,32 @@ fun NavGraphBuilder.mitraPortalScreens(navController: NavController) {
             onOpenPlan = { effect ->
                 navController.openPlan(PortalPlace(route.code, route.family, manager = true, route.closed), effect)
             },
+        )
+    }
+}
+
+/** Siswa/Anak; a keluarga's child card also opens Latihan and Rencana Belajar. */
+private fun NavGraphBuilder.mitraStudentsScreen(navController: NavController) {
+    composable<MitraStudentsDestination> { entry ->
+        val route = entry.toRoute<MitraStudentsDestination>()
+        StudentsRoute(
+            navigation =
+                StudentsNavigation(
+                    onBack = navController::navigateUp,
+                    onOpenProgress = { userId ->
+                        navController.navigate(
+                            MitraStudentProgressDestination(route.code, userId, route.family, closed = route.closed),
+                        )
+                    },
+                    onOpenSettings = {
+                        navController.navigate(MitraSettingsDestination(route.code, route.family, route.closed))
+                    },
+                    onOpenPage = { path, manager ->
+                        val args =
+                            PortalPageArgs(route.code, route.family, manager, PortalPages.fromClosedFlags(route.closed))
+                        portalAppPage(path)?.let { navController.openAnyPortalPage(args, it) }
+                    },
+                ),
         )
     }
 }

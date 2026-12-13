@@ -86,3 +86,15 @@ data class ChildSubject(
     @SerialName("percent") val percent: Double,
     @SerialName("total") val total: Int = 0,
 )
+
+/**
+ * A child's kabar on the keluarga Anak page, `students[].stats` of `GET /mitra/{code}/siswa` (uji ruang keluarga
+ * putaran 2): the same numbers as the Beranda card. Null for other kinds of Mitra and from a server without it.
+ */
+@Serializable
+data class ChildStats(
+    @SerialName("activeDays7") val activeDays7: Int = 0,
+    @SerialName("lastAttempt") val lastAttempt: ChildLastAttempt? = null,
+    @SerialName("weakestSubject") val weakestSubject: ChildSubject? = null,
+    @SerialName("strongestSubject") val strongestSubject: ChildSubject? = null,
+)

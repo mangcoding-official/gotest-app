@@ -47,6 +47,8 @@ data class StudentsNavigation(
     val onOpenProgress: (userId: Long) -> Unit,
     /** Ajukan paket: the app's Pengaturan. */
     val onOpenSettings: () -> Unit = {},
+    /** A portal page by its web path (`latihan`, `rencana`); [manager] as the page says of this member. */
+    val onOpenPage: (path: String, manager: Boolean) -> Unit = { _, _ -> },
 )
 
 /** Everything Siswa/Anak can do; the dialogs are opened through [onOpen]. */
@@ -61,6 +63,8 @@ data class StudentsActions(
     val onPickRoster: (educationLevel: String?) -> Unit = {},
     val onOpenProgress: (userId: Long) -> Unit = {},
     val onOpenSettings: () -> Unit = {},
+    /** Beri latihan and Rencana belajar on a keluarga's child card. */
+    val onOpenPage: (path: String) -> Unit = {},
 )
 
 @Composable
@@ -101,6 +105,7 @@ fun StudentsRoute(
                 },
                 onOpenProgress = navigation.onOpenProgress,
                 onOpenSettings = navigation.onOpenSettings,
+                onOpenPage = { path -> navigation.onOpenPage(path, state.page?.canManageStudents == true) },
             ),
         snackbar = snackbar,
         modifier = modifier,
@@ -123,12 +128,17 @@ fun StudentsScreen(
     val page = state.page
     PortalPageFrame(
         title = words.studentCap,
-        subtitle = page?.let { seatsLine(it, words) },
+        subtitle = page?.let { if (words.family) familySeatsLine(it) else seatsLine(it, words) },
         state = state,
         actions = actions.frame,
         snackbar = snackbar,
         modifier = modifier,
+        topActions = { if (words.family && page != null) AddChildAction(page, actions.onOpen) },
     ) { loaded ->
+        if (words.family) {
+            FamilyStudents(page = loaded, filter = filter, words = words, actions = actions)
+            return@PortalPageFrame
+        }
         StudentsHeaderButtons(page = loaded, words = words, onOpen = actions.onOpen)
         if (loaded.noPlan && loaded.canManageStudents) {
             val closed = stringResource(R.string.students_closed, words.studentCap)
@@ -149,6 +159,69 @@ fun StudentsScreen(
     }
     if (page != null) {
         StudentsDialogs(state = state, page = page, words = words, actions = actions)
+    }
+}
+
+/**
+ * A keluarga's Anak (uji ruang keluarga putaran 2): no Unggah Daftar, Tambah anak in the top bar, Undang as a link,
+ * one card per child, the removed children, and Cara anak masuk.
+ */
+@Composable
+private fun FamilyStudents(
+    page: StudentsPage,
+    filter: PremiumFilter,
+    words: PortalWords,
+    actions: StudentsActions,
+) {
+    if (page.noPlan && page.canManageStudents) {
+        val closed = stringResource(R.string.students_closed, words.studentCap)
+        CreateClosedNotice(
+            planEnded = false,
+            manager = true,
+            sentences = ClosedSentences(ended = closed, none = closed),
+            onOpenSettings = actions.onOpenSettings,
+        )
+    }
+    if (page.full) PortalNote(stringResource(R.string.family_full))
+    if (page.canManageStudents) {
+        GotestButton(
+            text = stringResource(R.string.family_invite_link),
+            onClick = { actions.onOpen(StudentsDialog.Invite) },
+            variant = GotestButtonVariant.Text,
+            size = GotestButtonSize.Small,
+            enabled = !page.full && !page.noPlan,
+        )
+    }
+    StudentsList(page = page, filter = filter, words = words, actions = actions)
+    RemovedChildren(rows = page.removedChildren, actions = actions)
+    if (page.canAddChild) FamilyLoginCard(page = page, onRenew = { actions.onOpen(StudentsDialog.NewFamilyCode) })
+}
+
+/** Tambah anak, the only button over a keluarga's Anak; closed while every place is taken or no plan runs. */
+@Composable
+private fun AddChildAction(
+    page: StudentsPage,
+    onOpen: (StudentsDialog) -> Unit,
+) {
+    if (!page.canAddChild) return
+    GotestButton(
+        text = stringResource(R.string.students_add_child),
+        onClick = { onOpen(StudentsDialog.AddChild) },
+        variant = GotestButtonVariant.Text,
+        size = GotestButtonSize.Small,
+        enabled = !page.full && !page.noPlan,
+    )
+}
+
+/** "2 dari 2 tempat anak terisi": a keluarga counts places for children, not kursi. */
+@Composable
+private fun familySeatsLine(page: StudentsPage): String? {
+    val seats = page.seats ?: return null
+    val limit = seats.limit
+    return when {
+        seats.unlimited -> stringResource(R.string.family_seats_unlimited, seats.used + seats.pending)
+        limit == null -> null
+        else -> stringResource(R.string.family_seats, seats.used + seats.pending, limit)
     }
 }
 

@@ -105,6 +105,8 @@ data class PortalStudent(
     /** `Y-m-d`. */
     @SerialName("examDate") val examDate: String? = null,
     @SerialName("premium") val premium: Boolean = false,
+    /** A keluarga's child only: activity, last attempt, and subjects; null elsewhere and from an older server. */
+    @SerialName("stats") val stats: ChildStats? = null,
 )
 
 /** An event code (kode event). */

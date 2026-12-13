@@ -1,5 +1,6 @@
 package com.gotest.app.feature.mitra.ui.students
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -57,7 +58,9 @@ internal fun StudentsForms(
         }
 
         StudentsDialog.AddChild -> {
-            ChildSheet(null, ChildForm(), state, onSubmit = { actions.onChild(ChildAction.Add(it)) }, onDismiss = close)
+            ChildSheet(null, ChildForm(), state, words.family, onSubmit = {
+                actions.onChild(ChildAction.Add(it))
+            }, onDismiss = close)
         }
 
         is StudentsDialog.EditChild -> {
@@ -69,7 +72,7 @@ internal fun StudentsForms(
                     student.examTarget.orEmpty(),
                     student.examDate.orEmpty(),
                 )
-            ChildSheet(student.name.orEmpty(), form, state, onSubmit = {
+            ChildSheet(student.name.orEmpty(), form, state, words.family, onSubmit = {
                 actions.onChild(ChildAction.Edit(student.id, it))
             }, onDismiss = close)
         }
@@ -236,12 +239,16 @@ private fun JoinCodeSheet(
     }
 }
 
-/** Tambah anak, or Ubah data {name} when [editing] names the child (web ChildFields). */
+/**
+ * Tambah anak, or Ubah data {name} when [editing] names the child (web ChildFields). A keluarga's exam example follows
+ * the level (uji ruang keluarga putaran 2).
+ */
 @Composable
 private fun ChildSheet(
     editing: String?,
     initial: ChildForm,
     state: PortalPageState<StudentsPage, StudentsDialog>,
+    family: Boolean,
     onSubmit: (ChildForm) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -255,7 +262,7 @@ private fun ChildSheet(
                 title =
                     editing?.let { stringResource(R.string.child_edit_title, it) }
                         ?: stringResource(R.string.child_add_title),
-                submitText = stringResource(if (editing != null) R.string.people_save else R.string.child_add_submit),
+                submitText = stringResource(childSubmit(editing != null, family)),
                 busyText = stringResource(R.string.people_saving),
                 description = if (editing == null) stringResource(R.string.child_add_text) else null,
                 submitEnabled = name.isNotBlank() && level.isNotEmpty(),
@@ -278,7 +285,7 @@ private fun ChildSheet(
             value = target,
             onValueChange = { target = it.take(CHILD_NAME_MAX) },
             label = stringResource(R.string.child_target),
-            placeholder = stringResource(R.string.child_target_placeholder),
+            placeholder = stringResource(targetExample(level, family)),
             supportingText = state.error("exam_target"),
             isError = state.error("exam_target") != null,
         )
@@ -324,6 +331,29 @@ private fun DeleteChildSheet(
         state.error(PortalPageState.FORM_ERROR)?.let { FieldError(it) }
     }
 }
+
+@StringRes
+private fun childSubmit(
+    editing: Boolean,
+    family: Boolean,
+): Int =
+    when {
+        editing -> R.string.people_save
+        family -> R.string.child_add_submit_family
+        else -> R.string.child_add_submit
+    }
+
+/** "Contoh: TKA SD 2027" for SD, "Contoh: TKA SMP 2027" for SMP in a keluarga; "Contoh: UTBK 2027" otherwise. */
+@StringRes
+internal fun targetExample(
+    level: String,
+    family: Boolean,
+): Int =
+    when {
+        family && level == "sd" -> R.string.child_target_placeholder_sd
+        family && level == "smp" -> R.string.child_target_placeholder_smp
+        else -> R.string.child_target_placeholder
+    }
 
 /** A child's nickname and exam goal: at most 60 letters, as the server takes. */
 private const val CHILD_NAME_MAX = 60

@@ -2,6 +2,7 @@ package com.gotest.app.feature.mitra.data
 
 import com.gotest.app.core.network.ApiError
 import com.gotest.app.feature.mitra.domain.ChildReplacements
+import com.gotest.app.feature.mitra.domain.ChildStats
 import com.gotest.app.feature.mitra.domain.ClassDetail
 import com.gotest.app.feature.mitra.domain.ClassPerson
 import com.gotest.app.feature.mitra.domain.JoinCode
@@ -138,8 +139,14 @@ class FakeMitraPeopleStore
                         student(202, "Sari", null, managed = true, level = "sd"),
                         student(203, "Rani", null, managed = true, level = "sma"),
                         student(204, "Tono", null, managed = true, level = "sd"),
-                    ),
+                    ).map { it.copy(stats = familyStats(it.userId)) },
             )
+
+        /** The kabar of the Anak page, the same numbers as the Beranda cards (fakeFamilyChildren). */
+        private fun familyStats(userId: Long): ChildStats? =
+            fakeFamilyChildren().firstOrNull { it.userId == userId }?.let { child ->
+                ChildStats(child.activeDays7 ?: 0, child.lastAttempt, child.weakestSubject, child.strongestSubject)
+            }
 
         private fun schoolTeachers() =
             TeachersPage(

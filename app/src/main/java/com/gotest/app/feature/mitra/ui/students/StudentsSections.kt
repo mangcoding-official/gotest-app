@@ -60,23 +60,46 @@ internal fun StudentsList(
 ) {
     val premium = page.premium
     if (premium != null) PremiumBar(page = page, filter = filter, onFilter = actions.onFilter)
-    if (page.canAddChild) FamilyCodeCard(page = page, onRenew = { actions.onOpen(StudentsDialog.NewFamilyCode) })
-    page.replacements.limit?.let { limit ->
-        val note = stringResource(R.string.replacements_note, page.replacements.used, limit)
-        PortalNote(if (page.replacements.used >= limit) stringResource(R.string.replacements_full, note) else note)
+    // A keluarga shows the family code under Cara anak masuk, and the replacements on Keluarkan (until they run out).
+    if (page.canAddChild && !words.family) {
+        FamilyCodeCard(page = page, onRenew = { actions.onOpen(StudentsDialog.NewFamilyCode) })
     }
+    ReplacementsNote(page = page, family = words.family)
     if (page.students.isEmpty() && page.invitations.isEmpty()) {
         Body(emptyText(page, words))
         return
     }
     page.invitations.forEach { invitation -> InvitationCard(invitation, actions.onOpen) }
-    val shown =
-        when {
-            premium == null || filter == PremiumFilter.All -> page.students
-            filter == PremiumFilter.Premium -> page.students.filter { it.premium }
-            else -> page.students.filterNot { it.premium }
+    shownStudents(page, filter).forEach { student ->
+        if (words.family) {
+            FamilyStudentCard(student = student, page = page, actions = actions)
+        } else {
+            StudentCard(student = student, page = page, actions = actions)
         }
-    shown.forEach { student -> StudentCard(student = student, page = page, actions = actions) }
+    }
+}
+
+/** The students the Premium filter keeps. */
+private fun shownStudents(
+    page: StudentsPage,
+    filter: PremiumFilter,
+): List<PortalStudent> =
+    when {
+        page.premium == null || filter == PremiumFilter.All -> page.students
+        filter == PremiumFilter.Premium -> page.students.filter { it.premium }
+        else -> page.students.filterNot { it.premium }
+    }
+
+/** Penggantian anak: always for others; for a keluarga only once they run out (Keluarkan shows the count). */
+@Composable
+private fun ReplacementsNote(
+    page: StudentsPage,
+    family: Boolean,
+) {
+    val limit = page.replacements.limit ?: return
+    val note = stringResource(R.string.replacements_note, page.replacements.used, limit)
+    val full = page.replacements.used >= limit
+    if (full || !family) PortalNote(if (full) stringResource(R.string.replacements_full, note) else note)
 }
 
 @OptIn(ExperimentalLayoutApi::class)

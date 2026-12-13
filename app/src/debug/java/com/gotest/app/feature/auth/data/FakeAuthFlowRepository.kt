@@ -97,7 +97,9 @@ class FakeAuthFlowRepository
             }
         }
 
-        private fun wrongPin() = AuthFlowError("pin", "Kode keluarga, nama, atau PIN belum cocok. Periksa lagi.")
+        // The server's text for a wrong PIN of a found child (ChildSignInController::WRONG_PIN_MESSAGE).
+        private fun wrongPin() =
+            AuthFlowError("pin", "PIN belum cocok. Coba lagi, atau minta PIN terbaru ke orang tua atau gurumu.")
 
         override suspend fun sendPhoneCode(phone: String): Result<String> {
             simulateLatency()
