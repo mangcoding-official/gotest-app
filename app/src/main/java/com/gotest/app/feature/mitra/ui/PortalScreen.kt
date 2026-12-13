@@ -23,6 +23,7 @@ import com.gotest.app.core.designsystem.component.GotestLoadingView
 import com.gotest.app.core.designsystem.component.GotestPullToRefresh
 import com.gotest.app.core.designsystem.icon.GotestIcons
 import com.gotest.app.core.designsystem.theme.GotestTheme
+import com.gotest.app.core.ui.ObserveAsEvents
 import com.gotest.app.feature.mitra.domain.CommunityNews
 import com.gotest.app.feature.mitra.domain.FamilyResults
 import com.gotest.app.feature.mitra.domain.MitraPortalPage
@@ -69,6 +70,8 @@ data class PortalNavigation(
     val onOpenRuang: (code: String) -> Unit,
     /** Pemberitahuan (Buat di latar belakang finished or stopped). */
     val onOpenNotices: () -> Unit = {},
+    /** After Keluar in the menu: the first screen, as from Profil. */
+    val onSignedOut: () -> Unit = {},
 )
 
 @Composable
@@ -77,9 +80,12 @@ fun PortalRoute(
     modifier: Modifier = Modifier,
     viewModel: PortalViewModel = hiltViewModel(),
     bell: NoticeBellViewModel = hiltViewModel(),
+    signOut: PortalSignOutViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val unread by bell.unread.collectAsStateWithLifecycle()
+    val signOutState by signOut.state.collectAsStateWithLifecycle()
+    ObserveAsEvents(signOut.signedOut) { navigation.onSignedOut() }
     // Back from a page on gotest.id: the numbers again, as the web reloads Beranda; the Pemberitahuan not read too.
     LifecycleResumeEffect(viewModel) {
         viewModel.refresh()
@@ -118,10 +124,15 @@ fun PortalRoute(
                 onOpenPortal = navigation.onOpenPortal,
                 onOpenRuang = navigation.onOpenRuang,
                 onOpenNotices = navigation.onOpenNotices,
+                onSignOut = {
+                    viewModel.setMenuOpen(false)
+                    signOut.ask()
+                },
             ),
         modifier = modifier,
         unreadNotices = unread,
     )
+    if (signOutState.showDialog) PortalSignOutDialog(onConfirm = signOut::confirm, onDismiss = signOut::dismiss)
 }
 
 data class PortalActions(
@@ -139,6 +150,8 @@ data class PortalActions(
     val onOpenNotices: (() -> Unit)? = null,
     /** Coba Lagi on a parent's "Hasil terbaru anak". */
     val onRetryFamilyResults: () -> Unit = {},
+    /** Keluar at the end of the menu (T1); null: no Keluar. */
+    val onSignOut: (() -> Unit)? = null,
 )
 
 @Composable
@@ -214,6 +227,7 @@ fun PortalScreen(
                     onOpenPortal = actions.onOpenPortal,
                     onOpenRuang = actions.onOpenRuang,
                     onDismiss = { actions.onMenuOpenChange(false) },
+                    onSignOut = actions.onSignOut,
                 ),
         )
     }

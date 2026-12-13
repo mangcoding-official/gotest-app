@@ -4,6 +4,7 @@ import com.gotest.app.core.network.ApiError
 import com.gotest.app.core.network.NetworkModule
 import com.gotest.app.feature.mitra.data.ApiMitraPortalRepository
 import com.gotest.app.feature.mitra.domain.PortalSeats
+import com.gotest.app.feature.mitra.domain.PortalSubscription
 import com.gotest.app.feature.ruang.data.ApiRuangRepository
 import com.gotest.app.feature.ruang.domain.PortalPages
 import kotlinx.coroutines.test.runTest
@@ -76,6 +77,8 @@ class ApiMitraPortalTest {
             assertEquals(1, page.teachers?.pending)
             assertEquals("Paket Sekolah 100", page.subscription?.planName)
             assertFalse(checkNotNull(page.subscription).noEndDate)
+            // A server without `trial` reads as no masa coba.
+            assertFalse(checkNotNull(page.subscription).trial)
             assertTrue(page.planActive)
             assertFalse(page.neverHadPlan)
             assertEquals(4, page.classesCount)
@@ -88,6 +91,18 @@ class ApiMitraPortalTest {
             assertEquals(0, page.bankQuestionsCount)
             assertEquals(3, page.publishedPracticeCount)
         }
+
+    @Test
+    fun aMasaCobaPlanSaysSo() {
+        // uji ruang keluarga 13 Des, T3: the Paket card on Beranda names the masa coba, as Pengaturan does.
+        val plan =
+            json.decodeFromString<PortalSubscription>(
+                """{"planName": "Keluarga", "endsAt": "2027-01-12T00:00:00+07:00", "trial": true}""",
+            )
+
+        assertTrue(plan.trial)
+        assertEquals("Keluarga", plan.planName)
+    }
 
     @Test
     fun teacherBerandaHasNoPlanTeachersOrClosedCounts() =

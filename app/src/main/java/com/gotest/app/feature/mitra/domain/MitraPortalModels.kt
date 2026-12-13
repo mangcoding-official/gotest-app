@@ -88,6 +88,8 @@ data class PortalSubscription(
     @SerialName("endsAt") val endsAt: String,
     /** Gratis Keluarga runs without an end date. */
     @SerialName("noEndDate") val noEndDate: Boolean = false,
+    /** A masa coba (`source` trial); false from a server without it (uji ruang keluarga 13 Des, T3). */
+    @SerialName("trial") val trial: Boolean = false,
 )
 
 @Serializable

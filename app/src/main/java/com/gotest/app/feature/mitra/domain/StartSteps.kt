@@ -66,9 +66,11 @@ data class StartChecklist(
             family: Boolean,
             pages: PortalPages = PortalPages(),
             childrenWithResults: Int = 0,
+            /** A parent's Beranda shows a card per child, which offers the first Latihan itself (T4). */
+            childCards: Boolean = false,
         ): StartChecklist {
             val manager = page.isManager
-            if (family && manager) return familyManager(page, pages, childrenWithResults)
+            if (family && manager) return familyManager(page, pages, childrenWithResults, childCards)
             val bank = page.bankQuestionsCount
             val practice = page.publishedPracticeCount
             val steps = mutableListOf<StartStep>()
@@ -94,17 +96,21 @@ data class StartChecklist(
 
         /**
          * A parent's steps (T-061 L6): add a child, give a Latihan from Gotest's questions, then see the results.
-         * Writing one's own questions stays in the menu (Bank Soal) instead of being the first step.
+         * Writing one's own questions stays in the menu (Bank Soal) instead of being the first step. While the child
+         * cards show, "Beri latihan pertama untuk {anak}" is there, so the Latihan step keeps its words and drops its
+         * button: one main button on Beranda (uji ruang keluarga 13 Des, T4; web `childGivesPractice`).
          */
         private fun familyManager(
             page: MitraPortalPage,
             pages: PortalPages,
             childrenWithResults: Int,
+            childCards: Boolean,
         ): StartChecklist {
             val steps = mutableListOf(StartStep(StartStepKey.Children, page.studentsCount, PATH_STUDENTS))
             val practice = page.publishedPracticeCount
             if (practice != null) {
-                steps += practiceStep(page, family = true, pages = pages, count = practice, fromBank = false)
+                val step = practiceStep(page, family = true, pages = pages, count = practice, fromBank = false)
+                steps += if (childCards && page.planActive) step.copy(webPath = null) else step
                 steps += StartStep(StartStepKey.Results, childrenWithResults, webPath = null)
             }
             return StartChecklist(steps, StartGuide.Practice.takeIf { practice != null })

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
@@ -17,6 +18,8 @@ import com.gotest.app.core.designsystem.component.GotestButton
 import com.gotest.app.core.designsystem.component.GotestButtonSize
 import com.gotest.app.core.designsystem.component.GotestButtonVariant
 import com.gotest.app.core.designsystem.component.GotestCard
+import com.gotest.app.core.designsystem.component.GotestChip
+import com.gotest.app.core.designsystem.component.GotestChipTone
 import com.gotest.app.core.designsystem.theme.GotestTheme
 import com.gotest.app.core.ui.GotestFormat
 import com.gotest.app.feature.mitra.domain.PortalSeats
@@ -38,11 +41,21 @@ fun ManagerStats(
     onOpenPage: (path: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // A parent adds a child from the Anak card while a seat is free (uji ruang keluarga 13 Des, T6).
+    val remaining = beranda.remainingSeats
+    val seatFree = remaining == null || remaining > 0
+    val addChild =
+        if (words.family && beranda.page.planActive && seatFree) {
+            StatAction(stringResource(R.string.students_add_child)) { onOpenPage(PATH_STUDENTS) }
+        } else {
+            null
+        }
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(GotestTheme.spacing.md)) {
         StatCard(
             label = words.studentCap,
             value = (seats.active + seats.pending).toString(),
             suffix = seats.limit?.let { stringResource(R.string.portal_stat_seats_of, it) },
+            action = addChild,
         ) {
             SeatLines(seats = seats, onOpenInvitations = { onOpenPage(PATH_STUDENTS) })
         }
@@ -52,7 +65,7 @@ fun ManagerStats(
                 value =
                     when {
                         seats.unlimited -> stringResource(R.string.portal_stat_unlimited)
-                        else -> beranda.remainingSeats?.toString() ?: stringResource(R.string.portal_stat_none)
+                        else -> remaining?.toString() ?: stringResource(R.string.portal_stat_none)
                     },
                 modifier = Modifier.weight(1f),
             )
@@ -150,14 +163,30 @@ private fun PlanCard(subscription: PortalSubscription?) {
         value = subscription?.planName ?: stringResource(R.string.portal_stat_none),
         large = false,
     ) {
-        subscription?.let {
-            Note(
-                if (it.noEndDate) {
-                    stringResource(R.string.portal_stat_no_end)
-                } else {
-                    stringResource(R.string.portal_stat_ends, wibDate(it.endsAt))
-                },
-            )
+        subscription?.let { PlanPeriod(it) }
+    }
+}
+
+/** The plan's period; a masa coba says so, as Pengaturan does (web PlanPeriod, T3). */
+@Composable
+private fun PlanPeriod(subscription: PortalSubscription) {
+    when {
+        subscription.noEndDate -> {
+            Note(stringResource(R.string.portal_stat_no_end))
+        }
+
+        subscription.trial -> {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(GotestTheme.spacing.xs),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                GotestChip(text = stringResource(R.string.portal_stat_trial), tone = GotestChipTone.Blue)
+                Note(stringResource(R.string.portal_stat_trial_until, wibDate(subscription.endsAt)))
+            }
+        }
+
+        else -> {
+            Note(stringResource(R.string.portal_stat_ends, wibDate(subscription.endsAt)))
         }
     }
 }
@@ -169,28 +198,46 @@ private fun StatCard(
     modifier: Modifier = Modifier,
     suffix: String? = null,
     large: Boolean = true,
+    action: StatAction? = null,
     extra: @Composable () -> Unit = {},
 ) {
     val colors = GotestTheme.colors
     val typography = MaterialTheme.typography
     GotestCard(modifier = modifier.fillMaxWidth(), verticalSpacing = GotestTheme.spacing.xs) {
         Text(text = label, style = typography.labelSmall, color = colors.textSecondary)
-        Text(
-            text =
-                buildAnnotatedString {
-                    append(value)
-                    suffix?.let {
-                        withStyle(SpanStyle(fontSize = typography.bodyMedium.fontSize, color = colors.textSecondary)) {
-                            append(it)
-                        }
-                    }
-                },
-            style = if (large) typography.headlineSmall else typography.titleSmall,
-            color = colors.textPrimary,
-        )
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(GotestTheme.spacing.md),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val suffixStyle = SpanStyle(fontSize = typography.bodyMedium.fontSize, color = colors.textSecondary)
+            Text(
+                text =
+                    buildAnnotatedString {
+                        append(value)
+                        suffix?.let { withStyle(suffixStyle) { append(it) } }
+                    },
+                modifier = Modifier.weight(1f),
+                style = if (large) typography.headlineSmall else typography.titleSmall,
+                color = colors.textPrimary,
+            )
+            action?.let {
+                GotestButton(
+                    text = it.label,
+                    onClick = it.onClick,
+                    variant = GotestButtonVariant.Text,
+                    size = GotestButtonSize.Small,
+                )
+            }
+        }
         extra()
     }
 }
+
+/** A link on the right of a card's number, such as Tambah anak. */
+private class StatAction(
+    val label: String,
+    val onClick: () -> Unit,
+)
 
 @Composable
 private fun Note(text: String) {

@@ -7,6 +7,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import com.gotest.app.R
 import com.gotest.app.core.web.rememberWebOpener
+import com.gotest.app.feature.auth.navigation.navigateToOnboardingClearingAll
 import com.gotest.app.feature.mitra.domain.PortalAppPage
 import com.gotest.app.feature.mitra.domain.portalAppPage
 import com.gotest.app.feature.mitra.domain.portalWebPath
@@ -79,6 +80,7 @@ fun NavGraphBuilder.mitraPortalScreens(navController: NavController) {
                     },
                     onOpenRuang = { code -> navController.navigate(RuangDestination(code)) },
                     onOpenNotices = { navController.navigate(NoticesDestination) },
+                    onSignedOut = navController::navigateToOnboardingClearingAll,
                 ),
         )
     }

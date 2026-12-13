@@ -43,11 +43,13 @@ data class PortalMenuActions(
     val onOpenPortal: (code: String) -> Unit,
     val onOpenRuang: (code: String) -> Unit,
     val onDismiss: () -> Unit,
+    /** Keluar under the menu (uji ruang keluarga 13 Des, T1); null: none. */
+    val onSignOut: (() -> Unit)? = null,
 )
 
 /**
- * The portal menu on a phone (MitraShell M3b): the Mitra's name, the items in groups with Beranda current, then
- * the account's other Mitra.
+ * The portal menu on a phone (MitraShell M3b): the Mitra's name, the items in groups with Beranda current, the
+ * account's other Mitra, then Keluar: a family phone is shared with the child (T1).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -92,6 +94,15 @@ fun PortalMenuSheet(
                 }
             }
             OtherMitra(beranda.otherPortals, beranda.studentSpaces, actions)
+            actions.onSignOut?.let { onSignOut ->
+                GotestButton(
+                    text = stringResource(R.string.account_sign_out_confirm),
+                    onClick = onSignOut,
+                    modifier = Modifier.fillMaxWidth(),
+                    variant = GotestButtonVariant.Plain,
+                    size = GotestButtonSize.Medium,
+                )
+            }
         }
     }
 }

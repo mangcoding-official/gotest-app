@@ -81,6 +81,26 @@ class StartChecklistTest {
     }
 
     @Test
+    fun aParentWithChildCardsHasOneMainButton() {
+        // uji ruang keluarga 13 Des, T4: a child card offers "Beri latihan pertama", so the step keeps its words only.
+        val page = page(bank = null, practice = 0, students = 1)
+        val withCards = StartChecklist.of(page, family = true, pages = NO_CLASSES, childCards = true)
+        val practice = withCards.steps.single { it.key == StartStepKey.Practice }
+
+        assertNull(practice.webPath)
+        assertEquals(PracticeStepText.Family, practice.practiceText)
+        assertFalse(practice.done)
+        assertNull("No filled button in the checklist", withCards.next)
+        // Without the cards (still loading, or no child yet) the step keeps Buat Latihan.
+        val withoutCards = StartChecklist.of(page, family = true, pages = NO_CLASSES)
+        assertEquals("latihan", withoutCards.steps.single { it.key == StartStepKey.Practice }.webPath)
+        // A plan that ended: the web keeps the step as it was.
+        val ended = page(bank = null, students = 1, planActive = false)
+        val endedSteps = StartChecklist.of(ended, family = true, pages = NO_CLASSES, childCards = true).steps
+        assertEquals("latihan", endedSteps.single { it.key == StartStepKey.Practice }.webPath)
+    }
+
+    @Test
     fun teacherWithoutAClassWaitsForThePengelola() {
         val checklist = StartChecklist.of(page(role = "pengajar", classes = 0, bank = 3), family = false)
 

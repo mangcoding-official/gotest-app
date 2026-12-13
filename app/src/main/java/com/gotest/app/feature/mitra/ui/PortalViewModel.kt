@@ -241,7 +241,7 @@ class PortalViewModel
                     _uiState.update { state ->
                         state.copy(
                             familyResults = loaded,
-                            beranda = state.beranda?.withResults(loaded.childrenWithResults),
+                            beranda = state.beranda?.withResults(loaded),
                         )
                     }
                 }
@@ -268,6 +268,7 @@ class PortalViewModel
             val member = listed ?: MitraMembership(code = code, name = page.organization.name, role = page.role)
             val family = member.type == MitraMembership.TYPE_FAMILY
             val others = all.filter { it.code != code && !it.former }
+            val results = _uiState.value.familyResults as? FamilyResults.Loaded
             return PortalBeranda(
                 page = page,
                 member = member,
@@ -277,7 +278,8 @@ class PortalViewModel
                         page,
                         family,
                         member.openPages,
-                        (_uiState.value.familyResults as? FamilyResults.Loaded)?.childrenWithResults ?: 0,
+                        results?.childrenWithResults ?: 0,
+                        childCards = results?.children?.isNotEmpty() == true,
                     ),
                 otherPortals = others.filter { it.opensPortal },
                 studentSpaces = others.filter { it.role == MitraMembership.ROLE_STUDENT },
@@ -294,5 +296,14 @@ class PortalViewModel
     }
 
 /** The checklist again once the children's results are known ("Lihat hasil anak"). */
-private fun PortalBeranda.withResults(childrenWithResults: Int): PortalBeranda =
-    copy(checklist = StartChecklist.of(page, family, pages, childrenWithResults))
+private fun PortalBeranda.withResults(results: FamilyResults.Loaded): PortalBeranda =
+    copy(
+        checklist =
+            StartChecklist.of(
+                page,
+                family,
+                pages,
+                results.childrenWithResults,
+                childCards = results.children.isNotEmpty(),
+            ),
+    )

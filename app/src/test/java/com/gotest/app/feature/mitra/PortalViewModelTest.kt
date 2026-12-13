@@ -189,13 +189,18 @@ class PortalViewModelTest {
 
             val results = vm.uiState.value.familyResults as FamilyResults.Loaded
             assertEquals(children, results.children)
-            val step = checkNotNull(vm.uiState.value.beranda).checklist.steps.last()
+            val steps = checkNotNull(vm.uiState.value.beranda).checklist.steps
+            val step = steps.last()
             assertEquals(StartStepKey.Results, step.key)
             assertEquals(1, step.count)
+            // The child cards offer the first Latihan, so the step has no second button (T4).
+            assertNull(steps.single { it.key == StartStepKey.Practice }.webPath)
 
             val none = viewModel(Portal(Result.success(PAGE.copy(children = emptyList()))), Result.success(family))
             dispatcher.scheduler.advanceUntilIdle()
             assertNull(none.uiState.value.familyResults)
+            val noneSteps = checkNotNull(none.uiState.value.beranda).checklist.steps
+            assertEquals("latihan", noneSteps.single { it.key == StartStepKey.Practice }.webPath)
         }
 
     @Before

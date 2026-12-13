@@ -137,6 +137,8 @@
     <string name="portal_stat_plan">Paket</string>
     <string name="portal_stat_no_end">Tanpa batas waktu</string>
     <string name="portal_stat_ends">Berlaku sampai %1$s</string>
+    <string name="portal_stat_trial">Masa coba</string>
+    <string name="portal_stat_trial_until">sampai %1$s</string>
     <string name="portal_stat_classes">Kelas</string>
     <string name="portal_stat_in_classes">%1$s di kelas Anda</string>
     <string name="portal_seat_rejected">%1$d siswa tidak bisa bergabung dalam 7 hari terakhir.</string>
