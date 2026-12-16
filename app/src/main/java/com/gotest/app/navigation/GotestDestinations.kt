@@ -382,6 +382,9 @@ import kotlinx.serialization.Serializable
     val family: Boolean = false,
     val manager: Boolean = true,
     val closed: Int = 0,
+    /** Opens "Mulai cepat" of a keluarga at once (T-071 D7), for [studentId] when not 0. */
+    val create: Boolean = false,
+    val studentId: Long = 0,
 )
 
 /**
@@ -450,6 +453,33 @@ import kotlinx.serialization.Serializable
     val manager: Boolean = true,
     val copyFrom: Long? = null,
     val closed: Int = 0,
+    /** Opens "Beri Latihan" of a keluarga at once (T-071 D3), on [subject] (its name) when Gotest has it. */
+    val create: Boolean = false,
+    val subject: String? = null,
+)
+
+/**
+ * "Hasil Latihan" of one attempt of a child, opened from Riwayat on Perkembangan (T-071 D2). What the row already
+ * knows comes along, since the server has no page for one attempt yet.
+ */
+@Serializable data class MitraAttemptDestination(
+    val code: String,
+    val studentName: String,
+    val title: String,
+    val submittedAt: String? = null,
+    val correct: Int = 0,
+    val total: Int = 0,
+    val score: Double = 0.0,
+    val manager: Boolean = true,
+    val closed: Int = 0,
+)
+
+/** "Tinjau Latihan" of a keluarga (T-071 D4): the Bank Soal [questions] (ids, comma separated) as one new Latihan. */
+@Serializable data class MitraPracticeReviewDestination(
+    val code: String,
+    val questions: String,
+    val manager: Boolean = true,
+    val closed: Int = 0,
 )
 
 /** One Latihan sekolah (web Mitra/Practice/Show). */
@@ -465,6 +495,14 @@ import kotlinx.serialization.Serializable
 @Serializable data class MitraDiscoverDestination(
     val code: String,
     val family: Boolean = false,
+    val manager: Boolean = true,
+    val closed: Int = 0,
+)
+
+/** One package of Temukan Soal on its own page, for a keluarga (T-071 D6). */
+@Serializable data class MitraDiscoverPackageDestination(
+    val code: String,
+    val packageId: Long,
     val manager: Boolean = true,
     val closed: Int = 0,
 )

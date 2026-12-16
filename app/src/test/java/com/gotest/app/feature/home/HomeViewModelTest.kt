@@ -4,7 +4,10 @@ import androidx.compose.runtime.snapshots.Snapshot
 import com.gotest.app.R
 import com.gotest.app.core.domain.repository.UserRepository
 import com.gotest.app.core.model.PackageType
+import com.gotest.app.core.model.PlanTier
+import com.gotest.app.core.model.Subscription
 import com.gotest.app.core.model.UserProfile
+import com.gotest.app.core.model.UserStats
 import com.gotest.app.core.session.SessionNotices
 import com.gotest.app.feature.home.domain.DashboardPage
 import com.gotest.app.feature.home.domain.DashboardRepository
@@ -32,7 +35,7 @@ import com.gotest.app.feature.tryout.domain.TryoutPackage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -46,6 +49,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
+import java.time.LocalDate
 
 /** T-026 A2c-1: Beranda keeps what it showed when a reload fails, and Cari waits for the typing to stop. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -58,9 +62,11 @@ class HomeViewModelTest {
             override suspend fun dashboard() = replies.removeFirst()
         }
 
+    private var profile = userProfile(managedBy = null)
+
     private val users =
         object : UserRepository {
-            override fun observeProfile(): Flow<UserProfile> = emptyFlow()
+            override fun observeProfile(): Flow<UserProfile> = flowOf(profile)
 
             override suspend fun updateProfile(
                 fullName: String,
@@ -185,6 +191,20 @@ class HomeViewModelTest {
         }
 
     @Test
+    fun aGateLeftOnThisPhoneIsNotOfferedToAChildAndStaysForTheParent() =
+        runTest {
+            profile = userProfile(managedBy = "Keluarga Rina")
+            gate.save(GateProgress("keluarga", guest = true))
+            replies += Result.success(DashboardPage())
+            val vm = viewModel()
+            backgroundScope.launch { vm.uiState.collect {} }
+            advanceUntilIdle()
+
+            assertNull((vm.uiState.value as HomeUiState.Ready).pendingGate)
+            assertEquals(GateProgress("keluarga", guest = true), gate.saved())
+        }
+
+    @Test
     fun theCardButtonFollowsTheWebsRules() {
         fun practice(item: PracticePackage) = HomePackage.Practice(item).actionLabel
 
@@ -231,4 +251,15 @@ class HomeViewModelTest {
             // A failed search shows no groups: "Tidak ada hasil yang cocok.", as on the web.
             assertEquals(SearchUiState.Results(query = "utbk"), vm.uiState.value)
         }
+
+    private fun userProfile(managedBy: String?) =
+        UserProfile(
+            id = "1",
+            fullName = "Raka Pratama",
+            email = "",
+            avatarUrl = null,
+            stats = UserStats(0, 0, 0, 0, 0, 0),
+            subscription = Subscription(PlanTier.FreeTrial, "", null, LocalDate.of(2027, 3, 10), null),
+            managedBy = managedBy,
+        )
 }

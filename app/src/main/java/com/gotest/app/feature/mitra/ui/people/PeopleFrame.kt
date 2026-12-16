@@ -59,7 +59,7 @@ data class PortalFrameActions(
 /**
  * A people page of the portal: top bar, then loading, the server's sentence for a page that cannot be opened (404,
  * with Kembali), an error with retry, or [content] in one scrolling column with pull to refresh. [scrollState] lets
- * a page scroll to one of its parts (Panduan).
+ * a page scroll to one of its parts (Panduan). [bottomBar] (T-071) shows with the content only.
  */
 @Composable
 fun <P : Any> PortalPageFrame(
@@ -71,6 +71,7 @@ fun <P : Any> PortalPageFrame(
     subtitle: String? = null,
     topActions: @Composable RowScope.() -> Unit = {},
     scrollState: ScrollState = rememberScrollState(),
+    bottomBar: @Composable (P) -> Unit = {},
     content: @Composable ColumnScope.(P) -> Unit,
 ) {
     Scaffold(
@@ -82,6 +83,11 @@ fun <P : Any> PortalPageFrame(
                 navigationIcon = { GotestBackButton(onClick = actions.onBack) },
                 actions = topActions,
             )
+        },
+        bottomBar = {
+            state.page
+                ?.takeIf { !state.isLoading && state.unavailable == null }
+                ?.let { bottomBar(it) }
         },
         snackbarHost = { SnackbarHost(snackbar) },
         containerColor = GotestTheme.colors.bgSubtle,

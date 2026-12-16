@@ -62,6 +62,7 @@ class HomeViewModel
                         avatarUrl = it.avatarUrl,
                         hasUnreadNotifications = false,
                         access = homeAccessLine(it.subscription),
+                        isChild = it.isChild,
                     )
                 }.onStart { emit(null) }
                 // The greeting waits for `/akun`; Beranda itself does not.
@@ -89,7 +90,8 @@ class HomeViewModel
                             profile = profile ?: HomeProfileSummary("", null, false),
                             page = load.page,
                             noSessionSpaces = load.noSessionSpaces,
-                            pendingGate = load.pendingGate,
+                            // The kept sign-up belongs to the phone, not the account: wait until we know it is not a child.
+                            pendingGate = load.pendingGate.takeIf { profile?.isChild == false },
                             packageType = packages,
                             activityType = activity,
                             isRefreshing = pulling,

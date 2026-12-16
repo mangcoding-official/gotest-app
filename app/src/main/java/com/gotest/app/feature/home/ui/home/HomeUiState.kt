@@ -23,6 +23,8 @@ data class HomeProfileSummary(
     val unreadNotices: Int = 0,
     /** The line under the greeting while the account's access is active (B1); null hides it. */
     val access: HomeAccessLine? = null,
+    /** A child account: its Beranda never offers a Mitra sign-up another person left on this phone (T-071 K21). */
+    val isChild: Boolean = false,
 )
 
 /** "Premium Masa Coba · aktif sampai 11 Mar 2027": the plan's name as the server writes it, and its end. */
