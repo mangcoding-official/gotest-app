@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Bagian bersama ruang keluarga (T-071). -->
 <resources>
-    <string name="family_target_title">Untuk siapa</string>
     <string name="family_target_one">Untuk %1$s</string>
-    <string name="family_target_all">Semua anak</string>
+    <string name="family_target_every">Untuk semua anak</string>
     <string name="family_target_give_one">Berikan ke %1$s</string>
     <string name="family_target_give_all">Berikan ke semua anak</string>
 </resources>

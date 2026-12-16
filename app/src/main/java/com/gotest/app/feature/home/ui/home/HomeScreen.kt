@@ -23,6 +23,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,6 +45,7 @@ import com.gotest.app.feature.notice.ui.NoticeBellViewModel
 import com.gotest.app.feature.practice.domain.PracticePackage
 import com.gotest.app.feature.practice.ui.catalog.PracticeStartElsewhere
 import com.gotest.app.feature.ruang.domain.RuangPractice
+import kotlinx.coroutines.launch
 
 @Composable
 fun HomeRoute(
@@ -70,10 +72,13 @@ fun HomeRoute(
         // Stays until closed, as the web's flash stays on the page.
         notice?.let { snackbar.showSnackbar(it, withDismissAction = true, duration = SnackbarDuration.Indefinite) }
     }
+    val scope = rememberCoroutineScope()
+    val offline = stringResource(R.string.auth_error_offline)
     ObserveAsEvents(familyStart.effects) { effect ->
         when (effect) {
             is FamilyStartEffect.Open -> actions.onOpenPracticeRunner(effect.attemptId, effect.name)
             is FamilyStartEffect.Refused -> actions.onOpenRuang(effect.code)
+            FamilyStartEffect.Offline -> scope.launch { snackbar.showSnackbar(offline) }
         }
     }
     var starting by remember { mutableStateOf<PracticePackage?>(null) }

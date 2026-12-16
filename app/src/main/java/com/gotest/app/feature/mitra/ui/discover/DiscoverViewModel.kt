@@ -110,7 +110,7 @@ class DiscoverViewModel
             val gone = family && exam != null && categories != null && categories.none { it.id == exam }
             if (!gone) return result
             exams.remember(code, null)
-            mutableFilters.update { it.copy(ujian = null, topik = null) }
+            mutableFilters.update { it.copy(ujian = null, mapel = null, topik = null) }
             return ask()
         }
 

@@ -25,7 +25,7 @@ class FamilyPracticeStartViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     @Test
-    fun aStartOpensTheAttemptAndARefusalOpensTheRuang() =
+    fun aStartOpensTheAttemptARefusalOpensTheRuangAndOfflineStays() =
         runTest {
             Dispatchers.setMain(StandardTestDispatcher(testScheduler))
             val vm = FamilyPracticeStartViewModel(practice)
@@ -34,8 +34,12 @@ class FamilyPracticeStartViewModelTest {
             vm.start("KEL", RuangPractice(id = 5, name = "Latihan Matematika"))
             assertEquals(FamilyStartEffect.Open(77, "Latihan Matematika"), vm.effects.first())
 
-            practice.startReply = ScriptedPracticeRepository.offline()
+            practice.startReply = Result.failure(IllegalStateException("refused"))
             vm.start("KEL", RuangPractice(id = 5, name = "Latihan Matematika"))
             assertEquals(FamilyStartEffect.Refused("KEL"), vm.effects.first())
+
+            practice.startReply = ScriptedPracticeRepository.offline()
+            vm.start("KEL", RuangPractice(id = 5, name = "Latihan Matematika"))
+            assertEquals(FamilyStartEffect.Offline, vm.effects.first())
         }
 }

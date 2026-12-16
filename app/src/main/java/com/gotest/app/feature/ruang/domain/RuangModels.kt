@@ -155,6 +155,13 @@ data class ProgressAttempt(
     @SerialName("total") val total: Int = 0,
     @SerialName("percent") val percent: Int = 0,
     @SerialName("score") val score: Double = 0.0,
+    /** Null from a server that does not send it yet, as the four after it. */
+    @SerialName("wrong") val wrong: Int? = null,
+    @SerialName("empty") val empty: Int? = null,
+    @SerialName("durationSeconds") val durationSeconds: Long? = null,
+    /** The one subject and topic of the whole attempt; null when mixed. */
+    @SerialName("subjectName") val subjectName: String? = null,
+    @SerialName("topicName") val topicName: String? = null,
 ) {
     companion object {
         const val KIND_PRACTICE = "latihan"

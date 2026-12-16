@@ -104,7 +104,7 @@ private fun ColumnScope.FamilyProgressContent(
     if (plan != null && page.plans.isNotEmpty()) {
         PlanPart(page, plan, PlanPartSpec(portalWords(family = true), family = true, busy = busy), actions.student)
     }
-    if (!page.student.former) UnfinishedCard(ContohStatis.unfinished)
+    page.openPractice?.takeIf { it.isNotEmpty() && !page.student.former }?.let { UnfinishedCard(it) }
     if (attempts.isNotEmpty()) {
         HistoryCard(attempts = attempts, onOpen = { actions.onOpenAttempt(it, page.student) })
     }

@@ -16,7 +16,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -32,6 +35,7 @@ import com.gotest.app.core.designsystem.component.GotestFilterPill
 import com.gotest.app.core.designsystem.theme.GotestTheme
 import com.gotest.app.feature.mitra.domain.DiscoverCard
 import com.gotest.app.feature.mitra.domain.DiscoverFilters
+import com.gotest.app.feature.mitra.domain.DiscoverOptions
 import com.gotest.app.feature.mitra.domain.DiscoverPage
 import com.gotest.app.feature.mitra.domain.FamilyChild
 import com.gotest.app.feature.mitra.domain.NamedOption
@@ -53,37 +57,61 @@ import com.gotest.app.feature.mitra.ui.plans.QuickPlanViewModel
 import com.gotest.app.feature.mitra.ui.plans.quickPlanActions
 
 /**
- * The pills above the packages of a keluarga: its children, then the exams.
- *
- * STATIS T-071: menunggu BE (saringan jenjang di `GET temukan-soal`). The child pills show but do not filter yet.
+ * The pills above the packages of a keluarga: its children, the exams, then the subjects. A child filters on their
+ * level; tapping the chosen child again shows every level.
  */
 @Composable
 internal fun FamilyDiscoverPills(
-    exams: List<NamedOption>,
+    options: DiscoverOptions,
     children: List<FamilyChild>,
     filters: DiscoverFilters,
     onApply: (DiscoverFilters) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(GotestTheme.spacing.sm)) {
-        FamilyChildPicker(children, selectedId = null, onSelect = {})
-        Row(
-            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(GotestTheme.spacing.sm),
-        ) {
-            val choose = { id: Long? -> if (filters.ujian != id) onApply(filters.copy(ujian = id, topik = null)) }
-            GotestFilterPill(
-                text = stringResource(R.string.discover_exam_all),
-                selected = filters.ujian == null,
-                onClick = { choose(null) },
-            )
-            exams.forEach { exam ->
-                GotestFilterPill(
-                    text = exam.name,
-                    selected = filters.ujian == exam.id,
-                    onClick = { choose(exam.id) },
-                )
+        // Two children of one level give the same list: the one tapped last is marked.
+        var tapped by rememberSaveable { mutableStateOf<Long?>(null) }
+        val matching = children.filter { it.level != null && it.level == filters.jenjang }
+        val chosen = matching.firstOrNull { it.userId == tapped } ?: matching.firstOrNull()
+        FamilyChildPicker(
+            children = children.filter { it.level != null },
+            selectedId = chosen?.userId,
+            onSelect = { child ->
+                val level = child.level.takeUnless { child.userId == chosen?.userId }
+                tapped = child.userId
+                if (level != filters.jenjang) onApply(filters.copy(jenjang = level, mapel = null))
+            },
+        )
+        OptionPills(stringResource(R.string.discover_exam_all), options.categories, filters.ujian) {
+            onApply(filters.copy(ujian = it, mapel = null, topik = null))
+        }
+        if (options.subjects.size > 1) {
+            OptionPills(stringResource(R.string.family_discover_subject_all), options.subjects, filters.mapel) {
+                onApply(filters.copy(mapel = it))
             }
+        }
+    }
+}
+
+/** One row of pills: [all], then every option. Tapping the chosen one does nothing. */
+@Composable
+private fun OptionPills(
+    all: String,
+    options: List<NamedOption>,
+    selected: Long?,
+    onChoose: (Long?) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(GotestTheme.spacing.sm),
+    ) {
+        GotestFilterPill(text = all, selected = selected == null, onClick = { if (selected != null) onChoose(null) })
+        options.forEach { option ->
+            GotestFilterPill(
+                text = option.name,
+                selected = selected == option.id,
+                onClick = { if (selected != option.id) onChoose(option.id) },
+            )
         }
     }
 }
@@ -223,10 +251,8 @@ private fun ColumnScope.PackageContent(
 }
 
 /**
- * "Masukkan ke Rencana Belajar", with "Berikan sebagai Latihan" under it. A Premium package outside the keluarga's plan
+ * "Masukkan ke Rencana Belajar". A Premium package outside the keluarga's plan
  * says so, and the parent may ask for another plan; without a running plan the bar says why nothing can be added.
- *
- * STATIS T-071: menunggu BE (memberi paket Temukan Soal sebagai Latihan). "Berikan sebagai Latihan" does nothing yet.
  */
 @Composable
 private fun PackageBar(
@@ -260,7 +286,6 @@ private fun PackageBar(
                         onClick = actions.onAddToPlan,
                         enabled = !refreshing,
                     ),
-                secondary = FamilyAction(stringResource(R.string.family_discover_give), {}),
             )
         }
     }

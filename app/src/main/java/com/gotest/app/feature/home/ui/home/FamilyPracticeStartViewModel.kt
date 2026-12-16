@@ -10,6 +10,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
+import java.io.IOException
 import javax.inject.Inject
 
 sealed interface FamilyStartEffect {
@@ -22,6 +23,9 @@ sealed interface FamilyStartEffect {
     data class Refused(
         val code: String,
     ) : FamilyStartEffect
+
+    /** No answer from the server: the child stays on Beranda and may try again. */
+    data object Offline : FamilyStartEffect
 }
 
 /** Starts a Latihan from the keluarga straight from Beranda (T-071 D12); a second tap meanwhile does nothing. */
@@ -46,7 +50,16 @@ class FamilyPracticeStartViewModel
                     val effect =
                         practice.startInRuang(code, item.id).fold(
                             onSuccess = { FamilyStartEffect.Open(it.id, item.name) },
-                            onFailure = { FamilyStartEffect.Refused(code) },
+                            onFailure = {
+                                if (it is IOException) {
+                                    FamilyStartEffect.Offline
+                                } else {
+                                    FamilyStartEffect
+                                        .Refused(
+                                            code,
+                                        )
+                                }
+                            },
                         )
                     _effects.send(effect)
                 }

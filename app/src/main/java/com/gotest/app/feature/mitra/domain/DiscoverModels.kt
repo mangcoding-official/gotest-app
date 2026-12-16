@@ -42,6 +42,7 @@ data class DiscoverCard(
     @SerialName("premium") val premium: Boolean = false,
     @SerialName("questionCount") val questionCount: Int = 0,
     @SerialName("mainTopic") val mainTopic: String? = null,
+    @SerialName("mainSubject") val mainSubject: String? = null,
     /** People who worked it, in any space. */
     @SerialName("users") val users: Int = 0,
 ) {
@@ -53,12 +54,15 @@ data class DiscoverCard(
     }
 }
 
-/** The query of the list, with the web's names: q, ujian, topik, jenis, sumber, urut, halaman. */
+/** The query of the list, with the web's names: q, ujian, mapel, topik, jenjang, jenis, sumber, urut, halaman. */
 @Serializable
 data class DiscoverFilters(
     @SerialName("q") val q: String = "",
     @SerialName("ujian") val ujian: Long? = null,
     @SerialName("topik") val topik: Long? = null,
+    /** A subject, and a level code (`educationLevel`): a keluarga picks both on the page itself. */
+    @SerialName("mapel") val mapel: Long? = null,
+    @SerialName("jenjang") val jenjang: String? = null,
     /** Empty, `latihan`, or `tryout`. */
     @SerialName("jenis") val jenis: String = "",
     /** Empty, `gotest`, or `komunitas`. */
@@ -72,6 +76,8 @@ data class DiscoverFilters(
         buildMap {
             if (q.isNotEmpty()) put("q", q)
             ujian?.let { put("ujian", it.toString()) }
+            mapel?.let { put("mapel", it.toString()) }
+            jenjang?.let { put("jenjang", it) }
             topik?.let { put("topik", it.toString()) }
             if (jenis.isNotEmpty()) put("jenis", jenis)
             if (sumber.isNotEmpty()) put("sumber", sumber)
@@ -86,7 +92,7 @@ data class DiscoverFilters(
     /** The same without the exam, which a keluarga picks on the page itself (T-071 D6). */
     val countWithoutExam: Int get() = chipCount - if (ujian != null) 1 else 0
 
-    val filtered: Boolean get() = q.isNotEmpty() || chipCount > 0
+    val filtered: Boolean get() = q.isNotEmpty() || chipCount > 0 || mapel != null || jenjang != null
 
     companion object {
         const val SORT_USED = "dipakai"
@@ -101,6 +107,7 @@ data class DiscoverFilters(
 @Serializable
 data class DiscoverOptions(
     @SerialName("categories") val categories: List<NamedOption> = emptyList(),
+    @SerialName("subjects") val subjects: List<NamedOption> = emptyList(),
     @SerialName("topics") val topics: List<NamedOption> = emptyList(),
 )
 

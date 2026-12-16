@@ -23,6 +23,8 @@ data class StudentProgressPage(
     @SerialName("plans") val plans: List<ProgressPlanOption> = emptyList(),
     /** The chosen plan's progress (`rencana`), the main plan by default; null without a plan. */
     @SerialName("planProgress") val planProgress: PlanProgress? = null,
+    /** The Latihan given that this child never finished; null outside a keluarga. */
+    @SerialName("openPractice") val openPractice: List<OpenPractice>? = null,
 ) {
     /** The plan shown, as the web picks it: the one of [planProgress], else the first. */
     val chosenPlan: ProgressPlanOption?
@@ -39,6 +41,15 @@ data class StudentProgressPage(
         const val PLAN_ARCHIVED = "archived"
     }
 }
+
+/** A Latihan the child has not finished yet, given on [givenAt]. */
+@Serializable
+data class OpenPractice(
+    @SerialName("id") val id: Long,
+    @SerialName("name") val name: String,
+    @SerialName("questionCount") val questionCount: Int = 0,
+    @SerialName("givenAt") val givenAt: String? = null,
+)
 
 @Serializable
 data class ProgressStudent(

@@ -1,18 +1,13 @@
 package com.gotest.app.feature.mitra.ui.progress
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -23,14 +18,10 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import com.gotest.app.R
 import com.gotest.app.core.designsystem.component.GotestBackButton
-import com.gotest.app.core.designsystem.component.GotestButton
-import com.gotest.app.core.designsystem.component.GotestButtonSize
-import com.gotest.app.core.designsystem.component.GotestButtonVariant
 import com.gotest.app.core.designsystem.component.GotestCard
 import com.gotest.app.core.designsystem.component.GotestTopAppBar
 import com.gotest.app.core.designsystem.theme.GotestTheme
@@ -40,6 +31,7 @@ import com.gotest.app.feature.mitra.ui.people.Body
 import com.gotest.app.feature.mitra.ui.people.PortalSectionHeader
 import com.gotest.app.feature.mitra.ui.scoreText
 import com.gotest.app.feature.ruang.ui.components.serverWindow
+import kotlin.math.roundToInt
 
 /** One attempt of a child as its row in Riwayat knows it. */
 @Immutable
@@ -50,11 +42,18 @@ data class FamilyAttempt(
     val correct: Int,
     val total: Int,
     val score: Double,
+    /** Null, as the rest, when the server did not send it. */
+    val wrong: Int? = null,
+    val empty: Int? = null,
+    val durationSeconds: Long? = null,
+    val subjectName: String? = null,
+    val topicName: String? = null,
 )
 
 /**
- * Hasil Latihan of one attempt (T-071 D2), opened from Riwayat. The answers per question and the wrong questions are
- * examples ([ContohStatis]) until the server sends them. [onGiveSimilar] is null for a child who left the family.
+ * Hasil Latihan of one attempt (T-071 D2), opened from Riwayat: the counts, the time, the subject and the topic. A
+ * parent never sees the answers or keys per question (aturan 11.15). [onGiveSimilar] is null for a child who left the
+ * family.
  */
 @Composable
 fun FamilyAttemptScreen(
@@ -93,10 +92,7 @@ fun FamilyAttemptScreen(
             verticalArrangement = Arrangement.spacedBy(spacing.lg),
         ) {
             ResultCard(attempt)
-            val answers = ContohStatis.answers(attempt.correct, attempt.total)
-            if (answers.isNotEmpty()) AnswersCard(answers)
-            val wrong = ContohStatis.wrongAnswers(attempt.correct, attempt.total)
-            if (wrong.isNotEmpty()) WrongCard(wrong, attempt.studentName)
+            DetailsCard(attempt)
         }
     }
 }
@@ -127,94 +123,51 @@ private fun ResultCard(attempt: FamilyAttempt) {
     }
 }
 
-/** A numbered cell per question, green or red. STATIS T-071: menunggu BE. */
-@OptIn(ExperimentalLayoutApi::class)
+/** What the server knows of the attempt, a line each; nothing when it sent none of it. */
 @Composable
-private fun AnswersCard(answers: List<Boolean>) {
-    val spacing = GotestTheme.spacing
-    val correct = answers.count { it }
-    GotestCard(modifier = Modifier.fillMaxWidth()) {
-        PortalSectionHeader(
-            title = stringResource(R.string.family_attempt_answers),
-            text = stringResource(R.string.family_attempt_answers_count, correct, answers.size - correct),
+private fun DetailsCard(attempt: FamilyAttempt) {
+    val rows =
+        listOfNotNull(
+            attempt.wrong?.let { stringResource(R.string.family_attempt_wrong_count) to it.toString() },
+            attempt.empty?.let { stringResource(R.string.family_attempt_empty_count) to it.toString() },
+            attempt.durationSeconds
+                ?.takeIf { it > 0 }
+                ?.let { stringResource(R.string.family_attempt_duration) to durationLabel(it) },
+            attempt.subjectName?.let { stringResource(R.string.family_attempt_subject) to it },
+            attempt.topicName?.let { stringResource(R.string.family_attempt_topic) to it },
         )
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(spacing.sm),
-            verticalArrangement = Arrangement.spacedBy(spacing.sm),
-        ) {
-            answers.forEachIndexed { index, right -> AnswerCell(number = index + 1, right = right) }
-        }
-    }
-}
-
-@Composable
-private fun AnswerCell(
-    number: Int,
-    right: Boolean,
-) {
-    val colors = GotestTheme.colors
-    val description =
-        stringResource(
-            if (right) R.string.family_attempt_answer_correct else R.string.family_attempt_answer_wrong,
-            number,
-        )
-    Box(
-        modifier =
-            Modifier
-                .size(GotestTheme.sizes.iconButton)
-                .background(
-                    color = if (right) colors.illustrationGreenSoft else colors.illustrationRedSoft,
-                    shape = MaterialTheme.shapes.small,
-                ).clearAndSetSemantics { contentDescription = description },
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = number.toString(),
-            style = MaterialTheme.typography.labelLarge,
-            color = if (right) colors.illustrationGreenDark else colors.illustrationRedDark,
-        )
-    }
-}
-
-/** The questions to go over together. STATIS T-071: menunggu BE; "Lihat soal" does nothing yet. */
-@Composable
-private fun WrongCard(
-    wrong: List<WrongAnswer>,
-    studentName: String,
-) {
-    val spacing = GotestTheme.spacing
-    GotestCard(modifier = Modifier.fillMaxWidth()) {
-        PortalSectionHeader(stringResource(R.string.family_attempt_wrong))
-        wrong.forEach { question ->
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(spacing.sm),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
-                    Text(
-                        text = stringResource(R.string.family_attempt_wrong_title, question.number, question.topic),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = GotestTheme.colors.textPrimary,
-                    )
-                    Body(
-                        stringResource(
-                            R.string.family_attempt_wrong_answer,
-                            studentName,
-                            question.answer,
-                            question.key,
-                        ),
-                    )
-                }
-                GotestButton(
-                    text = stringResource(R.string.family_attempt_see_question),
-                    onClick = {},
-                    variant = GotestButtonVariant.Plain,
-                    size = GotestButtonSize.Small,
+    if (rows.isEmpty()) return
+    GotestCard(modifier = Modifier.fillMaxWidth(), verticalSpacing = GotestTheme.spacing.sm) {
+        rows.forEach { (label, value) ->
+            Row(horizontalArrangement = Arrangement.spacedBy(GotestTheme.spacing.lg)) {
+                Body(label)
+                Text(
+                    text = value,
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = GotestTheme.colors.textPrimary,
+                    textAlign = TextAlign.End,
                 )
             }
         }
     }
 }
+
+/** "kurang dari 1 menit", "12 menit", or "1 jam 5 menit". */
+@Composable
+private fun durationLabel(seconds: Long): String {
+    val minutes = (seconds.toDouble() / SECONDS_PER_MINUTE).roundToInt()
+    if (minutes < 1) return stringResource(R.string.family_attempt_under_minute)
+    val hours = minutes / MINUTES_PER_HOUR
+    val rest = minutes % MINUTES_PER_HOUR
+    return listOfNotNull(
+        stringResource(R.string.family_attempt_hours, hours).takeIf { hours > 0 },
+        stringResource(R.string.family_attempt_minutes, rest).takeIf { rest > 0 },
+    ).joinToString(" ")
+}
+
+private const val SECONDS_PER_MINUTE = 60
+private const val MINUTES_PER_HOUR = 60
 
 @Preview(showBackground = true, widthDp = 440, heightDp = 800)
 @Composable
@@ -229,6 +182,11 @@ private fun FamilyAttemptScreenPreview() {
                     correct = 1,
                     total = 10,
                     score = 10.0,
+                    wrong = 8,
+                    empty = 1,
+                    durationSeconds = 725,
+                    subjectName = "Matematika",
+                    topicName = "Pecahan",
                 ),
             onBack = {},
             onGiveSimilar = {},

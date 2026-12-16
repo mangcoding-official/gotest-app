@@ -24,9 +24,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import com.gotest.app.R
-import com.gotest.app.core.designsystem.component.GotestButton
-import com.gotest.app.core.designsystem.component.GotestButtonSize
-import com.gotest.app.core.designsystem.component.GotestButtonVariant
 import com.gotest.app.core.designsystem.component.GotestCard
 import com.gotest.app.core.designsystem.component.GotestChip
 import com.gotest.app.core.designsystem.component.GotestChipTone
@@ -35,6 +32,7 @@ import com.gotest.app.core.designsystem.component.GotestProgressBar
 import com.gotest.app.core.designsystem.icon.GotestIcons
 import com.gotest.app.core.designsystem.theme.GotestTheme
 import com.gotest.app.core.ui.GotestFormat
+import com.gotest.app.feature.mitra.domain.OpenPractice
 import com.gotest.app.feature.mitra.ui.people.Body
 import com.gotest.app.feature.mitra.ui.people.PortalSectionHeader
 import com.gotest.app.feature.mitra.ui.scoreText
@@ -137,31 +135,28 @@ private fun SubjectRow(subject: ProgressSubject) {
     }
 }
 
-/** Latihan waiting for the child. STATIS T-071: menunggu BE; "Ingatkan" does nothing yet. */
+/** Latihan given that the child has not finished. */
 @Composable
 internal fun UnfinishedCard(
-    practices: List<UnfinishedPractice>,
+    practices: List<OpenPractice>,
     modifier: Modifier = Modifier,
 ) {
     GotestCard(modifier = modifier.fillMaxWidth()) {
         PortalSectionHeader(stringResource(R.string.family_progress_unfinished, practices.size))
         practices.forEach { practice ->
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(GotestTheme.spacing.sm),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            Column(verticalArrangement = Arrangement.spacedBy(GotestTheme.spacing.xxs)) {
                 Text(
-                    text =
-                        stringResource(R.string.family_progress_unfinished_line, practice.title, practice.questions),
-                    modifier = Modifier.weight(1f),
+                    text = practice.name,
                     style = MaterialTheme.typography.bodyMedium,
                     color = GotestTheme.colors.textPrimary,
                 )
-                GotestButton(
-                    text = stringResource(R.string.family_progress_remind),
-                    onClick = {},
-                    variant = GotestButtonVariant.Plain,
-                    size = GotestButtonSize.Small,
+                val made =
+                    wibDay(practice.givenAt)?.let {
+                        stringResource(R.string.family_progress_unfinished_made, GotestFormat.shortDate(it))
+                    }
+                Body(
+                    listOfNotNull(stringResource(R.string.content_questions, practice.questionCount), made)
+                        .joinToString(" · "),
                 )
             }
         }

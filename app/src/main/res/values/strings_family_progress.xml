@@ -13,8 +13,7 @@
     <string name="family_progress_subjects">Per pelajaran</string>
     <string name="family_progress_needs_practice">Perlu latihan</string>
     <string name="family_progress_unfinished">Belum dikerjakan (%1$d)</string>
-    <string name="family_progress_unfinished_line">%1$s · %2$d soal</string>
-    <string name="family_progress_remind">Ingatkan</string>
+    <string name="family_progress_unfinished_made">Dibuat %1$s</string>
     <string name="family_progress_history">Riwayat</string>
     <string name="family_progress_fraction">%1$d dari %2$d benar</string>
     <string name="family_progress_score">Nilai %1$s</string>
@@ -24,14 +23,14 @@
 
     <!-- Hasil satu Latihan -->
     <string name="family_attempt_title">Hasil Latihan %1$s</string>
-    <string name="family_attempt_answers">Jawaban per soal</string>
-    <string name="family_attempt_answers_count">%1$d benar · %2$d salah</string>
-    <string name="family_attempt_answer_correct">Soal %1$d, benar</string>
-    <string name="family_attempt_answer_wrong">Soal %1$d, salah</string>
-    <string name="family_attempt_wrong">Soal yang salah</string>
-    <string name="family_attempt_wrong_title">Soal %1$d · %2$s</string>
-    <string name="family_attempt_wrong_answer">Jawaban %1$s: %2$s · Kunci: %3$s</string>
-    <string name="family_attempt_see_question">Lihat soal</string>
+    <string name="family_attempt_wrong_count">Salah</string>
+    <string name="family_attempt_empty_count">Kosong</string>
+    <string name="family_attempt_duration">Lama mengerjakan</string>
+    <string name="family_attempt_under_minute">kurang dari 1 menit</string>
+    <string name="family_attempt_hours">%1$d jam</string>
+    <string name="family_attempt_minutes">%1$d menit</string>
+    <string name="family_attempt_subject">Pelajaran</string>
+    <string name="family_attempt_topic">Topik</string>
     <string name="family_attempt_give_similar">Beri Latihan serupa</string>
     <string name="family_attempt_back">Kembali ke perkembangan</string>
 </resources>

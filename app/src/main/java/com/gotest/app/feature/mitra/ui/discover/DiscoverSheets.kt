@@ -135,7 +135,15 @@ private fun FilterSheet(
             text = stringResource(R.string.discover_reset),
             onClick = {
                 val exam = draft.ujian.takeUnless { showExam }
-                edit(DiscoverFilters(q = draft.q, ujian = exam, urut = draft.urut))
+                edit(
+                    DiscoverFilters(
+                        q = draft.q,
+                        ujian = exam,
+                        mapel = draft.mapel,
+                        jenjang = draft.jenjang,
+                        urut = draft.urut,
+                    ),
+                )
             },
             variant = GotestButtonVariant.Text,
             size = GotestButtonSize.Small,

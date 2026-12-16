@@ -470,6 +470,12 @@ import kotlinx.serialization.Serializable
     val correct: Int = 0,
     val total: Int = 0,
     val score: Double = 0.0,
+    /** -1 when the server did not send it: a route has no nullable number. */
+    val wrong: Int = -1,
+    val empty: Int = -1,
+    val durationSeconds: Long = 0,
+    val subjectName: String? = null,
+    val topicName: String? = null,
     val manager: Boolean = true,
     val closed: Int = 0,
 )

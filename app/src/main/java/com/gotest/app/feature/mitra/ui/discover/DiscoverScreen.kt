@@ -159,7 +159,7 @@ fun DiscoverScreen(
                 page?.let { stringResource(R.string.discover_count, countText(it.total)) }
             },
     ) { loaded ->
-        if (family) FamilyDiscoverPills(loaded.options.categories, children, filters, actions.onApply)
+        if (family) FamilyDiscoverPills(loaded.options, children, filters, actions.onApply)
         SearchBar(filters, actions, filterCount = if (family) filters.countWithoutExam else filters.chipCount)
         FilterChips(loaded, filters, actions.onApply, showExam = !family)
         if (loaded.packages.isEmpty()) {
@@ -312,7 +312,7 @@ private fun PackageCard(
         }
         Text(text = card.name, style = MaterialTheme.typography.titleSmall, color = GotestTheme.colors.textPrimary)
         val line = stringResource(R.string.discover_card_line, card.questionCount, modeLabel(card))
-        Body(listOfNotNull(line, card.mainTopic).joinToString(" · "))
+        Body(listOfNotNull(line, card.mainSubject, card.mainTopic).joinToString(" · "))
         Body(stringResource(R.string.content_people, countText(card.users)))
     }
 }
