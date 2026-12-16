@@ -37,11 +37,13 @@ import com.gotest.app.core.designsystem.component.GotestLoadingView
 import com.gotest.app.core.designsystem.component.GotestPullToRefresh
 import com.gotest.app.core.designsystem.theme.GotestTheme
 import com.gotest.app.core.model.PackageType
+import com.gotest.app.core.ui.ObserveAsEvents
 import com.gotest.app.feature.home.domain.ContinueAttempt
 import com.gotest.app.feature.mitra.domain.GateProgress
 import com.gotest.app.feature.notice.ui.NoticeBellViewModel
 import com.gotest.app.feature.practice.domain.PracticePackage
 import com.gotest.app.feature.practice.ui.catalog.PracticeStartElsewhere
+import com.gotest.app.feature.ruang.domain.RuangPractice
 
 @Composable
 fun HomeRoute(
@@ -49,6 +51,7 @@ fun HomeRoute(
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = hiltViewModel(),
     bell: NoticeBellViewModel = hiltViewModel(),
+    familyStart: FamilyPracticeStartViewModel = hiltViewModel(),
 ) {
     val loaded by viewModel.uiState.collectAsStateWithLifecycle()
     val unread by bell.unread.collectAsStateWithLifecycle()
@@ -67,11 +70,17 @@ fun HomeRoute(
         // Stays until closed, as the web's flash stays on the page.
         notice?.let { snackbar.showSnackbar(it, withDismissAction = true, duration = SnackbarDuration.Indefinite) }
     }
+    ObserveAsEvents(familyStart.effects) { effect ->
+        when (effect) {
+            is FamilyStartEffect.Open -> actions.onOpenPracticeRunner(effect.attemptId, effect.name)
+            is FamilyStartEffect.Refused -> actions.onOpenRuang(effect.code)
+        }
+    }
     var starting by remember { mutableStateOf<PracticePackage?>(null) }
     HomeScreen(
         uiState = uiState,
         onEvent = viewModel::onEvent,
-        actions = actions,
+        actions = actions.copy(onStartFamilyPractice = familyStart::start),
         modifier = modifier,
         snackbarHostState = snackbar,
         onStartPractice = { starting = it },
@@ -111,6 +120,8 @@ data class HomeActions(
     val onOpenTryoutRunner: (attemptId: Long, packageName: String) -> Unit,
     val onOpenTryoutResult: (attemptId: Long) -> Unit,
     val onOpenRuang: (code: String) -> Unit,
+    /** Kerjakan or Latihan Lagi of a Latihan from the keluarga (T-071 D12); set by [HomeRoute]. */
+    val onStartFamilyPractice: (code: String, item: RuangPractice) -> Unit = { _, _ -> },
     /** A staff member's Mitra portal (T-058). */
     val onOpenPortal: (code: String) -> Unit,
     /** The banner's link, a gotest.id path or an https address. */
@@ -398,6 +409,7 @@ private fun LazyListScope.familyPracticeItem(
                 FamilyPracticeActions(
                     onContinue = actions.onOpenPracticeRunner,
                     onReview = actions.onOpenPracticeResult,
+                    onStart = actions.onStartFamilyPractice,
                     onOpenRuang = actions.onOpenRuang,
                     onRetry = { onEvent(HomeUiEvent.RetryFamilyPractice) },
                 ),

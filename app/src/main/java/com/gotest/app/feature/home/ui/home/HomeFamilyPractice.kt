@@ -70,6 +70,8 @@ data class FamilyPracticeSpace(
 internal data class FamilyPracticeActions(
     val onContinue: (attemptId: Long, name: String) -> Unit,
     val onReview: (attemptId: Long, name: String) -> Unit,
+    /** Kerjakan and Latihan Lagi: a new attempt at once. */
+    val onStart: (code: String, item: RuangPractice) -> Unit,
     val onOpenRuang: (code: String) -> Unit,
     val onRetry: () -> Unit,
 )
@@ -169,7 +171,7 @@ private fun ColumnScope.PracticeParts(
                 item = item,
                 onAction = {
                     val attempt = item.continueAttemptId
-                    if (attempt != null) actions.onContinue(attempt, item.name) else actions.onOpenRuang(space.code)
+                    if (attempt != null) actions.onContinue(attempt, item.name) else actions.onStart(space.code, item)
                 },
             )
         }
@@ -181,7 +183,7 @@ private fun ColumnScope.PracticeParts(
             DoneRow(
                 item = item,
                 onReview = { attempt -> actions.onReview(attempt, item.name) },
-                onAgain = { actions.onOpenRuang(space.code) },
+                onAgain = { actions.onStart(space.code, item) },
             )
         }
     }
@@ -286,7 +288,13 @@ private fun FamilyText(text: String) {
 }
 
 private val previewActions =
-    FamilyPracticeActions(onContinue = { _, _ -> }, onReview = { _, _ -> }, onOpenRuang = {}, onRetry = {})
+    FamilyPracticeActions(
+        onContinue = { _, _ -> },
+        onReview = { _, _ -> },
+        onStart = { _, _ -> },
+        onOpenRuang = {},
+        onRetry = {},
+    )
 
 @Preview(showBackground = true)
 @Composable

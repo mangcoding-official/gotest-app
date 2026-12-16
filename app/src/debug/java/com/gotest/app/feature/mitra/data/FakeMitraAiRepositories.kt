@@ -260,9 +260,16 @@ class FakeMitraAiRepository
         ): Result<AiSavedReply> {
             simulateLatency()
             val generation = generations[id] ?: return notFound()
-            val ids = generation.items.map { it.id }
+            val toBank = target == AiTarget.Bank
+            val ids = if (toBank) generation.items.map { bankQuestion(it.data) } else emptyList()
             generations[id] = generation.copy(items = emptyList())
-            return Result.success(AiSavedReply("${ids.size} soal AI disimpan.", ids))
+            return Result.success(AiSavedReply("${generation.items.size} soal AI disimpan.", ids))
+        }
+
+        private fun bankQuestion(data: JsonObject): Long {
+            val id = store.nextId()
+            store.questions[id] = FakeBankQuestion(FakeMitraBankStore.fromBody(id, data), null, ai = true)
+            return id
         }
 
         private fun draft(

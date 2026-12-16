@@ -15,6 +15,7 @@ import com.gotest.app.feature.mitra.domain.StudentProgressPage
 import com.gotest.app.feature.mitra.domain.StudyPlanRow
 import com.gotest.app.feature.mitra.domain.TopicOptions
 import com.gotest.app.feature.mitra.domain.examDateUnset
+import com.gotest.app.feature.mitra.domain.examsFor
 import com.gotest.app.feature.mitra.domain.missingTasks
 import com.gotest.app.feature.mitra.domain.quickPlanTasks
 import com.gotest.app.feature.mitra.domain.quickPlanTopics
@@ -58,6 +59,21 @@ class QuickPlanTest {
         topicOptions = TopicOptions(topics),
         gotestFallback = GotestFallback(questionCounts = counts),
     )
+
+    @Test
+    fun theExamsOfTheChildsLevelComeFirst() {
+        val exams =
+            listOf("SD/MI", "SD1", "SMA/SMK/MA", "TKA SD", "UTBK-SNBT").mapIndexed {
+                i,
+                n,
+                ->
+                NamedOption(i + 1L, n)
+            }
+        assertEquals(listOf("SD/MI", "TKA SD"), examsFor("sd", exams).map { it.name })
+        assertEquals(listOf("SMA/SMK/MA", "UTBK-SNBT"), examsFor("sma", exams).map { it.name })
+        assertEquals(exams, examsFor("kuliah", exams))
+        assertEquals(exams, examsFor(null, exams))
+    }
 
     @Test
     fun theDaysAreSpreadAndNeverBeforeTheStart() {

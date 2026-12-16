@@ -21,6 +21,25 @@ sealed interface QuickGoal {
     data object Routine : QuickGoal
 }
 
+/** The exams a child of [level] (`sd`, `smp`, …) sits: named after it, and UTBK for SMA. All of them when none fit. */
+fun examsFor(
+    level: String?,
+    exams: List<NamedOption>,
+): List<NamedOption> {
+    val code = level?.uppercase() ?: return exams
+    val words = if (code in SENIOR_LEVELS) setOf(code, "SMA", "UTBK") else setOf(code)
+    return exams
+        .filter { exam ->
+            exam.name
+                .uppercase()
+                .split(NOT_A_WORD)
+                .any { it in words }
+        }.ifEmpty { exams }
+}
+
+private val SENIOR_LEVELS = setOf("SMA", "SMK", "MA")
+private val NOT_A_WORD = Regex("[^A-Z0-9]+")
+
 /** The answers of "Mulai cepat". */
 data class QuickPlanDraft(
     val startsOn: String,

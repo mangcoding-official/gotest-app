@@ -11,6 +11,10 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -28,6 +32,7 @@ import com.gotest.app.feature.mitra.domain.PlansPage
 import com.gotest.app.feature.mitra.domain.QuickGoal
 import com.gotest.app.feature.mitra.domain.QuickPlanDraft
 import com.gotest.app.feature.mitra.domain.QuickPlanResult
+import com.gotest.app.feature.mitra.domain.examsFor
 import com.gotest.app.feature.mitra.ui.family.FamilyAction
 import com.gotest.app.feature.mitra.ui.family.FamilyBottomBar
 import com.gotest.app.feature.mitra.ui.family.FamilyChildPicker
@@ -150,7 +155,7 @@ private fun ColumnScope.QuickPlanFields(
         }
     }
     state.errors[QuickPlanViewModel.FIELD_CHILD]?.let { FieldError(it) }
-    GoalField(page.categories, draft, actions.onEdit)
+    GoalField(page.categories, state.child?.level, draft, actions.onEdit)
     state.errors[QuickPlanViewModel.FIELD_GOAL]?.let { FieldError(it) }
     Column(verticalArrangement = Arrangement.spacedBy(GotestTheme.spacing.xs)) {
         PortalDateField(
@@ -180,30 +185,40 @@ private fun FieldLabel(text: String) {
     Text(text = text, style = MaterialTheme.typography.labelLarge, color = GotestTheme.colors.textPrimary)
 }
 
-/** The exams Gotest has questions for, then "Ujian sekolah" and "Belajar rutin". */
+/**
+ * The exams of the child's level, then "Ujian sekolah" and "Belajar rutin"; "Ujian lain" opens the rest, so a parent
+ * does not read every exam Gotest has.
+ */
 @Composable
 private fun GoalField(
     exams: List<NamedOption>,
+    level: String?,
     draft: QuickPlanDraft,
     onEdit: (QuickPlanDraft) -> Unit,
 ) {
-    val goals =
-        exams.map { it.name to QuickGoal.Exam(it) } +
-            listOf(
-                stringResource(R.string.quick_plan_goal_school) to QuickGoal.School,
-                stringResource(R.string.quick_plan_goal_routine) to QuickGoal.Routine,
-            )
-    Column {
-        FieldLabel(stringResource(R.string.quick_plan_goal))
-        goals.forEach { (label, goal) ->
-            PlanRadioRow(
-                label = label,
-                selected = draft.goal == goal,
-                onSelect = { onEdit(draft.copy(goal = goal)) },
-            )
-        }
-    }
+    var all by rememberSaveable(level) { mutableStateOf(false) }
+    val chosen = (draft.goal as? QuickGoal.Exam)?.category
+    val usual = examsFor(level, exams)
+    val shown = if (all) exams else exams.filter { it in usual || it == chosen }
+    val goals: Map<String, QuickGoal> =
+        shown.associate { it.id.toString() to QuickGoal.Exam(it) } +
+            mapOf(KEY_SCHOOL to QuickGoal.School, KEY_ROUTINE to QuickGoal.Routine)
+    val options =
+        shown.map { SelectOption(it.id.toString(), it.name) } +
+            SelectOption(KEY_SCHOOL, stringResource(R.string.quick_plan_goal_school)) +
+            SelectOption(KEY_ROUTINE, stringResource(R.string.quick_plan_goal_routine))
+    val more = SelectOption(KEY_MORE, stringResource(R.string.quick_plan_goal_more))
+    PlanPills(
+        label = stringResource(R.string.quick_plan_goal),
+        options = if (shown.size < exams.size) options + more else options,
+        selected = goals.entries.firstOrNull { it.value == draft.goal }?.key,
+        onSelect = { key -> goals[key]?.let { onEdit(draft.copy(goal = it)) } ?: run { all = true } },
+    )
 }
+
+private const val KEY_SCHOOL = "school"
+private const val KEY_ROUTINE = "routine"
+private const val KEY_MORE = "more"
 
 /**
  * "Rencana yang akan dibuat". How many topics have enough questions is known only once the plan exists, so it says
