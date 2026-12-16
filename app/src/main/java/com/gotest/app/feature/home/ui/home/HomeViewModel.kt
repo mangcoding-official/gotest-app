@@ -13,6 +13,7 @@ import com.gotest.app.feature.ruang.domain.MitraMembership
 import com.gotest.app.feature.ruang.domain.RuangRepository
 import com.gotest.app.feature.ruang.ui.components.isChildOfFamily
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,6 +21,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
@@ -54,20 +56,30 @@ class HomeViewModel
         private var request: Job? = null
         private var familyRequest: Job? = null
 
+        /** Counts the reads of `/akun`: one that failed starts again with the next load of the page. */
+        private val accountReads = MutableStateFlow(0)
+        private var accountFailed = false
+
+        @OptIn(ExperimentalCoroutinesApi::class)
         private val profile =
-            userRepository
-                .observeProfile()
-                .map<_, HomeProfileSummary?> {
-                    HomeProfileSummary(
-                        firstName = it.firstName,
-                        avatarUrl = it.avatarUrl,
-                        hasUnreadNotifications = false,
-                        access = homeAccessLine(it.subscription),
-                        isChild = it.isChild,
-                    )
+            accountReads
+                .flatMapLatest {
+                    userRepository
+                        .observeProfile()
+                        .map<_, HomeProfileSummary?> {
+                            HomeProfileSummary(
+                                firstName = it.firstName,
+                                avatarUrl = it.avatarUrl,
+                                hasUnreadNotifications = false,
+                                access = homeAccessLine(it.subscription),
+                                isChild = it.isChild,
+                            )
+                        }.catch {
+                            accountFailed = true
+                            emit(null)
+                        }
+                    // The greeting waits for `/akun`; Beranda itself does not.
                 }.onStart { emit(null) }
-                // The greeting waits for `/akun`; Beranda itself does not.
-                .catch { emit(null) }
 
         val uiState: StateFlow<HomeUiState> =
             combine(
@@ -91,9 +103,12 @@ class HomeViewModel
                             profile = profile ?: HomeProfileSummary("", null, false),
                             page = load.page,
                             noSessionSpaces = load.noSessionSpaces,
-                            // The kept sign-up belongs to the phone, not the account: wait until we know it is not a
-                            // child.
-                            pendingGate = load.pendingGate.takeIf { profile?.isChild == false },
+                            // The kept sign-up belongs to the phone, not the account: never offered to a child. Without
+                            // `/akun` a student of any Mitra may be one.
+                            pendingGate =
+                                load.pendingGate.takeUnless {
+                                    profile?.isChild ?: load.page.schoolSpaces.any { it.isStudent }
+                                },
                             packageType = packages,
                             activityType = activity,
                             isRefreshing = pulling,
@@ -139,6 +154,10 @@ class HomeViewModel
 
         /** A failed reload keeps the page already shown; only a first load that fails shows the error. */
         private fun fetch() {
+            if (accountFailed) {
+                accountFailed = false
+                accountReads.update { it + 1 }
+            }
             request?.cancel()
             request =
                 viewModelScope.launch {

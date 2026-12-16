@@ -188,6 +188,23 @@ data class PracticeDraft(
     }
 }
 
+/** The Latihan [body] made although its answer got lost: new since [known], with the same name, exam, and questions. */
+fun madePractice(
+    page: PracticePage,
+    known: Set<Long>,
+    body: PracticeBody,
+): PracticeRow? {
+    val category = page.categories.firstOrNull { it.id == body.categoryId }?.name
+    return page.packages.firstOrNull { row ->
+        row.id !in known &&
+            !row.built &&
+            !row.archived &&
+            row.name == body.name &&
+            row.categoryName == category &&
+            row.questionCount == body.rules.sumOf { it.questionCount ?: 0 }
+    }
+}
+
 /** What Gotest holds for one rule (web `stock`), and how the form reads it. */
 data class RuleStock(
     /** The subtes or topik of a copied rule that Gotest no longer offers. */

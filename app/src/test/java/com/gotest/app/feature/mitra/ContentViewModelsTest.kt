@@ -27,7 +27,9 @@ import com.gotest.app.feature.mitra.domain.PracticeChildLogin
 import com.gotest.app.feature.mitra.domain.PracticeCopy
 import com.gotest.app.feature.mitra.domain.PracticeDetail
 import com.gotest.app.feature.mitra.domain.PracticeDetailPage
+import com.gotest.app.feature.mitra.domain.PracticeDraft
 import com.gotest.app.feature.mitra.domain.PracticePage
+import com.gotest.app.feature.mitra.domain.PracticeRow
 import com.gotest.app.feature.mitra.domain.PracticeSubject
 import com.gotest.app.feature.mitra.domain.SessionBody
 import com.gotest.app.feature.mitra.domain.SessionDetailPage
@@ -248,6 +250,83 @@ class ContentViewModelsTest {
             assertEquals(PortalEffect.OpenWeb(PracticeViewModel.BUILD_PATH), vm.effects.first())
         }
 
+    private fun PracticeDouble.keep(
+        id: Long,
+        body: PracticeBody,
+    ) {
+        val category = page.categories.first { it.id == body.categoryId }.name
+        val row = PracticeRow(id, body.name, category, body.rules.sumOf { it.questionCount ?: 0 })
+        page = page.copy(packages = listOf(row) + page.packages)
+    }
+
+    private fun beriLatihan(repo: PracticeDouble): PracticeViewModel {
+        val create = PracticeViewModel.ARG_CREATE to true
+        return practiceViewModel(repo, FAMILY, create, PracticeViewModel.ARG_SUBJECT to "pu")
+    }
+
+    @Test
+    fun aLatihanWhoseAnswerGotLostIsFoundInTheListAndNotSentAgain() =
+        runTest(dispatcher) {
+            val repo = PracticeDouble()
+            repo.onCreate = { repo.keep(77, it) }
+            val vm = beriLatihan(repo)
+            idle()
+            vm.submit()
+            idle()
+            assertEquals(77L, (vm.state.value.dialog as PracticeDialog.Sent).id)
+            assertEquals(1, repo.created.size)
+        }
+
+    @Test
+    fun berikanAgainAsksTheListFirstAndSendsOnlyWhatDidNotArrive() =
+        runTest(dispatcher) {
+            val repo = PracticeDouble()
+            val vm = beriLatihan(repo)
+            idle()
+            repo.listFails = true
+            vm.submit()
+            idle()
+            assertTrue(vm.state.value.dialog is PracticeDialog.Form)
+
+            // Still offline: nothing is sent without the list.
+            vm.submit()
+            idle()
+            assertEquals(1, repo.created.size)
+
+            // Back online, and the first one did arrive.
+            repo.listFails = false
+            repo.keep(78, repo.created.single())
+            vm.submit()
+            idle()
+            assertEquals(78L, (vm.state.value.dialog as PracticeDialog.Sent).id)
+            assertEquals(1, repo.created.size)
+
+            // The same Latihan given again on purpose is a new one.
+            vm.open(null)
+            vm.chooseGotest()
+            vm.editDraft { PracticeDraft.forFamily(repo.page, "pu") }
+            repo.create = Result.success(CreatedReply(id = 79))
+            vm.submit()
+            idle()
+            assertEquals(79L, (vm.state.value.dialog as PracticeDialog.Sent).id)
+            assertEquals(2, repo.created.size)
+        }
+
+    @Test
+    fun aLatihanThatDidNotArriveIsSentAgain() =
+        runTest(dispatcher) {
+            val repo = PracticeDouble()
+            val vm = beriLatihan(repo)
+            idle()
+            vm.submit()
+            idle()
+            repo.create = Result.success(CreatedReply(id = 80))
+            vm.submit()
+            idle()
+            assertEquals(80L, (vm.state.value.dialog as PracticeDialog.Sent).id)
+            assertEquals(2, repo.created.size)
+        }
+
     @Test
     fun beriLatihanOfTheRouteOpensOnceOnItsPelajaranAndGoesBackWhenClosed() =
         runTest(dispatcher) {
@@ -439,8 +518,11 @@ class ContentViewModelsTest {
     }
 
     private class PracticeDouble(
-        val page: PracticePage = PRACTICE,
+        var page: PracticePage = PRACTICE,
     ) : MitraPracticeRepository {
+        /** What the server does with a Latihan it gets, also when its answer is lost. */
+        var onCreate: (PracticeBody) -> Unit = {}
+        var listFails = false
         val copies = mutableListOf<Long?>()
         var create: Result<CreatedReply> = Result.failure(IOException())
         val created = mutableListOf<PracticeBody>()
@@ -455,6 +537,7 @@ class ContentViewModelsTest {
             copyFrom: Long?,
         ): Result<PracticePage> {
             copies += copyFrom
+            if (listFails) return Result.failure(IOException())
             return Result.success(if (copyFrom == null) page.copy(copyFrom = null) else page)
         }
 
@@ -471,6 +554,7 @@ class ContentViewModelsTest {
             body: PracticeBody,
         ): Result<CreatedReply> {
             created += body
+            onCreate(body)
             return create
         }
 

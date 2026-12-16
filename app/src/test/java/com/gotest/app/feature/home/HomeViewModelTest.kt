@@ -37,7 +37,7 @@ import com.gotest.app.feature.tryout.domain.TryoutPackage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -65,10 +65,12 @@ class HomeViewModelTest {
         }
 
     private var profile = userProfile(managedBy = null)
+    private var accountFails = false
 
     private val users =
         object : UserRepository {
-            override fun observeProfile(): Flow<UserProfile> = flowOf(profile)
+            override fun observeProfile(): Flow<UserProfile> =
+                flow { if (accountFails) throw IOException() else emit(profile) }
 
             override suspend fun updateProfile(
                 fullName: String,
@@ -180,6 +182,42 @@ class HomeViewModelTest {
 
             assertNull((vm.uiState.value as HomeUiState.Ready).pendingGate)
             assertEquals(GateProgress("keluarga", guest = true), gate.saved())
+        }
+
+    @Test
+    fun aGateLeftHalfWayStaysWithoutTheAccountAndTheNameComesBackWithTheNextLoad() =
+        runTest {
+            accountFails = true
+            gate.save(GateProgress("keluarga"))
+            replies += Result.success(DashboardPage())
+            replies += Result.success(DashboardPage())
+            val vm = viewModel()
+            backgroundScope.launch { vm.uiState.collect {} }
+            advanceUntilIdle()
+            val offline = vm.uiState.value as HomeUiState.Ready
+            assertEquals(GateProgress("keluarga"), offline.pendingGate)
+            assertEquals("", offline.profile.firstName)
+
+            accountFails = false
+            vm.onEvent(HomeUiEvent.Refresh)
+            advanceUntilIdle()
+
+            val ready = vm.uiState.value as HomeUiState.Ready
+            assertEquals(profile.firstName, ready.profile.firstName)
+            assertEquals(GateProgress("keluarga"), ready.pendingGate)
+        }
+
+    @Test
+    fun aGateLeftOnThisPhoneIsNotOfferedToAPossibleChildWithoutTheAccount() =
+        runTest {
+            accountFails = true
+            gate.save(GateProgress("keluarga"))
+            familyAndSchool()
+            val vm = viewModel()
+            backgroundScope.launch { vm.uiState.collect {} }
+            advanceUntilIdle()
+
+            assertNull((vm.uiState.value as HomeUiState.Ready).pendingGate)
         }
 
     /** A child of a keluarga that is a student of a school too, as the dashboard and `/akun` list them. */

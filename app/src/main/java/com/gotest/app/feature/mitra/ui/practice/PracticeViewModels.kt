@@ -2,13 +2,17 @@ package com.gotest.app.feature.mitra.ui.practice
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import com.gotest.app.core.network.ApiError
+import com.gotest.app.feature.mitra.domain.CreatedReply
 import com.gotest.app.feature.mitra.domain.FamilyChild
 import com.gotest.app.feature.mitra.domain.FamilyChildren
 import com.gotest.app.feature.mitra.domain.MitraPracticeRepository
+import com.gotest.app.feature.mitra.domain.PracticeBody
 import com.gotest.app.feature.mitra.domain.PracticeChildLogin
 import com.gotest.app.feature.mitra.domain.PracticeDetailPage
 import com.gotest.app.feature.mitra.domain.PracticeDraft
 import com.gotest.app.feature.mitra.domain.PracticePage
+import com.gotest.app.feature.mitra.domain.madePractice
 import com.gotest.app.feature.mitra.ui.content.toggled
 import com.gotest.app.feature.mitra.ui.people.PortalEffect
 import com.gotest.app.feature.mitra.ui.people.PortalPageViewModel
@@ -66,6 +70,12 @@ class PracticeViewModel
 
         /** The form was opened by the page before this one, so closing it goes back there (a keluarga). */
         private var openedByRoute = false
+
+        /** A Latihan sent without an answer: the server may have made it. */
+        private var unanswered: Unanswered? = null
+
+        /** The Latihan made here, also while the list on screen does not show them yet. */
+        private val made = mutableSetOf<Long>()
 
         private val mutableChildren = MutableStateFlow<List<FamilyChild>>(emptyList())
 
@@ -177,7 +187,7 @@ class PracticeViewModel
                     ?.categories
                     ?.firstOrNull { it.id == form.categoryId }
             val draft = if (family) form.named(category) else form
-            write(fieldsOf(draft), { practice.createPractice(code, draft.body()) }, announce = !family) { reply ->
+            write(fieldsOf(draft), { send(draft.body()) }, announce = !family) { reply ->
                 if (family) {
                     PracticeDialog.Sent(reply.id, draft)
                 } else {
@@ -186,6 +196,48 @@ class PracticeViewModel
                 }
             }
         }
+
+        /**
+         * Sends a Latihan once: when the answer got lost, the list says whether the server made it, right away and
+         * again before the same Latihan is sent another time. Without the list nothing is sent.
+         */
+        private suspend fun send(body: PracticeBody): Result<CreatedReply> {
+            val earlier = unanswered?.takeIf { it.body == body }
+            val found = if (earlier == null) Result.success(null) else find(earlier)
+            return found.fold(
+                onSuccess = { reply -> reply?.let { Result.success(it) } ?: create(body) },
+                onFailure = { Result.failure(it) },
+            )
+        }
+
+        private suspend fun create(body: PracticeBody): Result<CreatedReply> {
+            val listed =
+                state.value.page
+                    ?.packages
+                    .orEmpty()
+                    .map { it.id }
+            val sent = Unanswered(body, made + listed)
+            val reply = practice.createPractice(code, body).onSuccess { made += it.id }
+            val error = reply.exceptionOrNull()
+            val answered = error == null || (error is ApiError && error.status < SERVER_ERROR)
+            unanswered = sent.takeUnless { answered }
+            val found = if (answered) null else find(sent).getOrNull()
+            return found?.let { Result.success(it) } ?: reply
+        }
+
+        private suspend fun find(sent: Unanswered): Result<CreatedReply?> =
+            practice.practice(code, null).map { page ->
+                madePractice(page, sent.known, sent.body)?.let { row ->
+                    unanswered = null
+                    made += row.id
+                    CreatedReply(id = row.id)
+                }
+            }
+
+        private data class Unanswered(
+            val body: PracticeBody,
+            val known: Set<Long>,
+        )
 
         override fun afterWrite() {
             super.afterWrite()
@@ -215,6 +267,8 @@ class PracticeViewModel
             const val WRITE_PATH = "bank-soal/tulis"
             const val AI_PATH = "bank-soal/ai"
             const val BANK_PATH = "bank-soal"
+
+            private const val SERVER_ERROR = 500
 
             private val FORM_FIELDS =
                 setOf(
