@@ -206,10 +206,16 @@ private fun HomeDashboard(
     ) {
         homeHeaderItems(uiState, actions, onEvent)
         item(key = "stats") {
+            val familyStats = uiState.familyStats
             HomeStatsRow(
-                stats = page.stats,
+                stats = familyStats ?: page.stats,
                 onSeeHistory = actions.onSeeAllActivity,
-                showSource = page.showsGotestSource,
+                source =
+                    when {
+                        familyStats != null -> R.string.child_stats_source
+                        page.showsGotestSource -> R.string.home_stats_source
+                        else -> null
+                    },
             )
         }
         item(key = "continue") {
@@ -256,16 +262,20 @@ private fun LazyListScope.homeHeaderItems(
         item(key = "banner") { HomeBanner(banner = banner, onOpen = actions.onOpenLink) }
     }
     uiState.pendingGate?.let { gate -> homeGateItem(gate, actions, onEvent) }
-    uiState.familyPractice?.let { familyPracticeItem(it, actions, onEvent) }
+    uiState.familyPractice?.let { load ->
+        familyPracticeItem(
+            load = load,
+            showQuestionsDone = uiState.familyStats == null,
+            actions = actions,
+            onEvent = onEvent,
+        )
+    }
     items(page.mitraTasks, key = { "tasks-${it.organizationCode}" }) { card ->
         HomeMitraTaskCard(card = card, onOpen = { actions.onOpenRuang(card.organizationCode) })
     }
-    // A keluarga already on "Latihan dari keluarga" shows its "{n} soal dikerjakan" there only, not twice.
-    val familyCodes = (uiState.familyPractice as? FamilyPracticeLoad.Loaded)?.spaces?.map { it.code }.orEmpty()
-    items(page.schoolSpaces, key = { "space-${it.code}" }) { space ->
+    items(uiState.spaceCards, key = { "space-${it.code}" }) { space ->
         HomeSchoolSpaceCard(
             space = space,
-            showQuestionsDone = space.code !in familyCodes,
             onOpenRuang = { actions.onOpenRuang(space.code) },
             onOpenPortal = { actions.onOpenPortal(space.code) },
             hasSessions = space.code !in uiState.noSessionSpaces,
@@ -377,15 +387,21 @@ private fun HomeScreenErrorPreview() {
 /** A child's "Latihan dari keluarga" at the top of Beranda (T-061 L10). */
 private fun LazyListScope.familyPracticeItem(
     load: FamilyPracticeLoad,
+    showQuestionsDone: Boolean,
     actions: HomeActions,
     onEvent: (HomeUiEvent) -> Unit,
 ) {
     item(key = "family-practice") {
         HomeFamilyPracticeCard(
             load = load,
-            onContinue = actions.onOpenPracticeRunner,
-            onOpenRuang = actions.onOpenRuang,
-            onRetry = { onEvent(HomeUiEvent.RetryFamilyPractice) },
+            actions =
+                FamilyPracticeActions(
+                    onContinue = actions.onOpenPracticeRunner,
+                    onReview = actions.onOpenPracticeResult,
+                    onOpenRuang = actions.onOpenRuang,
+                    onRetry = { onEvent(HomeUiEvent.RetryFamilyPractice) },
+                ),
+            showQuestionsDone = showQuestionsDone,
         )
     }
 }

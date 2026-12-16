@@ -51,7 +51,16 @@ class PlansViewModel
 
         override suspend fun fetch(): Result<PlansPage> = plans.plans(code)
 
-        fun openCreate() = open(PlansDialog.Create(PlanDraft.of(null, today())))
+        /** The full form; in a keluarga for [studentId], or for the only child (T-071 D7). */
+        fun openCreate(studentId: Long? = null) {
+            val students =
+                state.value.page
+                    ?.students
+                    .orEmpty()
+            val child = (students.firstOrNull { it.userId == studentId } ?: students.singleOrNull()).takeIf { family }
+            val empty = PlanDraft.of(null, today())
+            open(PlansDialog.Create(child?.let { empty.toggleStudent(it.userId, it, creating = true) } ?: empty))
+        }
 
         /** A change in Buat Rencana; its errors stay until it is sent again. */
         fun editDraft(change: (PlanDraft) -> PlanDraft) =

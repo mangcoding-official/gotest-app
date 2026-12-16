@@ -1,5 +1,6 @@
 package com.gotest.app.feature.auth.ui.components
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -65,11 +66,26 @@ data class MitraGateRibbon(
  */
 internal fun MitraGateRibbon?.registerHeading(codeStep: Boolean): Pair<Int, Int> =
     when {
-        codeStep -> R.string.register_code_title to R.string.register_code_subtitle
+        codeStep -> codeHeading(family = this?.family == true)
         this == null -> R.string.register_title to R.string.register_subtitle
         family -> R.string.register_parent_title to R.string.register_parent_subtitle
         else -> R.string.register_owner_title to R.string.register_owner_subtitle
     }
+
+/** "Cek email kamu", or "Cek email Anda" for a parent. */
+private fun codeHeading(family: Boolean): Pair<Int, Int> =
+    if (family) {
+        R.string.register_parent_code_title to R.string.register_parent_code_subtitle
+    } else {
+        R.string.register_code_title to R.string.register_code_subtitle
+    }
+
+/** An app [message] of Daftar for a parent ([family]), who reads "Anda" (T-071 D8); the other messages name nobody. */
+@StringRes
+internal fun parentMessage(
+    @StringRes message: Int,
+    family: Boolean,
+): Int = if (family && message == R.string.auth_error_offline) R.string.parent_offline else message
 
 /** Title and subtitle of Masuk inside the gate (review R-5); null outside it. */
 internal fun MitraGateRibbon?.loginHeading(): Pair<Int, Int>? =

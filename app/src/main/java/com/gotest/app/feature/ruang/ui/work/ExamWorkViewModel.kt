@@ -15,6 +15,8 @@ import com.gotest.app.feature.ruang.domain.ExamAnswer
 import com.gotest.app.feature.ruang.domain.ExamContent
 import com.gotest.app.feature.ruang.domain.ExamRepository
 import com.gotest.app.feature.ruang.domain.ExamWorkPage
+import com.gotest.app.feature.ruang.domain.RuangRepository
+import com.gotest.app.feature.ruang.ui.components.isFamily
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -78,6 +80,7 @@ class ExamWorkViewModel
         private val repository: ExamRepository,
         private val local: ExamLocalStore,
         private val elapsed: ElapsedClock,
+        private val ruang: RuangRepository,
     ) : ViewModel() {
         // Read by name (the UjianWorkDestination fields), so the view model also runs in unit tests.
         val code: String = checkNotNull(savedStateHandle[ARG_CODE])
@@ -105,6 +108,11 @@ class ExamWorkViewModel
 
         init {
             load()
+            // Only the words depend on it, so the paper never waits for it.
+            viewModelScope.launch {
+                val family = ruang.isFamily(code)
+                _uiState.update { it.copy(family = family) }
+            }
         }
 
         fun onEvent(event: ExamWorkEvent) {
@@ -187,7 +195,7 @@ class ExamWorkViewModel
         private fun load() {
             loops?.cancel()
             // Pinning is the phone's, not the page's: Android tells only changes, so it is kept (A2b review ulang 1).
-            _uiState.update { ExamWorkUiState(blockIndex = it.blockIndex, pinned = it.pinned) }
+            _uiState.update { ExamWorkUiState(blockIndex = it.blockIndex, pinned = it.pinned, family = it.family) }
             viewModelScope.launch {
                 val token = local.deviceToken(attemptId)
                 (if (quiz) repository.quizWork(code, attemptId, token) else repository.work(code, attemptId, token))

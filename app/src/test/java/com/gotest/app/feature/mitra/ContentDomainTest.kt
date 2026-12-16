@@ -8,6 +8,7 @@ import com.gotest.app.feature.mitra.domain.PortalAppPage
 import com.gotest.app.feature.mitra.domain.PracticeCategory
 import com.gotest.app.feature.mitra.domain.PracticeCopy
 import com.gotest.app.feature.mitra.domain.PracticeDraft
+import com.gotest.app.feature.mitra.domain.PracticePage
 import com.gotest.app.feature.mitra.domain.PracticeSubject
 import com.gotest.app.feature.mitra.domain.PracticeTimer
 import com.gotest.app.feature.mitra.domain.PracticeTopic
@@ -108,6 +109,51 @@ class ContentDomainTest {
     }
 
     @Test
+    fun aKeluargaStartsOnTheJenjangOfItsChildAndThePelajaranByName() {
+        assertEquals(6L, PracticeDraft.forFamily(FAMILY_PAGE).categoryId)
+
+        val known = PracticeDraft.forFamily(FAMILY_PAGE, " matematika ")
+        assertEquals(6L, known.categoryId)
+        assertEquals(RuleDraft(subjectId = 21), known.rules.single())
+
+        // Only in another Jenjang: that one. Unknown: nothing chosen.
+        assertEquals(3L, PracticeDraft.forFamily(FAMILY_PAGE, "Penalaran Umum").categoryId)
+        assertEquals(listOf(RuleDraft()), PracticeDraft.forFamily(FAMILY_PAGE, "Sejarah").rules)
+        assertNull(PracticeDraft.forFamily(FAMILY_PAGE.copy(categories = emptyList()), "Matematika").categoryId)
+    }
+
+    @Test
+    fun aKeluargasLatihanIsNamedAfterItsPelajaranUntilAParentNamesIt() {
+        val draft = PracticeDraft(categoryId = 6)
+        assertEquals("", draft.shownName(SD))
+        val maths = draft.withRule(0) { it.copy(subjectId = 21) }
+        assertEquals("Latihan Matematika", maths.shownName(SD))
+        val topic = maths.withRule(0) { it.copy(topicId = 201) }
+        assertEquals("Latihan Matematika: Pecahan", topic.shownName(SD))
+        val two = topic.addRule().withRule(1) { it.copy(subjectId = 22) }
+        assertEquals("Latihan Matematika, IPA", two.shownName(SD))
+
+        val own = topic.copy(name = "Persiapan ulangan", ownName = true)
+        assertEquals("Persiapan ulangan", own.withRule(0) { it.copy(subjectId = 22) }.named(SD).name)
+        // Emptied by the parent: sent with the name of its pelajaran.
+        assertEquals("Latihan Matematika: Pecahan", own.copy(name = " ").named(SD).name)
+    }
+
+    @Test
+    fun aKeluargasRuleFitsWhatGotestHolds() {
+        // 12 soal Matematika, none of them hard.
+        assertEquals(RuleDraft(21, count = "10"), RuleDraft(21, difficulty = "hard", count = "30").fitted(SD))
+        assertEquals("3", RuleDraft(22).fitted(SD).count)
+        assertEquals(RuleDraft(), RuleDraft().fitted(SD))
+
+        val draft = PracticeDraft(categoryId = 6)
+        assertFalse(draft.ready(SD))
+        assertTrue(draft.withRule(0) { it.copy(subjectId = 21) }.ready(SD))
+        assertFalse(draft.withRule(0) { it.copy(subjectId = 22) }.ready(SD))
+        assertFalse(draft.withRule(0) { it.copy(subjectId = 99) }.ready(SD))
+    }
+
+    @Test
     fun jadwalkanStartsWithEveryStudentAndAKnownPackage() {
         val page =
             SessionsPage(
@@ -160,6 +206,27 @@ class ContentDomainTest {
                         ),
                     ),
                 ),
+            )
+        val SD =
+            PracticeCategory(
+                6,
+                "SD/MI",
+                listOf(
+                    PracticeSubject(
+                        21,
+                        "Matematika",
+                        available = 12,
+                        levels = mapOf("easy" to 7, "medium" to 5, "hard" to 0),
+                        topics = listOf(PracticeTopic(201, "Pecahan", 12)),
+                    ),
+                    PracticeSubject(22, "IPA", available = 3, levels = mapOf("easy" to 3)),
+                ),
+            )
+        val FAMILY_PAGE =
+            PracticePage(
+                organization = MitraRef("Keluarga Contoh", "CONTOH"),
+                categories = CATEGORIES + SD,
+                childLevels = listOf("sd"),
             )
     }
 }

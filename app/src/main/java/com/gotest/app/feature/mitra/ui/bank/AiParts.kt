@@ -173,7 +173,7 @@ internal fun AiDrafts(
  * drafts already made stay above).
  */
 @Composable
-private fun ContinueButton(
+internal fun ContinueButton(
     generation: AiGeneration,
     failed: Boolean,
     busy: Boolean,
@@ -284,7 +284,6 @@ private fun AiDraftCard(
     busy: Boolean,
     actions: AiActions,
 ) {
-    val question = draft.asQuestion()
     GotestCard(modifier = Modifier.fillMaxWidth(), verticalSpacing = GotestTheme.spacing.sm) {
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(GotestTheme.spacing.xs),
@@ -293,34 +292,7 @@ private fun AiDraftCard(
             Body(stringResource(R.string.ai_draft_n, number))
             GotestChip(text = draft.labelText, tone = labelTone(draft))
         }
-        val notes =
-            listOfNotNull(
-                draft.labelNote.takeIf { it.isNotBlank() },
-                draft.cognitiveLevel,
-                stringResource(R.string.ai_versions, draft.versions).takeIf { draft.versions > 0 },
-                draft.rubricSummary,
-            )
-        if (notes.isNotEmpty()) Body(notes.joinToString(" · "))
-        draft.reasons.forEach { Body("• $it") }
-        Body(questionTypeLabel(question.type))
-        RichText(content = question.prompt.orEmpty(), isHtml = true, style = MaterialTheme.typography.bodyMedium)
-        DraftChoices(question.type, question.content)
-        Body(
-            stringResource(
-                R.string.exam_paper_key,
-                keyText(
-                    question.type,
-                    question.content,
-                    question.answerKey,
-                ).ifEmpty {
-                    "-"
-                },
-            ),
-        )
-        question.explanation?.takeIf { it.isNotBlank() }?.let {
-            Body(stringResource(R.string.ai_explanation))
-            RichText(content = it, isHtml = true, style = MaterialTheme.typography.bodySmall)
-        }
+        AiDraftQuestion(draft)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(GotestTheme.spacing.xs)) {
             AiButton(stringResource(R.string.ai_save_to_place, place), !busy) { actions.onSave(draft) }
             AiButton(stringResource(R.string.ai_edit_first), !busy) { actions.onEdit(draft) }
@@ -340,6 +312,30 @@ private fun AiDraftCard(
     }
 }
 
+/** What the check says about a draft, then its question, key, and pembahasan. */
+@Composable
+internal fun AiDraftQuestion(draft: AiDraft) {
+    val question = draft.asQuestion()
+    val notes =
+        listOfNotNull(
+            draft.labelNote.takeIf { it.isNotBlank() },
+            draft.cognitiveLevel,
+            stringResource(R.string.ai_versions, draft.versions).takeIf { draft.versions > 0 },
+            draft.rubricSummary,
+        )
+    if (notes.isNotEmpty()) Body(notes.joinToString(" · "))
+    draft.reasons.forEach { Body("• $it") }
+    Body(questionTypeLabel(question.type))
+    RichText(content = question.prompt.orEmpty(), isHtml = true, style = MaterialTheme.typography.bodyMedium)
+    DraftChoices(question.type, question.content)
+    val key = keyText(question.type, question.content, question.answerKey).ifEmpty { "-" }
+    Body(stringResource(R.string.exam_paper_key, key))
+    question.explanation?.takeIf { it.isNotBlank() }?.let {
+        Body(stringResource(R.string.ai_explanation))
+        RichText(content = it, isHtml = true, style = MaterialTheme.typography.bodySmall)
+    }
+}
+
 /** The options, statements, or pairs of a draft, read only, drawn like the question itself (web DraftBody). */
 @Composable
 private fun DraftChoices(
@@ -351,7 +347,7 @@ private fun DraftChoices(
 }
 
 @Composable
-private fun AiButton(
+internal fun AiButton(
     text: String,
     enabled: Boolean,
     onClick: () -> Unit,
@@ -365,7 +361,7 @@ private fun AiButton(
     )
 }
 
-private fun labelTone(draft: AiDraft): GotestChipTone =
+internal fun labelTone(draft: AiDraft): GotestChipTone =
     when {
         !draft.aiChecked && draft.label == AiDraft.LABEL_SAFE -> GotestChipTone.Grey
         draft.label == AiDraft.LABEL_SAFE -> GotestChipTone.Grey
@@ -410,7 +406,14 @@ internal fun AiEditForm(
             }.values
             .distinct()
             .forEach { FieldError(it) }
-        val place = stringResource(if (view.toBank) R.string.bank_title else R.string.ai_place_paper)
+        val place =
+            stringResource(
+                when {
+                    view.familyBank -> R.string.family_bank_title
+                    view.toBank -> R.string.bank_title
+                    else -> R.string.ai_place_paper
+                },
+            )
         GotestButton(
             text =
                 if (busy) {

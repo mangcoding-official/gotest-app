@@ -7,6 +7,8 @@ import com.gotest.app.core.model.PackageType
 import com.gotest.app.core.model.Subscription
 import com.gotest.app.feature.home.domain.DashboardAttempt
 import com.gotest.app.feature.home.domain.DashboardPage
+import com.gotest.app.feature.home.domain.DashboardStats
+import com.gotest.app.feature.home.domain.SchoolSpace
 import com.gotest.app.feature.mitra.domain.GateProgress
 import com.gotest.app.feature.practice.domain.PracticePackage
 import com.gotest.app.feature.tryout.domain.TryoutPackage
@@ -153,6 +155,25 @@ sealed interface HomeUiState {
                 } else {
                     page.practicePackages.map(HomePackage::Practice)
                 }.take(MAX_PACKAGES)
+
+        /** The Mitra cards: a keluarga on "Latihan dari keluarga" has its way in there, in every state (T-071 K22). */
+        val spaceCards: List<SchoolSpace>
+            get() {
+                val families = familyPractice?.spaces.orEmpty().map { it.code }
+                return page.schoolSpaces.filterNot { it.isStudent && it.code in families }
+            }
+
+        /**
+         * A child account's numbers come from its keluarga (T-071 K24); null keeps the Gotest numbers: another kind of
+         * account, or the ruang keluarga could not be read.
+         */
+        val familyStats: DashboardStats?
+            get() =
+                (familyPractice as? FamilyPracticeLoad.Loaded)
+                    ?.takeIf { profile.isChild }
+                    ?.spaces
+                    ?.singleOrNull()
+                    ?.stats
 
         /**
          * "Mulai dari sini" (B2): with nothing in progress, the first of the dashboard's Latihan packages not started

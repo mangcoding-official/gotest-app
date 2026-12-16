@@ -3,6 +3,7 @@ package com.gotest.app.feature.multiplayer.ui
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.gotest.app.feature.multiplayer.domain.FamilySpaces
 import com.gotest.app.feature.multiplayer.domain.GameChoice
 import com.gotest.app.feature.multiplayer.domain.GameChoicePreferences
 import com.gotest.app.feature.multiplayer.domain.GameProblem
@@ -82,6 +83,7 @@ class MainBarengViewModel
         private val repository: MainBarengRepository,
         private val elapsed: ElapsedClock,
         private val choices: GameChoicePreferences,
+        private val families: FamilySpaces,
     ) : ViewModel(),
         MainBarengActions {
         /** The Mitra code of this space, or null for Gotest.id. Read by name, so unit tests can set it. */
@@ -121,11 +123,18 @@ class MainBarengViewModel
         override fun load() {
             _uiState.update { it.copy(loading = true, loadFailed = false) }
             viewModelScope.launch {
+                val family = async { space != null && families.isFamily(space) }
                 repository
                     .hub(space)
                     .onSuccess { page ->
+                        val inFamily = family.await()
                         _uiState.update {
-                            it.copy(loading = false, hub = page, draft = it.draft.withLastChoice(choices.last(space)))
+                            it.copy(
+                                loading = false,
+                                hub = page,
+                                family = inFamily,
+                                draft = it.draft.withLastChoice(choices.last(space)),
+                            )
                         }
                         refreshHub()
                         if (initialCode != null || action == ACTION_JOIN) openJoin(initialCode.orEmpty())

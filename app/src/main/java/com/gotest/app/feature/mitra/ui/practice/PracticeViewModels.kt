@@ -1,7 +1,11 @@
 package com.gotest.app.feature.mitra.ui.practice
 
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
+import com.gotest.app.feature.mitra.domain.FamilyChild
+import com.gotest.app.feature.mitra.domain.FamilyChildren
 import com.gotest.app.feature.mitra.domain.MitraPracticeRepository
+import com.gotest.app.feature.mitra.domain.PracticeChildLogin
 import com.gotest.app.feature.mitra.domain.PracticeDetailPage
 import com.gotest.app.feature.mitra.domain.PracticeDraft
 import com.gotest.app.feature.mitra.domain.PracticePage
@@ -15,27 +19,40 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** What opens over the Latihan list: how to make one (S7), then the rule form of "Ambil acak dari soal Gotest". */
+/**
+ * What opens over the Latihan list: how to make one (S7), then the rule form of "Ambil acak dari soal Gotest". In a
+ * keluarga the form and [Sent] take the whole screen (T-071 D3).
+ */
 sealed interface PracticeDialog {
     data object Choose : PracticeDialog
 
     data class Form(
         val draft: PracticeDraft,
     ) : PracticeDialog
+
+    /** "Latihan terkirim" of a keluarga: what was sent, and how a child signs in once the server has said so. */
+    data class Sent(
+        val id: Long,
+        val draft: PracticeDraft,
+        val childLogin: PracticeChildLogin? = null,
+    ) : PracticeDialog
 }
 
 /**
  * Latihan sekolah (web Mitra/Practice/Index, T-058 A4-3): the Mitra's Latihan, Buat Latihan from Gotest topics, and
- * Buat Salinan of one ([ARG_COPY], web `?salin=`). A Latihan from the Bank Soal is built on gotest.id.
+ * Buat Salinan of one ([ARG_COPY], web `?salin=`). A Latihan from the Bank Soal is built on gotest.id. In a keluarga
+ * [ARG_CREATE] opens Beri Latihan at once, on the pelajaran [ARG_SUBJECT] when given (T-071 D3).
  */
 @HiltViewModel
 class PracticeViewModel
     @Inject
     constructor(
-        savedStateHandle: SavedStateHandle,
+        private val savedStateHandle: SavedStateHandle,
         private val practice: MitraPracticeRepository,
+        private val familyChildren: FamilyChildren,
     ) : PortalPageViewModel<PracticePage, PracticeDialog>() {
         val code: String = checkNotNull(savedStateHandle[ARG_CODE])
         val family: Boolean = savedStateHandle[ARG_FAMILY] ?: false
@@ -47,31 +64,97 @@ class PracticeViewModel
         /** Buat Salinan opens once (S2): the list loads again without it afterwards. */
         private var copyFrom: Long? = savedStateHandle[ARG_COPY]
 
+        /** The form was opened by the page before this one, so closing it goes back there (a keluarga). */
+        private var openedByRoute = false
+
+        private val mutableChildren = MutableStateFlow<List<FamilyChild>>(emptyList())
+
+        /** The children of a keluarga, for "Untuk siapa"; empty for any other Mitra and until they are read. */
+        val children: StateFlow<List<FamilyChild>> = mutableChildren.asStateFlow()
+
         init {
             start()
         }
 
-        override suspend fun fetch(): Result<PracticePage> =
-            practice.practice(code, copyFrom).onSuccess { page ->
-                if (copyFrom == null) return@onSuccess
-                copyFrom = null
-                val copy = page.copyFrom
-                if (copy != null && page.canCreate) {
-                    open(PracticeDialog.Form(PracticeDraft.of(page.categories, classes(page), copy)))
-                }
+        override suspend fun fetch(): Result<PracticePage> {
+            if (family && mutableChildren.value.isEmpty()) loadChildren()
+            return practice.practice(code, copyFrom).onSuccess { page ->
+                openCopy(page)
+                openFromRoute(page)
             }
+        }
+
+        private fun loadChildren() {
+            viewModelScope.launch { familyChildren.of(code).onSuccess { mutableChildren.value = it } }
+        }
+
+        private fun openCopy(page: PracticePage) {
+            if (copyFrom == null) return
+            copyFrom = null
+            val copy = page.copyFrom
+            if (copy == null || !page.canCreate) return
+            openedByRoute = family
+            val draft =
+                if (family) {
+                    PracticeDraft.forFamily(page, copy = copy)
+                } else {
+                    PracticeDraft.of(page.categories, classes(page), copy)
+                }
+            open(PracticeDialog.Form(draft))
+        }
+
+        /** Beri Latihan of the route opens once, also after the app was closed by the system and comes back. */
+        private fun openFromRoute(page: PracticePage) {
+            if (!family || savedStateHandle.get<Boolean>(ARG_CREATE) != true) return
+            savedStateHandle[ARG_CREATE] = false
+            if (!page.canCreate) return
+            openedByRoute = true
+            val subject = savedStateHandle.get<String>(ARG_SUBJECT)
+            val form = subject != null && page.categories.isNotEmpty()
+            open(
+                if (form) PracticeDialog.Form(PracticeDraft.forFamily(page, subject)) else PracticeDialog.Choose,
+            )
+        }
 
         /** The classes a Latihan may be given to; none in a Mitra without Kelas (`pages.classes`, a keluarga). */
         private fun classes(page: PracticePage) = if (pages.classes) page.classes else emptyList()
 
         fun openCreate() {
+            openedByRoute = false
             if (state.value.page?.canCreate == true) open(PracticeDialog.Choose)
+        }
+
+        /** Closes Beri Latihan of a keluarga: back to the page that opened it, else to the list. */
+        fun close() {
+            when {
+                state.value.busy -> {
+                    Unit
+                }
+
+                openedByRoute -> {
+                    openedByRoute = false
+                    emit(PortalEffect.Closed)
+                }
+
+                else -> {
+                    open(null)
+                }
+            }
+        }
+
+        /** Another way to give a Latihan (a keluarga): its own page, with the list behind it. */
+        fun chooseWay(path: String) {
+            openedByRoute = false
+            open(null)
+            emit(PortalEffect.OpenWeb(path))
         }
 
         /** "Ambil acak dari soal Gotest": the rule form on the first category. */
         fun chooseGotest() {
             val page = state.value.page ?: return
-            open(PracticeDialog.Form(PracticeDraft.of(page.categories, classes(page))))
+            val draft =
+                if (family) PracticeDraft.forFamily(page) else PracticeDraft.of(page.categories, classes(page))
+            open(PracticeDialog.Form(draft))
         }
 
         /** "Dari soal saya": the app's builder picks questions from the Bank Soal (T-059). */
@@ -86,12 +169,30 @@ class PracticeViewModel
                 state.copy(dialog = dialog.copy(draft = change(dialog.draft)))
             }
 
-        /** Terbitkan: the new Latihan opens, as on the web. */
+        /** Terbitkan: the new Latihan opens, as on the web. Berikan of a keluarga: "Latihan terkirim". */
         fun submit() {
-            val dialog = state.value.dialog as? PracticeDialog.Form ?: return
-            write(fieldsOf(dialog.draft), { practice.createPractice(code, dialog.draft.body()) }) { reply ->
-                emit(PortalEffect.OpenItem(reply.id))
-                null
+            val form = (state.value.dialog as? PracticeDialog.Form)?.draft ?: return
+            val category =
+                state.value.page
+                    ?.categories
+                    ?.firstOrNull { it.id == form.categoryId }
+            val draft = if (family) form.named(category) else form
+            write(fieldsOf(draft), { practice.createPractice(code, draft.body()) }, announce = !family) { reply ->
+                if (family) {
+                    PracticeDialog.Sent(reply.id, draft)
+                } else {
+                    emit(PortalEffect.OpenItem(reply.id))
+                    null
+                }
+            }
+        }
+
+        override fun afterWrite() {
+            super.afterWrite()
+            val sent = state.value.dialog as? PracticeDialog.Sent ?: return
+            viewModelScope.launch {
+                val login = practice.practicePackage(code, sent.id).getOrNull()?.childLogin ?: return@launch
+                updateState { if (it.dialog == sent) it.copy(dialog = sent.copy(childLogin = login)) else it }
             }
         }
 
@@ -103,9 +204,17 @@ class PracticeViewModel
             const val ARG_FAMILY = "family"
             const val ARG_MANAGER = "manager"
             const val ARG_COPY = "copyFrom"
+            const val ARG_CREATE = "create"
+            const val ARG_SUBJECT = "subject"
 
             /** "Dari soal saya": the builder (web `mitra.packages.create` with `jenis=latihan`). */
             const val BUILD_PATH = "paket/susun?jenis=latihan"
+
+            /** The other ways of "Beri Latihan" in a keluarga. */
+            const val DISCOVER_PATH = "temukan-soal"
+            const val WRITE_PATH = "bank-soal/tulis"
+            const val AI_PATH = "bank-soal/ai"
+            const val BANK_PATH = "bank-soal"
 
             private val FORM_FIELDS =
                 setOf(

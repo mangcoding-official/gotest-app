@@ -31,6 +31,8 @@ import com.gotest.app.core.designsystem.component.richtext.RichText
 import com.gotest.app.core.designsystem.theme.GotestTheme
 import com.gotest.app.feature.mitra.domain.DiscoverFilters
 import com.gotest.app.feature.mitra.domain.DiscoverPage
+import com.gotest.app.feature.mitra.domain.DiscoverPlan
+import com.gotest.app.feature.mitra.domain.DiscoverPreview
 import com.gotest.app.feature.mitra.domain.PreviewQuestion
 import com.gotest.app.feature.mitra.ui.content.SourceChip
 import com.gotest.app.feature.mitra.ui.content.countText
@@ -47,15 +49,19 @@ import com.gotest.app.feature.ruang.domain.ExamContent
 import com.gotest.app.feature.ruang.ui.work.ExamAnswerArea
 import com.gotest.app.feature.ruang.ui.work.ExamImage
 
-/** The sheet open over Temukan Soal: Saring, a pratinjau, or the task of Tambah ke Rencana Belajar. */
+/**
+ * The sheet open over Temukan Soal: Saring, a pratinjau, or the task of Tambah ke Rencana Belajar. In a keluarga
+ * ([family]) the exams are pills on the page, so Saring leaves them out.
+ */
 @Composable
 fun DiscoverSheets(
     state: PortalPageState<DiscoverPage, DiscoverDialog>,
     page: DiscoverPage,
     actions: DiscoverActions,
+    family: Boolean = false,
 ) {
     when (val dialog = state.dialog) {
-        is DiscoverDialog.Filter -> FilterSheet(page, dialog.draft, actions)
+        is DiscoverDialog.Filter -> FilterSheet(page, dialog.draft, actions, showExam = !family)
         is DiscoverDialog.Preview -> PreviewSheet(page, dialog, actions)
         is DiscoverDialog.Add -> AddSheet(dialog, state, actions)
         null -> Unit
@@ -68,6 +74,7 @@ private fun FilterSheet(
     page: DiscoverPage,
     draft: DiscoverFilters,
     actions: DiscoverActions,
+    showExam: Boolean,
 ) {
     val edit = actions.onEditFilter
     PortalFormSheet(
@@ -81,14 +88,16 @@ private fun FilterSheet(
         onSubmit = { actions.onApply(draft) },
         onDismiss = actions.onDismiss,
     ) {
-        PlanSelectField(
-            label = stringResource(R.string.discover_exam),
-            options =
-                listOf(SelectOption("", stringResource(R.string.discover_exam_all))) +
-                    page.options.categories.map { SelectOption(it.id.toString(), it.name) },
-            selected = draft.ujian?.toString() ?: "",
-            onSelect = { edit(draft.copy(ujian = it.toLongOrNull(), topik = null)) },
-        )
+        if (showExam) {
+            PlanSelectField(
+                label = stringResource(R.string.discover_exam),
+                options =
+                    listOf(SelectOption("", stringResource(R.string.discover_exam_all))) +
+                        page.options.categories.map { SelectOption(it.id.toString(), it.name) },
+                selected = draft.ujian?.toString() ?: "",
+                onSelect = { edit(draft.copy(ujian = it.toLongOrNull(), topik = null)) },
+            )
+        }
         PlanSelectField(
             label = stringResource(R.string.discover_topic),
             options =
@@ -124,7 +133,10 @@ private fun FilterSheet(
         )
         GotestButton(
             text = stringResource(R.string.discover_reset),
-            onClick = { edit(DiscoverFilters(q = draft.q, urut = draft.urut)) },
+            onClick = {
+                val exam = draft.ujian.takeUnless { showExam }
+                edit(DiscoverFilters(q = draft.q, ujian = exam, urut = draft.urut))
+            },
             variant = GotestButtonVariant.Text,
             size = GotestButtonSize.Small,
         )
@@ -171,17 +183,20 @@ private fun PreviewSheet(
                 )
             Body(facts.joinToString(" · "))
             card.description?.let { Text(text = it, style = MaterialTheme.typography.bodySmall) }
-            PreviewBody(dialog)
+            PreviewBody(dialog.preview, dialog.failed)
             PreviewFooter(page, dialog, actions)
         }
     }
 }
 
+/** The first questions of a package, or what a drawing package draws from. */
 @Composable
-private fun PreviewBody(dialog: DiscoverDialog.Preview) {
-    val preview = dialog.preview
+internal fun PreviewBody(
+    preview: DiscoverPreview?,
+    failed: Boolean,
+) {
     when {
-        dialog.failed -> {
+        failed -> {
             FieldError(stringResource(R.string.discover_preview_error))
         }
 
@@ -306,12 +321,16 @@ private fun FooterButton(
     )
 }
 
-/** The task a Latihan package becomes: its title, the day to work it, and its due date (empty = that Sunday). */
+/**
+ * The task a Latihan package becomes: its title, the day to work it, and its due date (empty = that Sunday). With more
+ * than one of [plans] the plan is chosen here too (a keluarga).
+ */
 @Composable
-private fun AddSheet(
+internal fun AddSheet(
     dialog: DiscoverDialog.Add,
     state: PortalPageState<DiscoverPage, DiscoverDialog>,
     actions: DiscoverActions,
+    plans: List<DiscoverPlan> = emptyList(),
 ) {
     PortalFormSheet(
         spec =
@@ -331,6 +350,14 @@ private fun AddSheet(
                 ?: state.error("min_score")
                 ?: state.error(PortalPageState.FORM_ERROR),
     ) {
+        if (plans.size > 1) {
+            PlanSelectField(
+                label = stringResource(R.string.discover_plan),
+                options = plans.map { SelectOption(it.id.toString(), it.title) },
+                selected = dialog.planId.toString(),
+                onSelect = { actions.onEditAdd(dialog.copy(planId = it.toLong())) },
+            )
+        }
         GotestTextField(
             value = dialog.title,
             onValueChange = { actions.onEditAdd(dialog.copy(title = it.take(TITLE_MAX))) },

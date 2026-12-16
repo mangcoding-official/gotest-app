@@ -133,34 +133,54 @@ fun ExamsScreen(
         actions = actions.frame,
         snackbar = snackbar,
         modifier = modifier,
-        subtitle = stringResource(R.string.exams_subtitle, words.student),
+        subtitle =
+            if (words.family) {
+                stringResource(R.string.exams_family_subtitle)
+            } else {
+                stringResource(R.string.exams_subtitle, words.student)
+            },
     ) { loaded ->
         GotestButton(
-            text = stringResource(R.string.exams_create),
+            text = stringResource(if (words.family) R.string.exams_family_create else R.string.exams_create),
             onClick = actions.onCreate,
             size = GotestButtonSize.Small,
             enabled = loaded.canCreate && !state.busy,
         )
-        if (!loaded.canCreate) ClosedNotice(manager, actions)
+        if (!loaded.canCreate) ClosedNotice(manager, words.family, actions)
         if (loaded.assessments.isEmpty()) {
-            GotestCard(modifier = Modifier.fillMaxWidth(), verticalSpacing = GotestTheme.spacing.xs) {
-                PortalSectionHeader(title = stringResource(R.string.exams_empty_title))
-                Body(stringResource(R.string.exams_empty_text, words.student))
-            }
+            NoPapers(words)
         }
         loaded.assessments.forEach { paper -> PaperCard(paper, loaded.canCreate, words, actions) }
     }
     if (page != null) ExamsDialogs(state, page, words, manager, actions)
 }
 
+/** No paper yet, and how to start; a keluarga reads it shorter, as "Ujian" (T-071 D10). */
+@Composable
+private fun NoPapers(words: PortalWords) {
+    GotestCard(modifier = Modifier.fillMaxWidth(), verticalSpacing = GotestTheme.spacing.xs) {
+        if (words.family) {
+            PortalSectionHeader(title = stringResource(R.string.exams_family_empty_title))
+            Body(stringResource(R.string.exams_family_empty_text))
+        } else {
+            PortalSectionHeader(title = stringResource(R.string.exams_empty_title))
+            Body(stringResource(R.string.exams_empty_text, words.student))
+        }
+    }
+}
+
 /** "Naskah baru belum bisa dibuat", with Ajukan paket for the pengelola and never a price (T-058 P-1, P-5). */
 @Composable
 private fun ClosedNotice(
     manager: Boolean,
+    family: Boolean,
     actions: ExamsActions,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(GotestTheme.spacing.sm)) {
-        NoticeBox(text = stringResource(R.string.exams_closed), tone = NoticeTone.Info)
+        NoticeBox(
+            text = stringResource(if (family) R.string.exams_family_closed else R.string.exams_closed),
+            tone = NoticeTone.Info,
+        )
         if (manager) {
             GotestButton(
                 text = stringResource(R.string.settings_request),
@@ -327,7 +347,13 @@ private fun ExamsDialogs(
     val form = ExamFormState(state.busy, state.errors, {}, actions.onDismiss)
     when (val dialog = state.dialog) {
         is ExamsDialog.CreatePaper -> {
-            PaperFormSheet(dialog.draft, true, actions.onEditPaper, form.copy(onSubmit = actions.onSubmitPaper))
+            PaperFormSheet(
+                draft = dialog.draft,
+                create = true,
+                onChange = actions.onEditPaper,
+                form = form.copy(onSubmit = actions.onSubmitPaper),
+                family = words.family,
+            )
         }
 
         is ExamsDialog.Schedule -> {

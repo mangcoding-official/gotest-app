@@ -248,8 +248,16 @@ data class AiDraft(
     companion object {
         const val LABEL_SAFE = "aman"
         const val LABEL_CHECK = "perlu_dicek"
+        const val LABEL_WRONG = "kemungkinan_salah"
     }
 }
+
+/** `POST …/ai/{id}/simpan-banyak`: the new Bank Soal questions in the order they were saved; none for a paper. */
+@Serializable
+data class AiSavedReply(
+    @SerialName("message") override val message: String? = null,
+    @SerialName("questionIds") val questionIds: List<Long> = emptyList(),
+) : PortalReply
 
 /** Where drafts are made and saved: the Bank Soal, or an Ujian paper or quiz by its paper id. */
 sealed interface AiTarget {

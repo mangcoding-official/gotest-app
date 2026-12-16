@@ -1,7 +1,9 @@
 package com.gotest.app.feature.mitra.ui.plans
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -19,6 +21,8 @@ import com.gotest.app.feature.mitra.domain.PlanTargets
 import com.gotest.app.feature.mitra.domain.PlansPage
 import com.gotest.app.feature.mitra.domain.StudyPlanRow
 import com.gotest.app.feature.mitra.ui.PortalWords
+import com.gotest.app.feature.mitra.ui.family.FamilyAction
+import com.gotest.app.feature.mitra.ui.family.FamilyBottomBar
 import com.gotest.app.feature.mitra.ui.people.Body
 import com.gotest.app.feature.mitra.ui.people.CardAction
 import com.gotest.app.feature.mitra.ui.people.CardChip
@@ -52,14 +56,34 @@ fun PlansRoute(
     onOpenPlan: (PortalEffect.OpenPlan) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: PlansViewModel = hiltViewModel(),
+    quick: QuickPlanViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val quickState by quick.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     PortalEffectsHandler(viewModel.effects, snackbar, onOpenPlan = onOpenPlan)
     // Back from a plan: its figures and state again.
     LifecycleResumeEffect(viewModel) {
         viewModel.refresh()
         onPauseOrDispose { }
+    }
+    val made = quickState.result
+    LaunchedEffect(made?.planId) { if (made != null) viewModel.refresh() }
+    if (made != null) {
+        val openPlan = {
+            quick.finish()
+            onOpenPlan(PortalEffect.OpenPlan(made.planId))
+        }
+        BackHandler { quick.finish() }
+        QuickPlanResultScreen(
+            result = made,
+            state = quickState,
+            next = FamilyAction(stringResource(R.string.quick_plan_open), openPlan),
+            onRetry = quick::retry,
+            modifier = modifier,
+            secondary = FamilyAction(stringResource(R.string.people_done), quick::finish),
+        )
+        return
     }
     PlansScreen(
         state = state,
@@ -68,7 +92,7 @@ fun PlansRoute(
         actions =
             PlansActions(
                 frame = PortalFrameActions(onBack, viewModel::retry, viewModel::pullRefresh),
-                onCreate = viewModel::openCreate,
+                onCreate = { if (viewModel.family) quick.open() else viewModel.openCreate() },
                 onOpen = viewModel::open,
                 onEditDraft = { draft -> viewModel.editDraft { draft } },
                 onSubmit = viewModel::submit,
@@ -78,9 +102,19 @@ fun PlansRoute(
         snackbar = snackbar,
         modifier = modifier,
     )
+    if (quickState.open) {
+        val custom = {
+            quick.close()
+            viewModel.openCreate(quickState.draft.childId)
+        }
+        QuickPlanSheet(quickState, quickPlanActions(quick, custom))
+    }
 }
 
-/** The plans this member may open (web Mitra/Plans/Index), Buat Rencana, and each plan's actions. */
+/**
+ * The plans this member may open (web Mitra/Plans/Index), Buat Rencana, and each plan's actions. In a keluarga the
+ * button is in the bar under the list and opens "Mulai cepat" (T-071 D7).
+ */
 @Composable
 fun PlansScreen(
     state: PortalPageState<PlansPage, PlansDialog>,
@@ -97,19 +131,32 @@ fun PlansScreen(
         snackbar = snackbar,
         modifier = modifier,
         subtitle = stringResource(R.string.plans_subtitle, words.student),
+        bottomBar = { page ->
+            if (words.family && page.canCreate) {
+                FamilyBottomBar(FamilyAction(stringResource(R.string.family_plans_create), actions.onCreate))
+            }
+        },
     ) { page ->
-        if (page.canCreate) {
+        if (!page.canCreate) {
+            PortalNote(
+                stringResource(if (words.family) R.string.family_plans_cannot_create else R.string.plans_cannot_create),
+            )
+        } else if (!words.family) {
             GotestButton(
                 text = stringResource(R.string.plans_create),
                 onClick = actions.onCreate,
                 size = GotestButtonSize.Small,
             )
-        } else {
-            PortalNote(stringResource(R.string.plans_cannot_create))
         }
         if (page.plans.isEmpty()) {
             Body(stringResource(R.string.plans_empty_title))
-            Body(stringResource(R.string.plans_empty_text, words.student))
+            Body(
+                if (words.family) {
+                    stringResource(R.string.family_plans_empty_text)
+                } else {
+                    stringResource(R.string.plans_empty_text, words.student)
+                },
+            )
         }
         page.plans.forEach { plan -> PlanRowCard(plan, words, actions) }
     }

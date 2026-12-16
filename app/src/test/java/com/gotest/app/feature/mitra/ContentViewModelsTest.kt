@@ -12,14 +12,18 @@ import com.gotest.app.feature.mitra.domain.DiscoverFilters
 import com.gotest.app.feature.mitra.domain.DiscoverPage
 import com.gotest.app.feature.mitra.domain.DiscoverPlan
 import com.gotest.app.feature.mitra.domain.DiscoverPreview
+import com.gotest.app.feature.mitra.domain.FamilyChild
+import com.gotest.app.feature.mitra.domain.FamilyChildren
 import com.gotest.app.feature.mitra.domain.MitraDiscoverRepository
 import com.gotest.app.feature.mitra.domain.MitraPracticeRepository
 import com.gotest.app.feature.mitra.domain.MitraSessionsRepository
 import com.gotest.app.feature.mitra.domain.NamedOption
 import com.gotest.app.feature.mitra.domain.PickStudent
 import com.gotest.app.feature.mitra.domain.PortalFile
+import com.gotest.app.feature.mitra.domain.PortalStudent
 import com.gotest.app.feature.mitra.domain.PracticeBody
 import com.gotest.app.feature.mitra.domain.PracticeCategory
+import com.gotest.app.feature.mitra.domain.PracticeChildLogin
 import com.gotest.app.feature.mitra.domain.PracticeCopy
 import com.gotest.app.feature.mitra.domain.PracticeDetail
 import com.gotest.app.feature.mitra.domain.PracticeDetailPage
@@ -32,6 +36,7 @@ import com.gotest.app.feature.mitra.domain.SessionPackage
 import com.gotest.app.feature.mitra.domain.SessionState
 import com.gotest.app.feature.mitra.domain.SessionsPage
 import com.gotest.app.feature.mitra.domain.SourceLabel
+import com.gotest.app.feature.mitra.domain.StudentsPage
 import com.gotest.app.feature.mitra.ui.discover.DiscoverDialog
 import com.gotest.app.feature.mitra.ui.discover.DiscoverViewModel
 import com.gotest.app.feature.mitra.ui.people.PortalEffect
@@ -75,6 +80,11 @@ class ContentViewModelsTest {
     private fun idle() = dispatcher.scheduler.advanceUntilIdle()
 
     private fun handle(vararg args: Pair<String, Any?>) = SavedStateHandle(mapOf("code" to CODE, *args))
+
+    private fun practiceViewModel(
+        repo: PracticeDouble,
+        vararg args: Pair<String, Any?>,
+    ) = PracticeViewModel(handle(*args), repo, FamilyChildren(StudentsDouble(Result.success(CHILDREN))))
 
     @Test
     fun theTryOutListLoadsAndAPartOutsideThePlanShowsTheServersSentence() =
@@ -199,7 +209,7 @@ class ContentViewModelsTest {
     fun buatSalinanOpensTheFilledFormOnceAndBuatLatihanKeepsRuleErrors() =
         runTest(dispatcher) {
             val repo = PracticeDouble()
-            val vm = PracticeViewModel(handle(PracticeViewModel.ARG_COPY to 701L), repo)
+            val vm = practiceViewModel(repo, PracticeViewModel.ARG_COPY to 701L)
             idle()
             assertEquals(listOf<Long?>(701L), repo.copies)
             val draft = (vm.state.value.dialog as PracticeDialog.Form).draft
@@ -224,18 +234,88 @@ class ContentViewModelsTest {
     @Test
     fun buatLatihanIsClosedWithoutCanCreateAndDariSoalSayaOpensTheWeb() =
         runTest(dispatcher) {
-            val closed = PracticeViewModel(handle(), PracticeDouble(page = PRACTICE.copy(canCreate = false)))
+            val closed = practiceViewModel(PracticeDouble(page = PRACTICE.copy(canCreate = false)))
             idle()
             closed.openCreate()
             assertNull(closed.state.value.dialog)
 
-            val vm = PracticeViewModel(handle(), PracticeDouble())
+            val vm = practiceViewModel(PracticeDouble())
             idle()
             vm.openCreate()
             assertEquals(PracticeDialog.Choose, vm.state.value.dialog)
             vm.chooseBank()
             assertNull(vm.state.value.dialog)
             assertEquals(PortalEffect.OpenWeb(PracticeViewModel.BUILD_PATH), vm.effects.first())
+        }
+
+    @Test
+    fun beriLatihanOfTheRouteOpensOnceOnItsPelajaranAndGoesBackWhenClosed() =
+        runTest(dispatcher) {
+            val handle = handle(FAMILY, PracticeViewModel.ARG_CREATE to true, PracticeViewModel.ARG_SUBJECT to "pu")
+            val students = StudentsDouble(Result.success(CHILDREN))
+            val vm = PracticeViewModel(handle, PracticeDouble(), FamilyChildren(students))
+            idle()
+            val draft = (vm.state.value.dialog as PracticeDialog.Form).draft
+            assertEquals(11L, draft.rules.single().subjectId)
+            assertEquals(listOf(FamilyChild(1101, "Raka", "sd")), vm.children.value)
+            vm.close()
+            assertEquals(PortalEffect.Closed, vm.effects.first())
+
+            // The same route again, as after a restart: the list only.
+            val again = PracticeViewModel(handle, PracticeDouble(), FamilyChildren(students))
+            idle()
+            assertNull(again.state.value.dialog)
+
+            // Opened on the list, closing stays there.
+            again.openCreate()
+            assertEquals(PracticeDialog.Choose, again.state.value.dialog)
+            again.close()
+            assertNull(again.state.value.dialog)
+        }
+
+    @Test
+    fun beriLatihanWithoutAPelajaranAsksHowAndStaysClosedWithoutAPlan() =
+        runTest(dispatcher) {
+            val create = PracticeViewModel.ARG_CREATE to true
+            val vm = practiceViewModel(PracticeDouble(), FAMILY, create)
+            idle()
+            assertEquals(PracticeDialog.Choose, vm.state.value.dialog)
+            vm.chooseWay(PracticeViewModel.DISCOVER_PATH)
+            assertNull(vm.state.value.dialog)
+            assertEquals(PortalEffect.OpenWeb("temukan-soal"), vm.effects.first())
+
+            val ended = PRACTICE.copy(canCreate = false, planEnded = true)
+            val closed = practiceViewModel(PracticeDouble(page = ended), FAMILY, create)
+            idle()
+            assertNull(closed.state.value.dialog)
+
+            // Another kind of Mitra has no Beri Latihan.
+            val school = practiceViewModel(PracticeDouble(), create)
+            idle()
+            assertNull(school.state.value.dialog)
+        }
+
+    @Test
+    fun berikanNamesTheLatihanAndShowsWhatWasSentWithTheWayToSignIn() =
+        runTest(dispatcher) {
+            val repo = PracticeDouble()
+            val login = PracticeChildLogin("https://contoh.test/masuk-anak", "CONTOH")
+            repo.detail = PRACTICE_DETAIL.copy(childLogin = login)
+            repo.create = Result.success(CreatedReply(null, 901))
+            val vm = practiceViewModel(repo, FAMILY)
+            idle()
+            vm.openCreate()
+            vm.chooseGotest()
+            vm.editDraft { draft -> draft.withRule(0) { it.copy(subjectId = 11) } }
+            vm.submit()
+            idle()
+            assertEquals("Latihan PU", repo.created.single().name)
+            val sent = vm.state.value.dialog as PracticeDialog.Sent
+            assertEquals(901L, sent.id)
+            assertEquals("Latihan PU", sent.draft.name)
+            assertEquals(login, sent.childLogin)
+            vm.close()
+            assertNull(vm.state.value.dialog)
         }
 
     @Test
@@ -266,7 +346,7 @@ class ContentViewModelsTest {
     fun temukanSoalFiltersLoadsMoreAndAddsALatihanToItsPlan() =
         runTest(dispatcher) {
             val repo = DiscoverDouble()
-            val vm = DiscoverViewModel(handle(), repo)
+            val vm = DiscoverViewModel(handle(), repo, ExamMemoryDouble(), noChildren())
             idle()
             vm.apply(DiscoverFilters(jenis = DiscoverFilters.KIND_PRACTICE, halaman = 3))
             idle()
@@ -299,7 +379,7 @@ class ContentViewModelsTest {
     fun aPreviewThatCannotLoadSaysSo() =
         runTest(dispatcher) {
             val repo = DiscoverDouble(preview = Result.failure(IOException()))
-            val vm = DiscoverViewModel(handle(), repo)
+            val vm = DiscoverViewModel(handle(), repo, ExamMemoryDouble(), noChildren())
             idle()
             vm.openPreview(CARD)
             idle()
@@ -368,6 +448,7 @@ class ContentViewModelsTest {
         var targetsReply: Result<ActionReply> = Result.success(ActionReply(null))
         var archived = 0
         var detailLoads = 0
+        var detail = PRACTICE_DETAIL
 
         override suspend fun practice(
             code: String,
@@ -382,7 +463,7 @@ class ContentViewModelsTest {
             packageId: Long,
         ): Result<PracticeDetailPage> {
             detailLoads++
-            return Result.success(PRACTICE_DETAIL)
+            return Result.success(detail)
         }
 
         override suspend fun createPractice(
@@ -451,9 +532,15 @@ class ContentViewModelsTest {
 
     private companion object {
         const val CODE = "SMANUS"
+        val FAMILY = PracticeViewModel.ARG_FAMILY to true
         const val START_ERROR = "Waktu mulai harus di masa depan."
         const val WORK_ERROR = "Pilih hari di antara tanggal mulai dan tanggal ujian rencana."
         val ORG = MitraRef("SMA Nusantara", CODE)
+        val CHILDREN =
+            StudentsPage(
+                organization = ORG,
+                students = listOf(PortalStudent(id = 1, userId = 1101, name = "Raka", educationLevel = "sd")),
+            )
         val FEATURE = ApiError(403, "Tidak termasuk paketmu.", "feature_not_in_plan")
         val SESSIONS =
             SessionsPage(

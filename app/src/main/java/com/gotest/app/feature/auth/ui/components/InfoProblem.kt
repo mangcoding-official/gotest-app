@@ -37,13 +37,15 @@ fun InfoProblemView(
     problem: InfoProblem,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
+    /** A parent in the Mitra gate reads "Anda". */
+    family: Boolean = false,
 ) {
     GotestErrorView(
         onRetry = onRetry,
         modifier = modifier.fillMaxWidth(),
         message =
             when (problem) {
-                InfoProblem.Offline -> stringResource(R.string.auth_error_offline)
+                InfoProblem.Offline -> stringResource(parentMessage(R.string.auth_error_offline, family))
                 is InfoProblem.Server -> problem.message
                 InfoProblem.Unknown -> stringResource(R.string.state_error_message)
             },

@@ -151,6 +151,7 @@ fun ViolationPanel(
     violations: Int,
     limit: Int,
     modifier: Modifier = Modifier,
+    family: Boolean = false,
 ) {
     GotestCard(modifier = modifier.fillMaxWidth(), verticalSpacing = GotestTheme.spacing.xs) {
         Text(
@@ -159,7 +160,7 @@ fun ViolationPanel(
             color = if (violations > 0) GotestTheme.colors.statusDanger else GotestTheme.colors.textPrimary,
         )
         Text(
-            text = stringResource(R.string.work_violations_note),
+            text = stringResource(if (family) R.string.child_exam_violations_note else R.string.work_violations_note),
             style = MaterialTheme.typography.bodySmall,
             color = GotestTheme.colors.textSecondary,
         )

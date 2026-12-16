@@ -63,8 +63,9 @@ fun PhoneRegisterScreen(
     modifier: Modifier = Modifier,
     onCancelGate: () -> Unit = {},
 ) {
+    val family = uiState.ribbon?.family == true
     AuthFormCard(
-        title = stringResource(R.string.phone_register_title),
+        title = stringResource(if (family) R.string.register_parent_title else R.string.phone_register_title),
         subtitle =
             stringResource(
                 if (uiState.viaGoogle) R.string.google_register_subtitle else R.string.phone_register_subtitle,
@@ -76,7 +77,11 @@ fun PhoneRegisterScreen(
     ) {
         val problem = uiState.infoProblem
         if (problem != null) {
-            InfoProblemView(problem = problem, onRetry = { onEvent(PhoneRegisterUiEvent.RetryInfo) })
+            InfoProblemView(
+                problem = problem,
+                onRetry = { onEvent(PhoneRegisterUiEvent.RetryInfo) },
+                family = family,
+            )
         } else {
             PhoneRegisterFields(uiState = uiState, onEvent = onEvent)
         }

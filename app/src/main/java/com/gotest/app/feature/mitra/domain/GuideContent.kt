@@ -1,6 +1,5 @@
 package com.gotest.app.feature.mitra.domain
 
-import com.gotest.app.feature.ruang.domain.MitraMembership
 import com.gotest.app.feature.ruang.domain.PortalPages
 import java.text.NumberFormat
 import java.util.Locale
@@ -20,7 +19,6 @@ data class GuideWords(
 data class GuideContext(
     val page: GuidePage,
     val words: GuideWords,
-    val family: Boolean,
     val features: Map<String, Boolean>,
     val bankOpen: Boolean,
     val pages: PortalPages = PortalPages(),
@@ -30,9 +28,6 @@ data class GuideContext(
     val name: String get() = page.organization.name
 
     fun has(feature: String): Boolean = features[feature] != false
-
-    /** A Mitra Keluarga by the panduan's own `organization.type` (null from an older server: not a keluarga). */
-    val familyType: Boolean get() = page.organization.type == MitraMembership.TYPE_FAMILY
 
     /** Try Out sekolah: in the plan, and a page the Mitra has (`pages.sessions`). */
     val schoolTryout: Boolean get() = has("tryout") && pages.sessions
@@ -78,13 +73,13 @@ data class GuideSection(
  * Panduan portal (web Mitra/Guide, DEC-101): the sections in the web's order, left out like the web when outside the
  * plan (6a.5) or the pengelola's only. "Buat soal dengan AI" shows when the server says AI is open to this member.
  * Kelas, Try Out sekolah, Kode event, and Catatan Aktivitas follow the pages the Mitra has (`pages`), like the web.
+ * A Mitra Keluarga reads [GuideFamily] instead.
  */
 object GuideContent {
     fun sections(context: GuideContext): List<GuideSection> =
         listOfNotNull(
             start(context),
-            // In a keluarga, orang tua dan tutor add children too, so they read this part as well.
-            GuideTools.students(context).takeIf { context.manager || context.familyType },
+            GuideTools.students(context).takeIf { context.manager },
             GuideTools.teachers(context).takeIf { context.manager },
             classes(context).takeIf { context.pages.classes },
             GuideTools.bank(context).takeIf { context.bankOpen },
@@ -154,9 +149,6 @@ object GuideContent {
             val classes = if (context.pages.classes) ", kelas" else ""
             val tryout = if (context.pages.sessions) ", Try Out" else ""
             "Sebagai pengelola, Anda mengatur ${w.student}, ${w.teacher}$classes$tryout, dan latihan Mitra."
-        } else if (context.family) {
-            "Sebagai ${w.teacher}, Anda memberi latihan, ujian, dan rencana belajar untuk semua ${w.student}, " +
-                "lalu membaca hasilnya. Menambah atau mengeluarkan ${w.student} dilakukan pengelola."
         } else {
             "Sebagai ${w.teacher}, Anda membuat Try Out dan latihan untuk kelas Anda dan membaca hasil " +
                 "${w.student} di kelas itu. Menambah atau mengeluarkan ${w.student} dilakukan pengelola."

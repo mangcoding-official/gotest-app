@@ -7,6 +7,8 @@ import androidx.lifecycle.viewModelScope
 import com.gotest.app.feature.practice.domain.AnswerValue
 import com.gotest.app.feature.practice.domain.PracticeRepository
 import com.gotest.app.feature.practice.domain.PracticeResult
+import com.gotest.app.feature.ruang.domain.RuangRepository
+import com.gotest.app.feature.ruang.ui.components.isChildOfFamily
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -23,6 +25,11 @@ data class PracticeResultUiState(
     /** An empty question answered here to open its pembahasan; it never changes the result (ReviewCard). */
     val tries: Map<Long, AnswerValue> = emptyMap(),
     val revealed: Set<Long> = emptySet(),
+    /**
+     * A Latihan the child's keluarga gave: "Lihat Pembahasan" in place of "Paket lain" (T-071 D12). Null while a child
+     * of a keluarga waits for the answer; false for everyone else.
+     */
+    val fromFamily: Boolean? = false,
 )
 
 /** The pembahasan of a finished Latihan (web Practice/Result with PembahasanPage, `requireResponseForEmpty`). */
@@ -32,6 +39,7 @@ class PracticeResultViewModel
     constructor(
         savedStateHandle: SavedStateHandle,
         private val repository: PracticeRepository,
+        private val ruang: RuangRepository,
     ) : ViewModel() {
         val attemptId: Long = checkNotNull(savedStateHandle[ARG_ATTEMPT])
 
@@ -40,6 +48,7 @@ class PracticeResultViewModel
 
         init {
             load()
+            viewModelScope.launch { readOrigin() }
         }
 
         fun load() {
@@ -50,6 +59,29 @@ class PracticeResultViewModel
                     .onSuccess { result -> _uiState.update { it.copy(isLoading = false, result = result) } }
                     .onFailure { _uiState.update { it.copy(isLoading = false, loadFailed = true) } }
             }
+        }
+
+        /** The result does not say whose Latihan it is; the attempts listed in the ruang keluarga do. */
+        private suspend fun readOrigin() {
+            val families =
+                ruang
+                    .memberships()
+                    .getOrNull()
+                    .orEmpty()
+                    .filter { it.isChildOfFamily }
+            if (families.isEmpty()) return
+            _uiState.update { it.copy(fromFamily = null) }
+            val given =
+                families.any { family ->
+                    val attempts =
+                        ruang
+                            .ruang(family.code)
+                            .getOrNull()
+                            ?.progress
+                            ?.attempts
+                    attempts.orEmpty().any { it.id == attemptId }
+                }
+            _uiState.update { it.copy(fromFamily = given) }
         }
 
         fun onTry(

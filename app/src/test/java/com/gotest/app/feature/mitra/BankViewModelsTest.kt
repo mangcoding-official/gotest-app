@@ -27,6 +27,7 @@ import com.gotest.app.feature.mitra.domain.PickRow
 import com.gotest.app.feature.mitra.domain.PublishReply
 import com.gotest.app.feature.mitra.domain.ReturnTo
 import com.gotest.app.feature.mitra.domain.RichField
+import com.gotest.app.feature.mitra.ui.bank.AfterSave
 import com.gotest.app.feature.mitra.ui.bank.AiViewModel
 import com.gotest.app.feature.mitra.ui.bank.BankDialog
 import com.gotest.app.feature.mitra.ui.bank.BankQuestionDialog
@@ -200,7 +201,7 @@ class BankViewModelsTest {
             bank.create = Result.failure(refused("plan", plan))
             val vm = BankQuestionViewModel(handle(), bank, LibraryDouble(), NoFiles)
             idle()
-            vm.submit(again = true)
+            vm.submit(AfterSave.Again)
             idle()
             assertEquals(plan, vm.state.value.error("plan"))
             assertFalse(vm.state.value.busy)

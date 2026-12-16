@@ -221,7 +221,7 @@ class GateViewModelsTest {
         }
 
     @Test
-    fun tambahAnakAddsAChildShowsItsLoginOnceAndClearsTheForm() =
+    fun tambahAnakAddsAChildKeepsItsLoginOnThePageOnlyAndClearsTheForm() =
         runTest(dispatcher) {
             val children = ChildrenDouble()
             val login = ChildLogin("Budi", "KLG123", "4821", "gotest.id/anak")
@@ -238,10 +238,14 @@ class GateViewModelsTest {
 
             val state = vm.uiState.value
             assertEquals("Budi", state.added.single().name)
-            assertEquals("4821", state.login?.pin)
+            assertEquals(listOf(login), state.logins)
+            assertTrue(state.withoutPin.isEmpty())
             assertEquals("", state.name)
-            vm.closeLogin()
-            assertNull(vm.uiState.value.login)
+
+            // The app closed in between: the child stays, the PIN does not.
+            val again = GateChildrenViewModel(handle, children, students).uiState.value
+            assertEquals("Budi", again.withoutPin.single().name)
+            assertTrue(again.logins.isEmpty())
         }
 
     @Test

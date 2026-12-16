@@ -25,8 +25,10 @@ import com.gotest.app.core.designsystem.component.GotestCard
 import com.gotest.app.core.designsystem.component.GotestTextField
 import com.gotest.app.core.designsystem.theme.GotestTheme
 import com.gotest.app.feature.mitra.domain.GuideContent
+import com.gotest.app.feature.mitra.domain.PlanFeatureNames
 import com.gotest.app.feature.mitra.domain.PlanOption
 import com.gotest.app.feature.mitra.domain.SettingsPage
+import com.gotest.app.feature.mitra.domain.StudentSeats
 import com.gotest.app.feature.mitra.ui.PortalWords
 import com.gotest.app.feature.mitra.ui.people.Body
 import com.gotest.app.feature.mitra.ui.people.DialogHeading
@@ -45,6 +47,7 @@ internal fun PlanCard(
     actions: SettingsActions,
 ) {
     SettingsCard(stringResource(R.string.settings_plan)) {
+        if (words.family) Body(stringResource(R.string.settings_family_plan_text))
         val subscription = page.subscription
         if (subscription == null) {
             Body(
@@ -56,16 +59,10 @@ internal fun PlanCard(
             )
         } else {
             PlanFigures(page, words)
-            Extras(page, actions)
-            page.features?.let { features ->
-                SettingsHeading(stringResource(R.string.settings_features))
-                features.included.forEach { Body(stringResource(R.string.settings_feature_item, it)) }
-                if (features.excluded.isNotEmpty()) {
-                    Body(stringResource(R.string.settings_features_excluded, features.excluded.joinToString(", ")))
-                }
-            }
+            Extras(page, words, actions)
+            page.features?.let { PlanFeatures(it, words) }
         }
-        RequestPart(page, actions)
+        RequestPart(page, words, actions)
         if (page.history.size > 1) {
             SettingsHeading(stringResource(R.string.settings_history))
             page.history.forEach { item ->
@@ -83,6 +80,29 @@ internal fun PlanCard(
         }
     }
 }
+
+/** Isi paket: what the running plan has, then what it has not. */
+@Composable
+private fun PlanFeatures(
+    features: PlanFeatureNames,
+    words: PortalWords,
+) {
+    val included = features.included.map { featureName(it, words) }
+    val excluded = features.excluded.map { featureName(it, words) }
+    Column(verticalArrangement = Arrangement.spacedBy(GotestTheme.spacing.sm)) {
+        SettingsHeading(stringResource(R.string.settings_features))
+        included.forEach { Body(stringResource(R.string.settings_feature_item, it)) }
+        if (excluded.isNotEmpty()) {
+            Body(stringResource(R.string.settings_features_excluded, excluded.joinToString(", ")))
+        }
+    }
+}
+
+@Composable
+private fun featureName(
+    name: String,
+    words: PortalWords,
+): String = familyFeature(name)?.takeIf { words.family }?.let { stringResource(it) } ?: name
 
 @Composable
 private fun PlanFigures(
@@ -113,29 +133,7 @@ private fun PlanFigures(
             SettingsItem(stringResource(R.string.settings_valid), range)
         }
     }
-    val limit = seats.limit
-    val seatsText =
-        when {
-            limit == null -> {
-                stringResource(R.string.settings_seats_unlimited, seats.used, words.student)
-            }
-
-            seats.pending > 0 -> {
-                stringResource(
-                    R.string.settings_seats_pending,
-                    seats.used + seats.pending,
-                    limit,
-                    seats.used,
-                    words.student,
-                    seats.pending,
-                )
-            }
-
-            else -> {
-                stringResource(R.string.settings_seats, seats.used, limit)
-            }
-        }
-    SettingsItem(words.studentCap, seatsText)
+    SettingsItem(words.studentCap, seatsText(seats, words))
     val teacherCount =
         if (subscription.teacherLimit == 0 && teachers.used == 0) {
             stringResource(R.string.settings_teachers_none)
@@ -152,24 +150,61 @@ private fun PlanFigures(
     )
 }
 
+/** "3 dari 5 kursi", or "tempat anak" in a keluarga; with the open invitations when there are any. */
+@Composable
+private fun seatsText(
+    seats: StudentSeats,
+    words: PortalWords,
+): String {
+    val limit = seats.limit
+    return when {
+        limit == null -> {
+            stringResource(
+                words.pick(R.string.settings_family_seats_unlimited, R.string.settings_seats_unlimited),
+                seats.used,
+                words.student,
+            )
+        }
+
+        seats.pending > 0 -> {
+            stringResource(
+                words.pick(R.string.settings_family_seats_pending, R.string.settings_seats_pending),
+                seats.used + seats.pending,
+                limit,
+                seats.used,
+                words.student,
+                seats.pending,
+            )
+        }
+
+        else -> {
+            stringResource(words.pick(R.string.settings_family_seats, R.string.settings_seats), seats.used, limit)
+        }
+    }
+}
+
 /** What was bought on gotest.id, as counts; the app sells nothing (API-K12 = A), so no Tambah or Beli button. */
 @Composable
 private fun Extras(
     page: SettingsPage,
+    words: PortalWords,
     actions: SettingsActions,
 ) {
     val panel = page.seatPanel ?: return
     if (panel.extraSeats > 0) {
-        SettingsHeading(stringResource(R.string.settings_extra_title))
-        Body(stringResource(R.string.settings_extra_seats, panel.extraSeats))
+        SettingsHeading(stringResource(words.pick(R.string.settings_family_extra_title, R.string.settings_extra_title)))
+        val seats = words.pick(R.string.settings_family_extra_seats, R.string.settings_extra_seats)
+        Body(stringResource(seats, panel.extraSeats))
     }
     val premium = panel.premium?.takeIf { it.seats > 0 } ?: return
-    SettingsHeading(stringResource(R.string.settings_premium_title))
-    Body(stringResource(R.string.settings_premium_used, premium.used, premium.seats))
+    SettingsHeading(stringResource(words.pick(R.string.settings_family_premium_title, R.string.settings_premium_title)))
+    val used = words.pick(R.string.settings_family_premium_used, R.string.settings_premium_used)
+    Body(stringResource(used, premium.used, premium.seats))
     if (premium.left > 0) {
-        Body(stringResource(R.string.settings_premium_unused, premium.left))
+        val unused = words.pick(R.string.settings_family_premium_unused, R.string.settings_premium_unused)
+        Body(stringResource(unused, premium.left))
         GotestButton(
-            text = stringResource(R.string.settings_premium_pick),
+            text = stringResource(words.pick(R.string.settings_family_premium_pick, R.string.settings_premium_pick)),
             onClick = actions.onOpenStudents,
             variant = GotestButtonVariant.Text,
             size = GotestButtonSize.Small,
@@ -180,6 +215,7 @@ private fun Extras(
 @Composable
 private fun RequestPart(
     page: SettingsPage,
+    words: PortalWords,
     actions: SettingsActions,
 ) {
     val request = page.planRequest
@@ -195,7 +231,7 @@ private fun RequestPart(
         }
 
         request.options.isEmpty() -> {
-            Body(stringResource(R.string.settings_request_none))
+            Body(stringResource(words.pick(R.string.settings_family_request_none, R.string.settings_request_none)))
         }
 
         else -> {

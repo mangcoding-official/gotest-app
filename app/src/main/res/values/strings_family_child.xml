@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sisi anak di ruang keluarga (T-071 D12): Beranda, ruang keluarga, Ujian, dan hasil Latihan. -->
+<resources>
+    <!-- Beranda: Latihan dari keluarga -->
+    <string name="child_space_open">Buka ruang keluarga</string>
+    <string name="child_space_open_named">Buka ruang %1$s</string>
+    <string name="child_practice_todo">Belum dikerjakan (%1$d)</string>
+    <string name="child_practice_done">Sudah selesai (%1$d)</string>
+    <string name="child_practice_score">Nilai %1$s</string>
+    <string name="child_practice_score_count">Nilai %1$s · %2$d soal</string>
+    <string name="child_stats_source">Dari Latihan keluargamu.</string>
+
+    <!-- Ruang keluarga -->
+    <string name="child_space_kicker">Ruang keluarga</string>
+    <string name="child_space_lede">Latihan dan tugas dari keluargamu. Hasilnya hanya terlihat olehmu serta orang tua dan tutormu.</string>
+    <string name="child_practice_meta_closed">%1$d soal · %2$s · Sudah dihentikan</string>
+    <string name="child_main_bareng_text">Duel 1 lawan 1 atau room bersama keluargamu. Permainannya hanya untuk anggota keluarga ini.</string>
+    <string name="child_exams_text">Ujian terjadwal dari keluargamu. Nilainya tampil setelah diperiksa orang tua atau tutormu.</string>
+    <string name="child_plan_empty">Belum ada rencana belajar dari keluargamu.</string>
+
+    <!-- Ujian di ruang keluarga -->
+    <string name="child_exam_list_lede">Ujian dari keluargamu. Nilainya tampil setelah diperiksa orang tua atau tutormu.</string>
+    <string name="child_exam_list_lede_former">Ujian yang pernah kamu kerjakan di keluarga ini. Nilainya tampil setelah diperiksa orang tua atau tutormu.</string>
+    <string name="child_exam_list_empty">Belum ada Ujian dari keluargamu.</string>
+    <string name="child_exam_not_released">Nilainya tampil setelah diperiksa orang tua atau tutormu.</string>
+    <string name="child_exam_collected">Dikumpulkan oleh orang tua atau tutormu %1$s.</string>
+    <string name="child_exam_submit_note">Setelah dikumpulkan, jawaban tidak bisa diubah lagi. Nilainya tampil setelah diperiksa orang tua atau tutormu.</string>
+    <string name="child_exam_violations_note">Keluar dari halaman ini 2 detik atau lebih dihitung pelanggaran dan terlihat oleh orang tua atau tutormu.</string>
+    <string name="child_exam_violation_message">Kamu keluar dari halaman Ujian. Pelanggaran ini tercatat dan terlihat orang tua atau tutormu. Pada pelanggaran ke-%1$d, jawabanmu dikumpulkan otomatis.</string>
+</resources>

@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Rencana Belajar dan Temukan Soal di ruang keluarga (T-071 D6 dan D7). -->
+<resources>
+    <!-- Daftar rencana -->
+    <string name="family_plans_create">Buat rencana</string>
+    <string name="family_plans_empty_text">Jawab beberapa pertanyaan, lalu rencananya dibuatkan. Tugasnya bisa Anda ubah kapan saja.</string>
+    <string name="family_plans_cannot_create">Rencana baru belum bisa dibuat karena paket keluarga sedang tidak berjalan. Rencana yang sudah ada tetap bisa dibuka.</string>
+
+    <!-- Mulai cepat -->
+    <string name="quick_plan_title">Buat rencana</string>
+    <string name="quick_plan_title_for">Buat rencana untuk %1$s</string>
+    <string name="quick_plan_no_children">Belum ada anak. Tambahkan anak di menu Anak lebih dulu.</string>
+    <string name="quick_plan_for">Untuk siapa?</string>
+    <string name="quick_plan_goal">Sedang menyiapkan apa?</string>
+    <string name="quick_plan_goal_school">Ujian sekolah</string>
+    <string name="quick_plan_goal_routine">Belajar rutin</string>
+    <string name="quick_plan_exam_date">Tanggal ujian (boleh nanti)</string>
+    <string name="quick_plan_exam_date_hint">Tanpa tanggal ujian, rencana dibuat untuk 30 hari.</string>
+    <string name="quick_plan_days">Berapa hari seminggu?</string>
+    <string name="quick_plan_summary">Rencana yang akan dibuat</string>
+    <string name="quick_plan_summary_weekly">%1$d Latihan per minggu · %2$s · %3$d soal</string>
+    <string name="quick_plan_summary_source">Latihan diambil dari topik %1$s yang soalnya cukup.</string>
+    <string name="quick_plan_summary_empty">Rencana dibuat kosong. Anda mengisi tugasnya.</string>
+    <string name="quick_plan_busy">Membuat rencana…</string>
+    <string name="quick_plan_custom">Atur sendiri</string>
+    <string name="quick_plan_retry">Coba lagi</string>
+    <string name="quick_plan_offline">Rencana belum terkirim. Periksa internet Anda, lalu coba lagi.</string>
+
+    <!-- Sesudah Mulai cepat -->
+    <string name="quick_plan_done">Rencana sudah dibuat</string>
+    <string name="quick_plan_done_for">Rencana untuk %1$s sudah dibuat</string>
+    <string name="quick_plan_added">%1$d Latihan per minggu sudah masuk ke rencana.</string>
+    <string name="quick_plan_added_none">Rencananya masih kosong. Isi tugasnya di halaman rencana.</string>
+    <string name="quick_plan_few_questions">Soal Gotest untuk %1$s belum cukup, jadi rencananya masih kosong. Isi tugasnya di halaman rencana.</string>
+    <string name="quick_plan_missing">%1$d Latihan belum masuk ke rencana.</string>
+    <string name="quick_plan_missing_unknown">Latihannya belum masuk ke rencana.</string>
+    <string name="quick_plan_open">Buka rencana</string>
+    <string name="quick_plan_detail_plan">Rencana</string>
+    <string name="quick_plan_detail_days">Hari</string>
+    <string name="quick_plan_detail_content">Isi</string>
+    <string name="quick_plan_detail_exam">Ujian</string>
+
+    <!-- Satu rencana -->
+    <string name="family_plan_weekly">%1$d Latihan per minggu</string>
+    <string name="family_plan_weekly_none">Belum ada Latihan mingguan</string>
+    <string name="family_plan_other_weeks">Minggu lainnya</string>
+    <string name="family_plan_later">Lengkapi nanti</string>
+    <string name="family_plan_later_exam">Tanggal ujian belum diatur. Sementara ini rencana berakhir %1$s.</string>
+    <string name="family_plan_later_set">Atur tanggal ujian</string>
+    <string name="family_plan_no_new_task">Tugas baru belum bisa ditambahkan karena paket keluarga sedang tidak berjalan.</string>
+
+    <!-- Temukan Soal -->
+    <string name="family_discover_subtitle">Disusun Tim Ahli Gotest dan komunitas. Tinggal pilih.</string>
+    <string name="family_discover_premium_only">Belum termasuk paket keluarga Anda</string>
+    <string name="family_discover_premium_text">Paket soal ini khusus Premium dan belum termasuk paket keluarga Anda.</string>
+    <string name="family_discover_package">Paket soal</string>
+    <string name="family_discover_package_gone">Paket ini belum bisa dibuka. Kembali ke Temukan Soal, lalu pilih lagi.</string>
+    <string name="family_discover_samples">Contoh soal</string>
+    <string name="family_discover_add">Masukkan ke Rencana Belajar</string>
+    <string name="family_discover_give">Berikan sebagai Latihan</string>
+    <string name="family_discover_back_to_package">Kembali ke paket</string>
+    <string name="family_plan_task_practice_pick">Atau berikan Latihan dari soal Anda sendiri</string>
+</resources>

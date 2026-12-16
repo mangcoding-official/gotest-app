@@ -39,6 +39,7 @@ private class TaskFormContext(
     val page: PlanDetailPage,
     val state: PortalPageState<PlanDetailPage, PlanDialog>,
     val rules: TaskFormRules,
+    val family: Boolean,
     val change: (TaskDraft) -> Unit,
 ) {
     val draft: TaskDraft get() = dialog.draft
@@ -56,9 +57,10 @@ fun TaskFormSheet(
     page: PlanDetailPage,
     state: PortalPageState<PlanDetailPage, PlanDialog>,
     actions: PlanDetailActions,
+    family: Boolean = false,
 ) {
     val context =
-        TaskFormContext(dialog, page, state, TaskFormRules.of(dialog.draft, page, dialog.task)) { draft ->
+        TaskFormContext(dialog, page, state, TaskFormRules.of(dialog.draft, page, dialog.task), family) { draft ->
             actions.onUpdate(dialog.copy(draft = draft))
         }
     val editing = dialog.task != null
@@ -192,21 +194,34 @@ private fun TypeFields(context: TaskFormContext) {
             )
         }
     }
+    if (!rules.typeLocked) PracticePick(context)
+    if (rules.typeLocked) Body(stringResource(R.string.plans_task_type_locked))
+    context.error("type")?.let { FieldError(it) }
+}
+
+/** A Latihan the Mitra already has, given as it is. */
+@Composable
+private fun PracticePick(context: TaskFormContext) {
     val practices = context.page.mitraPractices
-    if (!rules.typeLocked && practices.isNotEmpty()) {
+    if (practices.isNotEmpty()) {
         PlanSelectField(
-            label = stringResource(R.string.plans_task_practice_pick),
+            label =
+                stringResource(
+                    if (context.family) R.string.family_plan_task_practice_pick else R.string.plans_task_practice_pick,
+                ),
             options = practices.map { SelectOption(it.id.toString(), practiceLabel(it.name, it.questionCount)) },
             selected = null,
             placeholder = stringResource(R.string.plans_task_practice_none),
             onSelect = { key ->
-                practices.firstOrNull { it.id.toString() == key }?.let { context.change(draft.choosePractice(it)) }
+                practices.firstOrNull { it.id.toString() == key }?.let {
+                    context.change(
+                        context.draft.choosePractice(it),
+                    )
+                }
             },
         )
         Body(stringResource(R.string.plans_task_practice_hint))
     }
-    if (rules.typeLocked) Body(stringResource(R.string.plans_task_type_locked))
-    context.error("type")?.let { FieldError(it) }
 }
 
 @Composable

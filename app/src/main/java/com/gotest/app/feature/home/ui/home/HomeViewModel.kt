@@ -11,6 +11,7 @@ import com.gotest.app.feature.mitra.domain.GateProgress
 import com.gotest.app.feature.mitra.domain.GateProgressStore
 import com.gotest.app.feature.ruang.domain.MitraMembership
 import com.gotest.app.feature.ruang.domain.RuangRepository
+import com.gotest.app.feature.ruang.ui.components.isChildOfFamily
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -90,7 +91,8 @@ class HomeViewModel
                             profile = profile ?: HomeProfileSummary("", null, false),
                             page = load.page,
                             noSessionSpaces = load.noSessionSpaces,
-                            // The kept sign-up belongs to the phone, not the account: wait until we know it is not a child.
+                            // The kept sign-up belongs to the phone, not the account: wait until we know it is not a
+                            // child.
                             pendingGate = load.pendingGate.takeIf { profile?.isChild == false },
                             packageType = packages,
                             activityType = activity,
@@ -156,19 +158,19 @@ class HomeViewModel
 
         /**
          * The open Latihan of each keluarga the account is a child in (T-061 L10), read from its Ruang. Kept on screen
-         * during a reload; a failure with nothing shown says so with Coba Lagi.
+         * during a reload; a failure with nothing shown says so with Coba Lagi, and still names the keluarga so the
+         * child can open its ruang (T-071 K22).
          */
         private fun loadFamilyPractice(list: List<MitraMembership>) {
             lastMembers = list
-            val families =
-                list.filter {
-                    !it.former && it.role == MitraMembership.ROLE_STUDENT && it.type == MitraMembership.TYPE_FAMILY
-                }
+            val families = list.filter { it.isChildOfFamily }
             if (families.isEmpty()) {
                 familyPractice.value = null
                 return
             }
-            if (familyPractice.value !is FamilyPracticeLoad.Loaded) familyPractice.value = FamilyPracticeLoad.Loading
+            val shown = (familyPractice.value as? FamilyPracticeLoad.Loaded)?.spaces
+            val unread = families.map { FamilyPracticeSpace(it.code, it.name) }
+            if (shown == null) familyPractice.value = FamilyPracticeLoad.Loading(unread)
             familyRequest?.cancel()
             familyRequest =
                 viewModelScope.launch {
@@ -178,24 +180,21 @@ class HomeViewModel
                         }
                     val read = pages.map { it.await() }
                     if (read.all { it.second == null }) {
-                        if (familyPractice.value !is FamilyPracticeLoad.Loaded) {
-                            familyPractice.value = FamilyPracticeLoad.Failed
-                        }
+                        if (shown == null) familyPractice.value = FamilyPracticeLoad.Failed(unread)
                         return@launch
                     }
                     familyPractice.value =
                         FamilyPracticeLoad.Loaded(
-                            read.mapNotNull { (member, ruang) ->
+                            read.map { (member, ruang) ->
                                 ruang?.let {
                                     FamilyPracticeSpace(
-                                        member.code,
-                                        member.name,
-                                        it.practice.filterNot { p ->
-                                            p.closed
-                                        },
-                                        questionsDone = it.stats?.questionsDone,
+                                        code = member.code,
+                                        name = member.name,
+                                        practice = it.practice.filterNot { p -> p.closed },
+                                        stats = it.stats,
                                     )
-                                }
+                                } ?: shown?.firstOrNull { it.code == member.code }
+                                    ?: FamilyPracticeSpace(member.code, member.name, failed = true)
                             },
                         )
                 }

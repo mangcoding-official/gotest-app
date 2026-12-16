@@ -5,6 +5,7 @@ import com.gotest.app.feature.mitra.domain.AddQuestionsBody
 import com.gotest.app.feature.mitra.domain.AiGeneration
 import com.gotest.app.feature.mitra.domain.AiItemRef
 import com.gotest.app.feature.mitra.domain.AiPage
+import com.gotest.app.feature.mitra.domain.AiSavedReply
 import com.gotest.app.feature.mitra.domain.AiTarget
 import com.gotest.app.feature.mitra.domain.BankEditorPage
 import com.gotest.app.feature.mitra.domain.BankPage
@@ -52,6 +53,7 @@ class BankDouble(
     var bulk: Result<ActionReply> = offline()
     var keyFix: Result<ActionReply> = offline()
     var pickRows: Result<Paged<PickRow>> = offline()
+    val picks = mutableListOf<Map<String, String>>()
 
     override suspend fun bank(
         code: String,
@@ -121,7 +123,10 @@ class BankDouble(
     override suspend fun pick(
         code: String,
         query: Map<String, String>,
-    ): Result<Paged<PickRow>> = pickRows
+    ): Result<Paged<PickRow>> {
+        picks += query
+        return pickRows
+    }
 
     override suspend fun fromExam(
         code: String,
@@ -230,6 +235,8 @@ class AiDouble(
     var statusReads = 0
     val saves = mutableListOf<Pair<AiItemRef, JsonObject>>()
     var save: Result<CreatedReply> = offline()
+    val bulkSaves = mutableListOf<JsonObject>()
+    var saveMany: Result<AiSavedReply> = offline()
 
     override suspend fun bankPage(code: String): Result<AiPage> = page
 
@@ -289,7 +296,10 @@ class AiDouble(
         target: AiTarget,
         id: Long,
         body: JsonObject,
-    ): Result<ActionReply> = offline()
+    ): Result<AiSavedReply> {
+        bulkSaves += body
+        return saveMany
+    }
 }
 
 class PackagesDouble(

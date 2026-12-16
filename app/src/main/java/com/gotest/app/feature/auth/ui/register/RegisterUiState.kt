@@ -52,6 +52,9 @@ data class RegisterUiState(
     val ribbon: MitraGateRibbon? = null,
 ) {
     val asksGuardian: Boolean get() = guardianQuestion.asksFor(level)
+
+    /** A parent registers a keluarga here: the page says "Anda" (T-071 D8). */
+    val family: Boolean get() = ribbon?.family == true
 }
 
 sealed interface RegisterUiEvent {

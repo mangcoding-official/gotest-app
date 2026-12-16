@@ -11,8 +11,11 @@ import com.gotest.app.core.model.UserStats
 import com.gotest.app.core.session.SessionNotices
 import com.gotest.app.feature.home.domain.DashboardPage
 import com.gotest.app.feature.home.domain.DashboardRepository
+import com.gotest.app.feature.home.domain.DashboardStats
+import com.gotest.app.feature.home.domain.SchoolSpace
 import com.gotest.app.feature.home.domain.SearchPage
 import com.gotest.app.feature.home.domain.SearchRepository
+import com.gotest.app.feature.home.ui.home.FamilyPracticeLoad
 import com.gotest.app.feature.home.ui.home.HomePackage
 import com.gotest.app.feature.home.ui.home.HomeUiEvent
 import com.gotest.app.feature.home.ui.home.HomeUiState
@@ -24,13 +27,12 @@ import com.gotest.app.feature.mitra.data.GateProgressPrefs
 import com.gotest.app.feature.mitra.domain.GateProgress
 import com.gotest.app.feature.practice.domain.PracticePackage
 import com.gotest.app.feature.ruang.MemoryKeyValueStore
-import com.gotest.app.feature.ruang.domain.InvitationPage
-import com.gotest.app.feature.ruang.domain.JoinCodePage
-import com.gotest.app.feature.ruang.domain.JoinedMitra
+import com.gotest.app.feature.ruang.ScriptedRuangRepository
 import com.gotest.app.feature.ruang.domain.MitraMembership
+import com.gotest.app.feature.ruang.domain.MitraRef
 import com.gotest.app.feature.ruang.domain.PortalPages
 import com.gotest.app.feature.ruang.domain.RuangPage
-import com.gotest.app.feature.ruang.domain.RuangRepository
+import com.gotest.app.feature.ruang.domain.RuangPractice
 import com.gotest.app.feature.tryout.domain.TryoutPackage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -83,31 +85,7 @@ class HomeViewModelTest {
             override suspend fun deleteAccount() = Result.success(Unit)
         }
 
-    private var members: Result<List<MitraMembership>> = Result.failure(IOException())
-
-    private val ruang =
-        object : RuangRepository {
-            override suspend fun memberships() = members
-
-            override suspend fun signInEndsAt(): Result<String?> = Result.success(null)
-
-            override suspend fun ruang(code: String): Result<RuangPage> = Result.failure(IOException())
-
-            override suspend fun lookupCode(typed: String): Result<String> = Result.failure(IOException())
-
-            override suspend fun joinCode(code: String): Result<JoinCodePage> = Result.failure(IOException())
-
-            override suspend fun join(code: String): Result<JoinedMitra> = Result.failure(IOException())
-
-            override suspend fun invitation(token: String): Result<InvitationPage> = Result.failure(IOException())
-
-            override suspend fun sendInvitationCode(token: String): Result<String?> = Result.failure(IOException())
-
-            override suspend fun acceptInvitation(
-                token: String,
-                code: String?,
-            ): Result<JoinedMitra> = Result.failure(IOException())
-        }
+    private val ruang = ScriptedRuangRepository()
 
     private val gate = GateProgressPrefs(MemoryKeyValueStore())
 
@@ -158,7 +136,7 @@ class HomeViewModelTest {
     fun aMitraWithoutTryOutSekolahIsListedSoItsCardLeavesTryOutOut() =
         runTest {
             replies += Result.success(DashboardPage())
-            members =
+            ruang.members =
                 Result.success(
                     listOf(
                         MitraMembership(code = "KEL", name = "Keluarga Rina", type = "keluarga", role = "pengelola")
@@ -202,6 +180,101 @@ class HomeViewModelTest {
 
             assertNull((vm.uiState.value as HomeUiState.Ready).pendingGate)
             assertEquals(GateProgress("keluarga", guest = true), gate.saved())
+        }
+
+    /** A child of a keluarga that is a student of a school too, as the dashboard and `/akun` list them. */
+    private fun familyAndSchool() {
+        ruang.members =
+            Result.success(
+                listOf(
+                    MitraMembership(code = "KEL", name = "Keluarga Rina", type = "keluarga", role = "siswa"),
+                    MitraMembership(code = "SMA", name = "SMA 1", type = "sekolah", role = "siswa"),
+                ),
+            )
+        replies +=
+            Result.success(
+                DashboardPage(
+                    schoolSpaces =
+                        listOf(
+                            SchoolSpace(name = "Keluarga Rina", code = "KEL", role = "siswa"),
+                            SchoolSpace(name = "SMA 1", code = "SMA", role = "siswa"),
+                        ),
+                ),
+            )
+    }
+
+    @Test
+    fun aChildSeesTheNumbersAndLatihanOfItsKeluargaOnOneCard() =
+        runTest {
+            profile = userProfile(managedBy = "Keluarga Rina")
+            familyAndSchool()
+            val open = RuangPractice(1, "Latihan Pecahan", canStart = true)
+            ruang.pages["KEL"] =
+                Result.success(
+                    RuangPage(
+                        MitraRef("Keluarga Rina", "KEL"),
+                        practice = listOf(open, RuangPractice(2, "Lama", closed = true, finishedCount = 1)),
+                        stats = DashboardStats(questionsDone = 10, accuracy = 10, packagesDone = 1),
+                    ),
+                )
+            val vm = viewModel()
+            backgroundScope.launch { vm.uiState.collect {} }
+            advanceUntilIdle()
+
+            val ready = vm.uiState.value as HomeUiState.Ready
+            assertEquals(listOf("SMA"), ready.spaceCards.map { it.code })
+            assertEquals(10, ready.familyStats?.questionsDone)
+            assertEquals(
+                listOf(open),
+                ready.familyPractice
+                    ?.spaces
+                    ?.single()
+                    ?.practice,
+            )
+        }
+
+    @Test
+    fun aRuangKeluargaThatFailsKeepsItsWayInAndTheGotestNumbers() =
+        runTest {
+            profile = userProfile(managedBy = "Keluarga Rina")
+            familyAndSchool()
+            val vm = viewModel()
+            backgroundScope.launch { vm.uiState.collect {} }
+            advanceUntilIdle()
+
+            val ready = vm.uiState.value as HomeUiState.Ready
+            val load = ready.familyPractice
+            assertTrue(load is FamilyPracticeLoad.Failed)
+            assertEquals(listOf("KEL"), load?.spaces?.map { it.code })
+            assertEquals(listOf("SMA"), ready.spaceCards.map { it.code })
+            assertNull(ready.familyStats)
+        }
+
+    @Test
+    fun aStudentWithItsOwnAccountKeepsTheGotestNumbers() =
+        runTest {
+            familyAndSchool()
+            ruang.pages["KEL"] =
+                Result.success(RuangPage(MitraRef("Keluarga Rina", "KEL"), stats = DashboardStats(10, 10, 1)))
+            val vm = viewModel()
+            backgroundScope.launch { vm.uiState.collect {} }
+            advanceUntilIdle()
+
+            assertNull((vm.uiState.value as HomeUiState.Ready).familyStats)
+        }
+
+    @Test
+    fun theMitraCardStaysWhenTheKindOfMitraIsNotKnown() =
+        runTest {
+            familyAndSchool()
+            ruang.members = Result.failure(IOException())
+            val vm = viewModel()
+            backgroundScope.launch { vm.uiState.collect {} }
+            advanceUntilIdle()
+
+            val ready = vm.uiState.value as HomeUiState.Ready
+            assertNull(ready.familyPractice)
+            assertEquals(listOf("KEL", "SMA"), ready.spaceCards.map { it.code })
         }
 
     @Test

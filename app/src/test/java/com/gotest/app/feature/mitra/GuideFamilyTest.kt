@@ -1,11 +1,14 @@
 package com.gotest.app.feature.mitra
 
 import com.gotest.app.feature.mitra.domain.GuideBlock
-import com.gotest.app.feature.mitra.domain.GuideContent
 import com.gotest.app.feature.mitra.domain.GuideContext
+import com.gotest.app.feature.mitra.domain.GuideFamily
 import com.gotest.app.feature.mitra.domain.GuidePage
+import com.gotest.app.feature.mitra.domain.GuidePlan
 import com.gotest.app.feature.mitra.domain.GuideSection
+import com.gotest.app.feature.mitra.domain.GuideTopic
 import com.gotest.app.feature.mitra.domain.GuideWords
+import com.gotest.app.feature.mitra.domain.StudentSeats
 import com.gotest.app.feature.ruang.domain.MitraRef
 import com.gotest.app.feature.ruang.domain.PortalPages
 import org.junit.Assert.assertEquals
@@ -13,79 +16,128 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.text.RegexOption.IGNORE_CASE
 
-/** "Mendaftarkan anak/siswa" of Panduan follows `organization.type` of `GET /mitra/{kode}/panduan`. */
+/** Panduan of a keluarga (T-071 D11): six topics, a search, and the anchors Beranda opens. */
 class GuideFamilyTest {
-    private val school = GuideWords("siswa", "Siswa", "pengajar", "Pengajar")
-    private val family = GuideWords("anak", "Anak", "orang tua dan tutor", "Orang tua dan tutor")
-    private val closed = PortalPages(classes = false, eventCodes = false, sessions = false, activity = false)
-
-    private fun context(
-        type: String?,
-        role: String,
-        words: GuideWords = if (type == "keluarga") family else school,
-    ) = GuideContext(
-        page = GuidePage(MitraRef("Mitra", "M1", type), role),
-        words = words,
-        family = words == family,
-        features = emptyMap(),
-        bankOpen = true,
-        pages = if (words == family) closed else PortalPages(),
-        date = { "1 April 2027" },
-    )
-
-    private fun enrolment(context: GuideContext): GuideSection? =
-        GuideContent.sections(context).firstOrNull { it.id == "siswa" }
-
-    private fun leads(section: GuideSection): List<String?> =
-        section.blocks
-            .filterIsInstance<GuideBlock.Steps>()
-            .single()
-            .items
-            .map { it.lead }
-
-    @Test
-    fun aKeluargaManagerReadsTheThreeWaysWithTambahAnakFirst() {
-        val section = checkNotNull(enrolment(context("keluarga", "pengelola")))
-
-        assertEquals("Mendaftarkan anak", section.title)
-        assertEquals(
-            GuideBlock.Text("Ada tiga cara dari menu Anak. Cara pertama yang paling mudah."),
-            section.blocks.first(),
+    private fun topics(
+        role: String = "pengelola",
+        plan: GuidePlan? = GuidePlan("Keluarga", 3, 2, "2027-04-01T00:00:00+07:00"),
+        features: Map<String, Boolean> = emptyMap(),
+        bankOpen: Boolean = true,
+        aiAvailable: Boolean = true,
+        neverHadPlan: Boolean = false,
+    ): List<GuideTopic> =
+        GuideFamily.topics(
+            GuideContext(
+                page =
+                    GuidePage(
+                        organization = MitraRef("Keluarga Uji", "KELUJI", "keluarga"),
+                        role = role,
+                        plan = plan,
+                        seats = StudentSeats(used = 1, pending = 1, limit = 3),
+                        neverHadPlan = neverHadPlan,
+                        aiAvailable = aiAvailable,
+                    ),
+                words = GuideWords("anak", "Anak", "orang tua dan tutor", "Orang tua dan tutor"),
+                features = features,
+                bankOpen = bankOpen,
+                pages = PortalPages(classes = false, eventCodes = false, sessions = false, activity = false),
+                date = { "1 April 2027" },
+            ),
         )
-        assertEquals(listOf("Tambah anak.", "Undang lewat email.", "Unggah daftar."), leads(section))
-        val steps = section.blocks.filterIsInstance<GuideBlock.Steps>().single()
-        assertTrue(steps.ordered)
-        assertTrue(steps.items[0].text.startsWith("Di menu Anak, tekan Tambah anak"))
-        assertTrue(steps.items[0].text.endsWith("Bila lupa, tekan Atur ulang PIN."))
-        assertTrue(steps.items[1].text.endsWith("Tautan berlaku sekali pakai selama 7 hari."))
-        assertTrue(steps.items[2].text.endsWith("Anak tanpa email ditambahkan lewat Tambah anak."))
-        assertFalse(section.blocks.any { it is GuideBlock.Text && it.text.contains("Undang satu per satu") })
+
+    private fun section(
+        topics: List<GuideTopic>,
+        id: String,
+    ): GuideSection = topics.flatMap { it.sections }.first { it.id == id }
+
+    private fun texts(topics: List<GuideTopic>): List<String> =
+        topics.flatMap { it.sections }.flatMap { section ->
+            listOf(section.title) +
+                section.blocks.flatMap { block ->
+                    when (block) {
+                        is GuideBlock.Text -> listOf(block.text)
+                        is GuideBlock.Steps -> block.items.map { "${it.lead.orEmpty()} ${it.text}" }
+                        is GuideBlock.WebLink -> listOf(block.label)
+                        is GuideBlock.HelpLink -> listOf(block.label)
+                    }
+                }
+        }
+
+    @Test
+    fun aParentReadsTheSixTopicsInOrder() {
+        assertEquals(
+            listOf(
+                "Memantau anak",
+                "Memberi Latihan",
+                "Menulis soal",
+                "Buat dengan AI",
+                "Cara masuk anak",
+                "Paket",
+            ),
+            topics().map { it.title },
+        )
+        val ids = topics().flatMap { it.sections }.map { it.id }
+        assertEquals(ids.distinct(), ids)
     }
 
     @Test
-    fun aKeluargaTutorSeesTheSectionWithOnlyTambahAnak() {
-        val section = checkNotNull(enrolment(context("keluarga", "pengajar")))
-
-        assertEquals(listOf("Tambah anak."), leads(section))
-        assertEquals(1, section.blocks.size)
+    fun berandasAnchorsStillFindTheirSection() {
+        assertEquals("menulis-soal", GuideFamily.topicOf(topics(), "bank-soal"))
+        assertEquals("memberi-latihan", GuideFamily.topicOf(topics(), "menyusun-latihan"))
+        assertNull(GuideFamily.topicOf(topics(), null))
+        assertNull(GuideFamily.topicOf(topics(bankOpen = false), "bank-soal"))
     }
 
     @Test
-    fun aSchoolKeepsTheOldTextForTheManagerOnly() {
-        val section = checkNotNull(enrolment(context("sekolah", "pengelola")))
+    fun aTopicOutsideThePlanIsLeftOut() {
+        val closed = topics(features = mapOf("practice" to false, "study_plans" to false), bankOpen = false)
 
-        assertEquals(GuideBlock.Text("Ada tiga cara dari menu Siswa:"), section.blocks.first())
-        assertEquals(listOf("Undang satu per satu.", "Unggah daftar.", "Kode event."), leads(section))
-        assertNull(enrolment(context("sekolah", "pengajar")))
+        assertFalse(closed.any { it.id == "menulis-soal" || it.id == "buat-dengan-ai" })
+        assertEquals(listOf("main-bareng"), closed.first { it.id == "memberi-latihan" }.sections.map { it.id })
+        assertFalse(topics(aiAvailable = false).any { it.id == "buat-dengan-ai" })
     }
 
     @Test
-    fun withoutATypeFromAnOlderServerTheOldRulesStay() {
-        // Keluarga words but no `organization.type`: the email invitation text, and no section for the tutor.
-        val section = checkNotNull(enrolment(context(null, "pengelola", family)))
+    fun aTutorReadsOnlyTambahAnakAndNothingAboutMembers() {
+        fun ways(role: String) =
+            (section(topics(role), "siswa").blocks.single() as GuideBlock.Steps).items.map { it.lead }
 
-        assertEquals("Undang satu per satu.", leads(section).first())
-        assertNull(enrolment(context(null, "pengajar", family)))
+        assertEquals(listOf("Tambah anak.", "Undang lewat email."), ways("pengelola"))
+        assertEquals(listOf("Tambah anak."), ways("pengajar"))
+        assertFalse(topics("pengajar").flatMap { it.sections }.any { it.id == "pengajar" })
+    }
+
+    @Test
+    fun theGuideSpeaksAParentsWords() {
+        val words = Regex("\\b(mitra|portal|siswa|terbitkan|naratif|naskah|pengelola|kelas)\\b", IGNORE_CASE)
+
+        listOf("pengelola", "pengajar").forEach { role ->
+            assertEquals(emptyList<String>(), texts(topics(role)).filter { words.containsMatchIn(it) })
+        }
+    }
+
+    @Test
+    fun paketSaysThePlanPlacesAndWhenThereIsNone() {
+        fun now(topics: List<GuideTopic>) = (section(topics, "pengaturan").blocks.first() as GuideBlock.Text).text
+
+        assertEquals(
+            "Paket saat ini Keluarga, berlaku sampai 1 April 2027. Tempat anak terisi 1 dari 3, ditambah 1 undangan " +
+                "yang belum diterima.",
+            now(topics()),
+        )
+        assertTrue(now(topics(plan = null)).startsWith("Paket keluarga sudah berakhir."))
+        assertTrue(now(topics(plan = null, neverHadPlan = true)).startsWith("Keluarga Anda belum punya paket."))
+    }
+
+    @Test
+    fun theSearchKeepsTheSectionsWithEveryWord() {
+        val pin = GuideFamily.search(topics(), "  ganti PIN ")
+
+        assertEquals(listOf("cara-masuk-anak"), pin.map { it.id })
+        assertEquals(listOf("masuk-anak"), pin.single().sections.map { it.id })
+        assertEquals(topics(), GuideFamily.search(topics(), " "))
+        assertTrue(GuideFamily.search(topics(), "zebra").isEmpty())
     }
 }

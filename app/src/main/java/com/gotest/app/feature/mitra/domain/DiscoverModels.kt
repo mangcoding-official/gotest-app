@@ -83,6 +83,9 @@ data class DiscoverFilters(
     val chipCount: Int
         get() = listOf(ujian != null, topik != null, jenis.isNotEmpty(), sumber.isNotEmpty()).count { it }
 
+    /** The same without the exam, which a keluarga picks on the page itself (T-071 D6). */
+    val countWithoutExam: Int get() = chipCount - if (ujian != null) 1 else 0
+
     val filtered: Boolean get() = q.isNotEmpty() || chipCount > 0
 
     companion object {

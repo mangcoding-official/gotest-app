@@ -15,8 +15,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -54,6 +56,7 @@ import com.gotest.app.feature.ruang.ui.tasks.weekStatus
 fun ProgressListRoute(
     onBack: () -> Unit,
     onOpenStudent: (userId: Long, planId: Long?) -> Unit,
+    onOpenOnlyChild: (userId: Long, planId: Long?) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ProgressListViewModel = hiltViewModel(),
 ) {
@@ -66,8 +69,14 @@ fun ProgressListRoute(
         viewModel.refresh()
         onPauseOrDispose { }
     }
+    // A keluarga with one child goes on to that child's Perkembangan (T-071 D1); the list never shows meanwhile.
+    val only = state.page?.takeIf { viewModel.family }?.let { onlyChild(it.students) }
+    val openOnlyChild by rememberUpdatedState(onOpenOnlyChild)
+    LaunchedEffect(only?.userId) {
+        only?.let { openOnlyChild(it.userId, it.primaryPlan?.id) }
+    }
     ProgressListScreen(
-        state = state,
+        state = if (only == null) state else PortalPageState(),
         words = portalWords(viewModel.family, viewModel.pages),
         teacherOfClasses = !viewModel.manager && !viewModel.family,
         actions = PortalFrameActions(onBack, viewModel::retry, viewModel::pullRefresh),

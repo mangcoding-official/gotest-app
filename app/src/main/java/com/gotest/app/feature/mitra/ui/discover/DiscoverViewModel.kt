@@ -4,9 +4,13 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.gotest.app.feature.mitra.domain.AddToPlanBody
 import com.gotest.app.feature.mitra.domain.DiscoverCard
+import com.gotest.app.feature.mitra.domain.DiscoverExamMemory
 import com.gotest.app.feature.mitra.domain.DiscoverFilters
 import com.gotest.app.feature.mitra.domain.DiscoverPage
+import com.gotest.app.feature.mitra.domain.DiscoverPlan
 import com.gotest.app.feature.mitra.domain.DiscoverPreview
+import com.gotest.app.feature.mitra.domain.FamilyChild
+import com.gotest.app.feature.mitra.domain.FamilyChildren
 import com.gotest.app.feature.mitra.domain.MitraDiscoverRepository
 import com.gotest.app.feature.mitra.ui.people.PortalEffect
 import com.gotest.app.feature.mitra.ui.people.PortalPageViewModel
@@ -18,6 +22,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
 import java.time.LocalDate
 import java.time.ZoneId
 import javax.inject.Inject
@@ -46,17 +52,27 @@ sealed interface DiscoverDialog {
     ) : DiscoverDialog
 }
 
+/** The package open on its own page in a keluarga (T-071 D6); [preview] loads after it opens. */
+data class DiscoverPackageState(
+    val card: DiscoverCard,
+    val preview: DiscoverPreview? = null,
+    val failed: Boolean = false,
+)
+
 /**
  * Temukan Soal (web Mitra/Discover/Index, DEC-171, T-058 A4-3): Gotest.id packages, Tim Ahli Gotest and Komunitas,
  * filtered like the web; a pratinjau; a Latihan given as a task of a Rencana Belajar, which then opens. A Try Out is
- * scheduled in Try Out sekolah.
+ * scheduled in Try Out sekolah. In a keluarga (T-071 D6) the exam chosen last is kept on the phone, and a package opens
+ * on its own page, which shares this view model because the server has no page for one package.
  */
 @HiltViewModel
 class DiscoverViewModel
     @Inject
     constructor(
-        savedStateHandle: SavedStateHandle,
+        private val savedStateHandle: SavedStateHandle,
         private val discover: MitraDiscoverRepository,
+        private val exams: DiscoverExamMemory,
+        private val familyChildren: FamilyChildren,
     ) : PortalPageViewModel<DiscoverPage, DiscoverDialog>() {
         val code: String = checkNotNull(savedStateHandle[ARG_CODE])
         val family: Boolean = savedStateHandle[ARG_FAMILY] ?: false
@@ -65,17 +81,41 @@ class DiscoverViewModel
         val pages: PortalPages = savedStateHandle.portalPages()
         val manager: Boolean = savedStateHandle[ARG_MANAGER] ?: true
 
-        private val mutableFilters = MutableStateFlow(DiscoverFilters())
+        private val mutableFilters = MutableStateFlow(DiscoverFilters(ujian = if (family) exams.exam(code) else null))
 
         /** The query the list was asked with, as the web keeps it in the address. */
         val filters: StateFlow<DiscoverFilters> = mutableFilters.asStateFlow()
 
+        private val mutableChildren = MutableStateFlow<List<FamilyChild>>(emptyList())
+
+        /** The children of a keluarga; empty in any other Mitra. */
+        val children: StateFlow<List<FamilyChild>> = mutableChildren.asStateFlow()
+
+        private val mutableOpened = MutableStateFlow(savedCard()?.let { DiscoverPackageState(it) })
+
+        /** The package on its own page, kept when Android closes the app behind it. */
+        val opened: StateFlow<DiscoverPackageState?> = mutableOpened.asStateFlow()
+
         init {
             start()
+            if (family) loadChildren()
+            if (mutableOpened.value != null) loadOpened()
+        }
+
+        /** The list; an exam remembered on the phone that the catalog no longer has is forgotten, not left empty. */
+        override suspend fun fetch(): Result<DiscoverPage> {
+            val result = ask()
+            val exam = mutableFilters.value.ujian
+            val categories = result.getOrNull()?.options?.categories
+            val gone = family && exam != null && categories != null && categories.none { it.id == exam }
+            if (!gone) return result
+            exams.remember(code, null)
+            mutableFilters.update { it.copy(ujian = null, topik = null) }
+            return ask()
         }
 
         /** Without Try Out sekolah (`pages.sessions`, a keluarga) the list holds Latihan only, like the server's. */
-        override suspend fun fetch(): Result<DiscoverPage> =
+        private suspend fun ask(): Result<DiscoverPage> =
             discover.discover(
                 code,
                 mutableFilters.value.let { if (pages.sessions) it else it.copy(jenis = DiscoverFilters.KIND_PRACTICE) },
@@ -83,6 +123,7 @@ class DiscoverViewModel
 
         /** Cari, Saring, Urutkan, or a removed chip: the first page again. */
         fun apply(next: DiscoverFilters) {
+            if (family) exams.remember(code, next.ujian)
             mutableFilters.value = next.copy(halaman = 1)
             open(null)
             updateState { it.copy(isRefreshing = it.page != null) }
@@ -125,6 +166,60 @@ class DiscoverViewModel
             }
         }
 
+        /** Opens [card] on its own page (a keluarga); again for Coba lagi of its sample questions. */
+        fun openPackage(card: DiscoverCard) {
+            savedStateHandle[KEY_OPENED] = Json.encodeToString(DiscoverCard.serializer(), card)
+            mutableOpened.value = DiscoverPackageState(card)
+            loadOpened()
+        }
+
+        private fun loadOpened() {
+            val id = mutableOpened.value?.card?.id ?: return
+            viewModelScope.launch {
+                val result = discover.preview(code, id)
+                mutableOpened.update {
+                    if (it?.card?.id == id) it.copy(preview = result.getOrNull(), failed = result.isFailure) else it
+                }
+            }
+        }
+
+        /** Masukkan ke Rencana Belajar: the first plan is chosen, another one can be picked in the sheet. */
+        fun openAddOpened() {
+            val card = mutableOpened.value?.card ?: return
+            val plans =
+                state.value.page
+                    ?.plans
+                    .orEmpty()
+            val plan = plans.firstOrNull() ?: return
+            open(DiscoverDialog.Add(card, plan.id, card.name.take(MAX_TITLE), today()))
+        }
+
+        /** A plan made over the package is offered at once, so a slow refresh does not ask for a second plan. */
+        fun planMade(
+            id: Long,
+            title: String,
+        ) {
+            updateState { state ->
+                val page = state.page ?: return@updateState state
+                if (page.plans.any { it.id == id }) return@updateState state
+                state.copy(page = page.copy(plans = page.plans + DiscoverPlan(id, title)))
+            }
+            refresh()
+        }
+
+        private fun loadChildren() {
+            viewModelScope.launch { mutableChildren.value = familyChildren.of(code).getOrNull().orEmpty() }
+        }
+
+        private fun savedCard(): DiscoverCard? =
+            savedStateHandle.get<String>(KEY_OPENED)?.let {
+                try {
+                    Json.decodeFromString(DiscoverCard.serializer(), it)
+                } catch (_: SerializationException) {
+                    null
+                }
+            }
+
         fun pickPlan(id: Long?) =
             updateState { state ->
                 val dialog = state.dialog as? DiscoverDialog.Preview ?: return@updateState state
@@ -164,6 +259,7 @@ class DiscoverViewModel
             const val ARG_CODE = "code"
             const val ARG_FAMILY = "family"
             const val ARG_MANAGER = "manager"
+            private const val KEY_OPENED = "openedPackage"
             private const val MAX_SEARCH = 100
             private const val MAX_TITLE = 120
             val ADD_FIELDS = setOf("plan_id", "title", "work_on", "due_on", "package_id", "type", "min_score")

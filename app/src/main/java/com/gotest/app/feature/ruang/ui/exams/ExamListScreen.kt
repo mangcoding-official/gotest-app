@@ -1,5 +1,6 @@
 package com.gotest.app.feature.ruang.ui.exams
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -83,6 +84,7 @@ fun ExamListScreen(
                 ExamList(
                     page = page,
                     former = uiState.former,
+                    family = uiState.family,
                     onAction = onAction,
                     modifier = Modifier.padding(padding),
                 )
@@ -95,6 +97,7 @@ fun ExamListScreen(
 private fun ExamList(
     page: ExamListPage,
     former: Boolean,
+    family: Boolean,
     onAction: (ExamCardAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -106,7 +109,7 @@ private fun ExamList(
     ) {
         item {
             Text(
-                text = stringResource(if (former) R.string.exam_list_lede_former else R.string.exam_list_lede),
+                text = stringResource(examListLede(former, family)),
                 style = MaterialTheme.typography.bodyMedium,
                 color = GotestTheme.colors.textSecondary,
             )
@@ -115,7 +118,7 @@ private fun ExamList(
             item {
                 GotestCard(modifier = Modifier.fillMaxWidth()) {
                     Text(
-                        text = stringResource(R.string.exam_list_empty),
+                        text = stringResource(if (family) R.string.child_exam_list_empty else R.string.exam_list_empty),
                         style = MaterialTheme.typography.bodyMedium,
                         color = GotestTheme.colors.textSecondary,
                     )
@@ -127,6 +130,18 @@ private fun ExamList(
         }
     }
 }
+
+@StringRes
+private fun examListLede(
+    former: Boolean,
+    family: Boolean,
+): Int =
+    when {
+        former && family -> R.string.child_exam_list_lede_former
+        former -> R.string.exam_list_lede_former
+        family -> R.string.child_exam_list_lede
+        else -> R.string.exam_list_lede
+    }
 
 @Composable
 private fun ExamScheduleCard(

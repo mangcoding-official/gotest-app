@@ -51,6 +51,7 @@ import com.gotest.app.feature.auth.ui.components.InfoProblemView
 import com.gotest.app.feature.auth.ui.components.MitraGateActions
 import com.gotest.app.feature.auth.ui.components.MitraGateRibbonBar
 import com.gotest.app.feature.auth.ui.components.MitraSignUpSection
+import com.gotest.app.feature.auth.ui.components.parentMessage
 import com.gotest.app.feature.auth.ui.components.registerHeading
 import com.gotest.app.feature.auth.ui.components.rememberGoogleIdToken
 import com.gotest.app.feature.auth.ui.phone.PhoneCodeForm
@@ -221,7 +222,12 @@ private fun RegisterBody(
     val problem = uiState.infoProblem
     when {
         codeStep != null -> {
-            RegisterCodeForm(step = codeStep, isSubmitting = uiState.isSubmitting, onEvent = onEvent)
+            RegisterCodeForm(
+                step = codeStep,
+                isSubmitting = uiState.isSubmitting,
+                family = uiState.family,
+                onEvent = onEvent,
+            )
         }
 
         showPhone -> {
@@ -233,7 +239,11 @@ private fun RegisterBody(
         }
 
         problem != null -> {
-            InfoProblemView(problem = problem, onRetry = { onEvent(RegisterUiEvent.RetryInfo) })
+            InfoProblemView(
+                problem = problem,
+                onRetry = { onEvent(RegisterUiEvent.RetryInfo) },
+                family = uiState.family,
+            )
         }
 
         else -> {
@@ -337,7 +347,17 @@ private fun RegisterFields(
                 onEvent(RegisterUiEvent.GuardianChanged(it))
             })
         }
-        if (uiState.emailCode) NoteText(stringResource(R.string.register_email_code_note))
+        if (uiState.emailCode) {
+            NoteText(
+                stringResource(
+                    if (uiState.family) {
+                        R.string.register_parent_email_code_note
+                    } else {
+                        R.string.register_email_code_note
+                    },
+                ),
+            )
+        }
         FormNote(uiState)
     }
 }
@@ -366,7 +386,7 @@ private fun LevelQuestion(
 /** The server's text for the whole form, or the app's own when the server could not be reached. */
 @Composable
 private fun FormNote(uiState: RegisterUiState) {
-    val text = uiState.messages["form"] ?: uiState.formError?.let { stringResource(it) }
+    val text = uiState.messages["form"] ?: uiState.formError?.let { stringResource(parentMessage(it, uiState.family)) }
     if (text != null) ErrorNote(text)
 }
 
@@ -375,6 +395,7 @@ private fun FormNote(uiState: RegisterUiState) {
 private fun RegisterCodeForm(
     step: RegisterCodeStep,
     isSubmitting: Boolean,
+    family: Boolean,
     onEvent: (RegisterUiEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -386,7 +407,7 @@ private fun RegisterCodeForm(
             onValueChange = { onEvent(RegisterUiEvent.CodeChanged(it)) },
             label = stringResource(R.string.register_code_label),
             placeholder = stringResource(R.string.code_hint),
-            supportingText = step.codeMessage ?: step.codeErrorRes?.let { stringResource(it) },
+            supportingText = step.codeMessage ?: step.codeErrorRes?.let { stringResource(parentMessage(it, family)) },
             isError = step.codeMessage != null || step.codeErrorRes != null,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { onEvent(RegisterUiEvent.ConfirmCode) }),

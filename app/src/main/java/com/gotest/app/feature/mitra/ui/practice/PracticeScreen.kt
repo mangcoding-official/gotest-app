@@ -13,10 +13,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -42,7 +39,6 @@ import com.gotest.app.feature.mitra.ui.people.Body
 import com.gotest.app.feature.mitra.ui.people.CardAction
 import com.gotest.app.feature.mitra.ui.people.CardChip
 import com.gotest.app.feature.mitra.ui.people.DialogHeading
-import com.gotest.app.feature.mitra.ui.people.PortalCardDialog
 import com.gotest.app.feature.mitra.ui.people.PortalEffectsHandler
 import com.gotest.app.feature.mitra.ui.people.PortalFrameActions
 import com.gotest.app.feature.mitra.ui.people.PortalItemCard
@@ -68,6 +64,8 @@ data class PracticeActions(
     val onDismiss: () -> Unit = {},
     val onChooseGotest: () -> Unit = {},
     val onChooseBank: () -> Unit = {},
+    /** Another way to give a Latihan in a keluarga, by its portal path. */
+    val onChooseWay: (path: String) -> Unit = {},
     val onEditDraft: (PracticeDraft) -> Unit = {},
     val onSubmit: () -> Unit = {},
     val onOpenPackage: (Long) -> Unit = {},
@@ -83,50 +81,38 @@ fun PracticeRoute(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
-    // A parent learns where the child finds the new Latihan before its page opens (T-061 L8).
-    var published by rememberSaveable { mutableStateOf<Long?>(null) }
     PortalEffectsHandler(
         viewModel.effects,
         snackbar,
+        onClose = navigation.onBack,
         onOpenWeb = navigation.onOpenWeb,
-        onOpenItem = { id -> if (viewModel.family) published = id else navigation.onOpenPackage(id) },
+        onOpenItem = navigation.onOpenPackage,
     )
-    published?.let { id ->
-        PublishedDialog(
-            onView = {
-                published = null
-                navigation.onOpenPackage(id)
-            },
-            onHome = {
-                published = null
-                navigation.onBack()
-            },
-        )
-    }
     LifecycleResumeEffect(viewModel) {
         viewModel.refresh()
         onPauseOrDispose { }
     }
-    PracticeScreen(
-        state = state,
-        words = portalWords(viewModel.family, viewModel.pages),
-        manager = viewModel.manager,
-        actions =
-            PracticeActions(
-                frame = PortalFrameActions(navigation.onBack, viewModel::retry, viewModel::pullRefresh),
-                onCreate = viewModel::openCreate,
-                onDismiss = { viewModel.open(null) },
-                onChooseGotest = viewModel::chooseGotest,
-                onChooseBank = viewModel::chooseBank,
-                onEditDraft = { draft -> viewModel.editDraft { draft } },
-                onSubmit = viewModel::submit,
-                onOpenPackage = navigation.onOpenPackage,
-                onOpenWeb = viewModel::openWeb,
-                onOpenSettings = navigation.onOpenSettings,
-            ),
-        snackbar = snackbar,
-        modifier = modifier,
-    )
+    val words = portalWords(viewModel.family, viewModel.pages)
+    val actions =
+        PracticeActions(
+            frame = PortalFrameActions(navigation.onBack, viewModel::retry, viewModel::pullRefresh),
+            onCreate = viewModel::openCreate,
+            onDismiss = viewModel::close,
+            onChooseGotest = viewModel::chooseGotest,
+            onChooseBank = viewModel::chooseBank,
+            onChooseWay = viewModel::chooseWay,
+            onEditDraft = { draft -> viewModel.editDraft { draft } },
+            onSubmit = viewModel::submit,
+            onOpenPackage = navigation.onOpenPackage,
+            onOpenWeb = viewModel::openWeb,
+            onOpenSettings = navigation.onOpenSettings,
+        )
+    if (viewModel.family) {
+        val children by viewModel.children.collectAsStateWithLifecycle()
+        FamilyPracticeScreen(state, children, words, viewModel.manager, actions, snackbar, modifier)
+    } else {
+        PracticeScreen(state, words, viewModel.manager, actions, snackbar, modifier)
+    }
 }
 
 /** The Mitra's Latihan (web Mitra/Practice/Index): drafts from the Bank Soal, then every Latihan with who gets it. */
@@ -190,12 +176,13 @@ fun PracticeScreen(
             ChooseSheet(page, words, actions)
         }
 
-        // A pengajar of classes picks at least one; without Kelas (a keluarga) a Latihan is for every child.
+        // A pengajar of classes picks at least one.
         is PracticeDialog.Form -> {
             PracticeFormSheet(page, dialog.draft, state, words, teacher = !manager && words.pages.classes, actions)
         }
 
-        null -> {
+        // "Latihan terkirim" is a keluarga's only.
+        is PracticeDialog.Sent, null -> {
             Unit
         }
     }
@@ -203,7 +190,7 @@ fun PracticeScreen(
 
 /** One Latihan (a row of the web's table): kind, who gets it, how often it was finished, and Soal tidak cukup. */
 @Composable
-private fun PracticeCard(
+internal fun PracticeCard(
     row: PracticeRow,
     words: PortalWords,
     onOpen: () -> Unit,
@@ -211,7 +198,8 @@ private fun PracticeCard(
     val kind =
         listOfNotNull(
             if (row.built) stringResource(R.string.practice_built) else row.categoryName,
-            stringResource(R.string.practice_archived).takeIf { row.archived },
+            stringResource(if (words.family) R.string.family_practice_stopped else R.string.practice_archived)
+                .takeIf { row.archived },
             row.people?.let { stringResource(R.string.content_people, countText(it)) },
         ).joinToString(" · ")
     val targets =
@@ -260,45 +248,18 @@ private fun ChooseSheet(
             verticalArrangement = Arrangement.spacedBy(spacing.md),
         ) {
             DialogHeading(stringResource(R.string.practice_create))
-            val bank: @Composable () -> Unit = {
-                ChoiceCard(
-                    title = stringResource(R.string.practice_choose_bank),
-                    text =
-                        if (words.family) {
-                            stringResource(R.string.practice_choose_bank_text_family)
-                        } else {
-                            stringResource(R.string.practice_choose_bank_text, words.student)
-                        },
-                    reason = stringResource(R.string.practice_choose_bank_closed).takeUnless { page.bankOpen },
-                    onClick = actions.onChooseBank,
-                )
-            }
-            val gotest: @Composable () -> Unit = {
-                ChoiceCard(
-                    title =
-                        if (words.family) {
-                            stringResource(R.string.practice_choose_gotest_family)
-                        } else {
-                            stringResource(R.string.practice_choose_gotest)
-                        },
-                    text =
-                        if (words.family) {
-                            stringResource(R.string.practice_choose_gotest_text_family)
-                        } else {
-                            stringResource(R.string.practice_choose_gotest_text, words.student)
-                        },
-                    reason = stringResource(R.string.practice_choose_gotest_empty).takeIf { page.categories.isEmpty() },
-                    onClick = actions.onChooseGotest,
-                )
-            }
-            // A parent rarely has questions of their own yet: Gotest's come first (T-061 L7).
-            if (words.family) {
-                gotest()
-                bank()
-            } else {
-                bank()
-                gotest()
-            }
+            ChoiceCard(
+                title = stringResource(R.string.practice_choose_bank),
+                text = stringResource(R.string.practice_choose_bank_text, words.student),
+                reason = stringResource(R.string.practice_choose_bank_closed).takeUnless { page.bankOpen },
+                onClick = actions.onChooseBank,
+            )
+            ChoiceCard(
+                title = stringResource(R.string.practice_choose_gotest),
+                text = stringResource(R.string.practice_choose_gotest_text, words.student),
+                reason = stringResource(R.string.practice_choose_gotest_empty).takeIf { page.categories.isEmpty() },
+                onClick = actions.onChooseGotest,
+            )
             GotestButton(
                 text = stringResource(R.string.people_cancel),
                 onClick = actions.onDismiss,
@@ -359,31 +320,6 @@ private fun PracticeScreenPreview() {
             manager = true,
             actions = PracticeActions(PortalFrameActions({}, {}, {})),
             snackbar = remember { SnackbarHostState() },
-        )
-    }
-}
-
-/** "Latihan sudah terbit" for a parent, with the way to the Latihan or back to Beranda keluarga (T-061 L8). */
-@Composable
-private fun PublishedDialog(
-    onView: () -> Unit,
-    onHome: () -> Unit,
-) {
-    PortalCardDialog(onDismiss = onView) {
-        DialogHeading(stringResource(R.string.practice_published_title))
-        Body(stringResource(R.string.practice_published_text))
-        GotestButton(
-            text = stringResource(R.string.practice_published_home),
-            onClick = onHome,
-            modifier = Modifier.fillMaxWidth(),
-            size = GotestButtonSize.Medium,
-        )
-        GotestButton(
-            text = stringResource(R.string.practice_published_view),
-            onClick = onView,
-            modifier = Modifier.fillMaxWidth(),
-            variant = GotestButtonVariant.Plain,
-            size = GotestButtonSize.Medium,
         )
     }
 }

@@ -77,6 +77,8 @@ data class MainBarengUiState(
     /** A reload of the hub the user started by pulling it down. */
     val isRefreshing: Boolean = false,
     val hub: HubPage? = null,
+    /** The space of a keluarga: the hub invites the family instead of friends (T-071 D10). */
+    val family: Boolean = false,
     val screen: GameScreen = GameScreen.Hub,
     val dialog: HubDialog = HubDialog.None,
     val active: GameState? = null,
@@ -98,6 +100,10 @@ data class MainBarengUiState(
     val play: PlayState? = null,
 ) {
     val canCreate: Boolean get() = hub?.access?.active == true
+
+    /** "Premium" marks Buat Permainan; a keluarga that already has the access does not see it (T-071 D10). */
+    val showPremium: Boolean get() = !(family && canCreate)
+
     val organizationName: String? get() = hub?.organization?.name
     val timeUp: Boolean get() = secondsLeft == 0L
 }

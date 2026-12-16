@@ -90,7 +90,10 @@ fun SettingsRoute(
     )
 }
 
-/** Pengaturan in one column: Profil Mitra, then Paket (the web's two cards). */
+/**
+ * Pengaturan in one column: Profil Mitra, then Paket (the web's two cards). A keluarga reads "Keluarga", "Paket", and
+ * "Kunci AI", each with one sentence (T-071 D11).
+ */
 @Composable
 fun SettingsScreen(
     state: PortalPageState<SettingsPage, SettingsDialog>,
@@ -107,11 +110,11 @@ fun SettingsScreen(
         actions = actions.frame,
         snackbar = snackbar,
         modifier = modifier,
-        subtitle = stringResource(R.string.settings_subtitle),
+        subtitle = stringResource(words.pick(R.string.settings_family_subtitle, R.string.settings_subtitle)),
     ) { page ->
-        ProfileCard(page, state, registrySaved, actions)
+        ProfileCard(page, words, state, registrySaved, actions)
         PlanCard(page, words, actions)
-        if (aiKeysOpen) AiKeysCard(actions.onOpenAiKeys)
+        if (aiKeysOpen) AiKeysCard(words, actions.onOpenAiKeys)
     }
     val page = state.page ?: return
     when (state.dialog) {
@@ -130,18 +133,20 @@ fun SettingsScreen(
 @Composable
 private fun ProfileCard(
     page: SettingsPage,
+    words: PortalWords,
     state: PortalPageState<SettingsPage, SettingsDialog>,
     registrySaved: Boolean,
     actions: SettingsActions,
 ) {
-    SettingsCard(stringResource(R.string.settings_profile)) {
+    SettingsCard(stringResource(words.pick(R.string.settings_family_profile, R.string.settings_profile))) {
+        if (words.family) Body(stringResource(R.string.settings_family_profile_text))
         SettingsItem(stringResource(R.string.settings_name), page.organization.name)
         SettingsItem(stringResource(R.string.settings_code), page.organization.code)
         SettingsItem(stringResource(R.string.settings_type), page.typeLabel)
         page.registry?.let { registry ->
             RegistryForm(registry, state.busy, state.error(registry.field), registrySaved, actions)
         }
-        SettingsHeading(stringResource(R.string.settings_managers))
+        SettingsHeading(stringResource(words.pick(R.string.settings_family_managers, R.string.settings_managers)))
         page.managers.forEach { manager ->
             Column {
                 Text(
@@ -202,9 +207,12 @@ private fun RegistryForm(
 
 /** Kunci AI of the Mitra: the keys its pengelola save for Buat dengan AI. */
 @Composable
-private fun AiKeysCard(onOpen: () -> Unit) {
+private fun AiKeysCard(
+    words: PortalWords,
+    onOpen: () -> Unit,
+) {
     SettingsCard(stringResource(R.string.aikey_title)) {
-        Body(stringResource(R.string.aikey_subtitle_mitra))
+        Body(stringResource(words.pick(R.string.settings_family_ai_text, R.string.aikey_subtitle_mitra)))
         GotestButton(
             text = stringResource(R.string.aikey_open),
             onClick = onOpen,

@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
@@ -86,25 +87,24 @@ fun PracticeDetailRoute(
         viewModel.refresh()
         onPauseOrDispose { }
     }
-    PracticeDetailScreen(
-        state = state,
-        targets = targets,
-        words = portalWords(viewModel.family, viewModel.pages),
-        teacher = !viewModel.manager,
-        actions =
-            PracticeDetailActions(
-                frame = PortalFrameActions(onBack, viewModel::retry, viewModel::pullRefresh),
-                onOpen = viewModel::open,
-                onToggleTarget = viewModel::toggleTarget,
-                onSaveTargets = viewModel::saveTargets,
-                onArchive = viewModel::archive,
-                onCopy = { onCopy(viewModel.packageId) },
-                onOpenWeb = viewModel::openWeb,
-                onOpenProgress = onOpenProgress,
-            ),
-        snackbar = snackbar,
-        modifier = modifier,
-    )
+    val words = portalWords(viewModel.family, viewModel.pages)
+    val teacher = !viewModel.manager
+    val actions =
+        PracticeDetailActions(
+            frame = PortalFrameActions(onBack, viewModel::retry, viewModel::pullRefresh),
+            onOpen = viewModel::open,
+            onToggleTarget = viewModel::toggleTarget,
+            onSaveTargets = viewModel::saveTargets,
+            onArchive = viewModel::archive,
+            onCopy = { onCopy(viewModel.packageId) },
+            onOpenWeb = viewModel::openWeb,
+            onOpenProgress = onOpenProgress,
+        )
+    if (viewModel.family) {
+        FamilyPracticeDetailScreen(state, words, teacher, actions, snackbar, modifier)
+    } else {
+        PracticeDetailScreen(state, targets, words, teacher, actions, snackbar, modifier)
+    }
 }
 
 /** One Latihan (web Mitra/Practice/Show): its rules or questions, who gets it, and how the students did. */
@@ -158,7 +158,7 @@ fun PracticeDetailScreen(
 
 /** What kind of Latihan it is (web `kind`). */
 @Composable
-private fun kindText(detail: PracticeDetail): String =
+internal fun kindText(detail: PracticeDetail): String =
     stringResource(
         when {
             detail.built != null && detail.rules.isNotEmpty() -> R.string.practice_kind_mixed
@@ -169,7 +169,10 @@ private fun kindText(detail: PracticeDetail): String =
 
 /** Category · questions · time · Diarsipkan (web `facts`). */
 @Composable
-private fun factsText(detail: PracticeDetail): String {
+internal fun factsText(
+    detail: PracticeDetail,
+    archivedText: String = stringResource(R.string.practice_archived),
+): String {
     val timer =
         when {
             detail.timerMode == PracticeTimer.PACKAGE && detail.durationSeconds != null -> {
@@ -188,7 +191,7 @@ private fun factsText(detail: PracticeDetail): String {
         detail.categoryName,
         stringResource(R.string.content_questions, detail.questionTotal),
         timer,
-        stringResource(R.string.practice_archived).takeIf { detail.archived },
+        archivedText.takeIf { detail.archived },
     ).joinToString(" · ")
 }
 
@@ -205,47 +208,72 @@ private fun DetailButtons(
     actions: PracticeDetailActions,
 ) {
     val detail = page.practice
-    val built = detail.built
-    val community = built?.community
-    community?.let { communityLine(it) }?.let { Body(it) }
+    detail.built
+        ?.community
+        ?.let { communityLine(it) }
+        ?.let { Body(it) }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(GotestTheme.spacing.sm)) {
-        if (built != null && detail.editable && !built.frozen) {
-            PlainButton(stringResource(R.string.practice_edit_questions)) {
-                actions.onOpenWeb(packagePath(detail.id) + "?langkah=soal")
-            }
-        }
-        if (built?.canCopy ==
-            true
-        ) {
+        EditQuestionsButton(detail, actions)
+        if (detail.built?.canCopy == true) {
             PlainButton(stringResource(R.string.content_copy)) { actions.onOpenWeb(copyPath(detail.id)) }
         }
-        if (built == null && page.canCreate) PlainButton(stringResource(R.string.content_copy), actions.onCopy)
-        if (detail.stats !=
-            null
-        ) {
-            PlainButton(
-                stringResource(R.string.content_stats),
-            ) { actions.onOpenWeb(statsPath(detail.id, practice = true)) }
+        if (detail.built == null && page.canCreate) {
+            PlainButton(stringResource(R.string.content_copy), actions.onCopy)
         }
-        if (community?.canShare == true) {
-            val label = if (community.live) R.string.community_new_version else R.string.community_share
-            PlainButton(stringResource(label)) { actions.onOpenWeb(communityPath(detail.id, community, share = true)) }
-        }
-        if (community?.canWithdraw == true) {
-            PlainButton(stringResource(R.string.community_withdraw)) {
-                actions.onOpenWeb(communityPath(detail.id, community, share = false))
-            }
-        }
-        if (detail.editable) {
-            GotestButton(
-                text = stringResource(R.string.practice_archive),
-                onClick = { actions.onOpen(PracticeDetailDialog.Archive) },
-                variant = GotestButtonVariant.Plain,
-                size = GotestButtonSize.Small,
-                contentColor = GotestTheme.colors.statusDanger,
-            )
+        StatsAndCommunityButtons(detail, actions)
+        if (detail.editable) ArchiveButton(stringResource(R.string.practice_archive), actions)
+    }
+}
+
+/** Ubah Soal of a Latihan from the Bank Soal, until it was worked. */
+@Composable
+internal fun EditQuestionsButton(
+    detail: PracticeDetail,
+    actions: PracticeDetailActions,
+) {
+    val built = detail.built ?: return
+    if (!detail.editable || built.frozen) return
+    PlainButton(stringResource(R.string.practice_edit_questions)) {
+        actions.onOpenWeb(packagePath(detail.id) + "?langkah=soal")
+    }
+}
+
+/** Statistik and the community actions of a Latihan from the Bank Soal. */
+@Composable
+internal fun RowScope.StatsAndCommunityButtons(
+    detail: PracticeDetail,
+    actions: PracticeDetailActions,
+) {
+    val community = detail.built?.community
+    if (detail.stats != null) {
+        PlainButton(stringResource(R.string.content_stats)) {
+            actions.onOpenWeb(statsPath(detail.id, practice = true))
         }
     }
+    if (community?.canShare == true) {
+        val label = if (community.live) R.string.community_new_version else R.string.community_share
+        PlainButton(stringResource(label)) { actions.onOpenWeb(communityPath(detail.id, community, share = true)) }
+    }
+    if (community?.canWithdraw == true) {
+        PlainButton(stringResource(R.string.community_withdraw)) {
+            actions.onOpenWeb(communityPath(detail.id, community, share = false))
+        }
+    }
+}
+
+/** Arsipkan, or Hentikan Latihan in a keluarga: asks first. */
+@Composable
+internal fun ArchiveButton(
+    text: String,
+    actions: PracticeDetailActions,
+) {
+    GotestButton(
+        text = text,
+        onClick = { actions.onOpen(PracticeDetailDialog.Archive) },
+        variant = GotestButtonVariant.Plain,
+        size = GotestButtonSize.Small,
+        contentColor = GotestTheme.colors.statusDanger,
+    )
 }
 
 @Composable
@@ -258,14 +286,22 @@ private fun PlainButton(
 
 /** Soal of a built Latihan, then the rules of the questions Gotest draws; who may work it again. */
 @Composable
-private fun QuestionsCard(
+internal fun QuestionsCard(
     detail: PracticeDetail,
     words: PortalWords,
     teacher: Boolean,
 ) {
     GotestCard(modifier = Modifier.fillMaxWidth(), verticalSpacing = GotestTheme.spacing.sm) {
         val built = detail.built
-        Title(stringResource(if (built != null) R.string.practice_questions else R.string.practice_rules))
+        Title(
+            stringResource(
+                when {
+                    words.family -> R.string.family_practice_content
+                    built != null -> R.string.practice_questions
+                    else -> R.string.practice_rules
+                },
+            ),
+        )
         built?.questions?.forEachIndexed { index, question ->
             Text(
                 text = "${index + 1}.",
@@ -365,7 +401,7 @@ private fun TargetsCard(
 
 /** Untuk of a keluarga's Latihan: every child. */
 @Composable
-private fun FamilyTargetsCard(words: PortalWords) {
+internal fun FamilyTargetsCard(words: PortalWords) {
     GotestCard(modifier = Modifier.fillMaxWidth(), verticalSpacing = GotestTheme.spacing.sm) {
         Title(stringResource(R.string.practice_form_for))
         Body(stringResource(R.string.content_all_students, words.student))

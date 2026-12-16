@@ -52,9 +52,9 @@ internal fun HubContent(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(GotestTheme.spacing.md)) {
-        IntroCard(organizationName = uiState.organizationName)
-        CreateCard(onCreate = onCreate)
-        JoinCard(onJoin = onJoin)
+        IntroCard(organizationName = uiState.organizationName, family = uiState.family)
+        CreateCard(showPremium = uiState.showPremium, onCreate = onCreate)
+        JoinCard(family = uiState.family, onJoin = onJoin)
         uiState.active?.let { ActiveCard(game = it, onResume = onResume) }
         ModeInfo(
             label = stringResource(R.string.multiplayer_rules_duel_heading),
@@ -85,7 +85,10 @@ internal fun HubContent(
 }
 
 @Composable
-private fun IntroCard(organizationName: String?) {
+private fun IntroCard(
+    organizationName: String?,
+    family: Boolean,
+) {
     GotestCard(modifier = Modifier.fillMaxWidth()) {
         GotestChip(
             text =
@@ -95,7 +98,10 @@ private fun IntroCard(organizationName: String?) {
             leadingIcon = GotestIcons.Bold.People,
         )
         Text(
-            text = stringResource(R.string.multiplayer_intro_title),
+            text =
+                stringResource(
+                    if (family) R.string.multiplayer_family_intro_title else R.string.multiplayer_intro_title,
+                ),
             style = MaterialTheme.typography.headlineSmall,
             color = GotestTheme.colors.textPrimary,
         )
@@ -105,7 +111,10 @@ private fun IntroCard(organizationName: String?) {
 }
 
 @Composable
-private fun CreateCard(onCreate: () -> Unit) {
+private fun CreateCard(
+    showPremium: Boolean,
+    onCreate: () -> Unit,
+) {
     GotestCard(modifier = Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -114,11 +123,13 @@ private fun CreateCard(onCreate: () -> Unit) {
                 color = GotestTheme.colors.textPrimary,
                 modifier = Modifier.weight(1f),
             )
-            GotestChip(
-                text = stringResource(R.string.multiplayer_premium),
-                tone = GotestChipTone.Yellow,
-                leadingIcon = GotestIcons.Bold.Award,
-            )
+            if (showPremium) {
+                GotestChip(
+                    text = stringResource(R.string.multiplayer_premium),
+                    tone = GotestChipTone.Yellow,
+                    leadingIcon = GotestIcons.Bold.Award,
+                )
+            }
         }
         Body(stringResource(R.string.multiplayer_create_body))
         GotestButton(
@@ -130,7 +141,10 @@ private fun CreateCard(onCreate: () -> Unit) {
 }
 
 @Composable
-private fun JoinCard(onJoin: (String) -> Unit) {
+private fun JoinCard(
+    family: Boolean,
+    onJoin: (String) -> Unit,
+) {
     var code by rememberSaveable { mutableStateOf("") }
     GotestCard(modifier = Modifier.fillMaxWidth()) {
         Text(
@@ -138,7 +152,7 @@ private fun JoinCard(onJoin: (String) -> Unit) {
             style = MaterialTheme.typography.titleMedium,
             color = GotestTheme.colors.textPrimary,
         )
-        Body(stringResource(R.string.multiplayer_join_body))
+        Body(stringResource(if (family) R.string.multiplayer_family_join_body else R.string.multiplayer_join_body))
         MbCodeInput(value = code, onValueChange = { code = GameRules.normalizeCode(it) }, onDone = { onJoin(code) })
         GotestButton(
             text = stringResource(R.string.multiplayer_join_action),

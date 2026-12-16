@@ -3,8 +3,12 @@ package com.gotest.app.feature.ruang
 import com.gotest.app.core.network.NetworkModule
 import com.gotest.app.feature.home.domain.DashboardStats
 import com.gotest.app.feature.ruang.domain.RuangPage
+import com.gotest.app.feature.ruang.domain.RuangPractice
+import com.gotest.app.feature.ruang.ui.components.isToDo
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** `stats` of `GET /ruang/{code}`: the student's work in this Mitra space only; absent or null hides the cards. */
@@ -46,5 +50,15 @@ class RuangStatsTest {
                 """{"organization":{"name":"Keluarga A","code":"KLG1","type":"keluarga"}}""",
             )
         assertEquals("keluarga", typed.organization.type)
+    }
+
+    @Test
+    fun aLatihanIsToDoUntilFinishedAndAgainWhileANewTryRuns() {
+        val fresh = RuangPractice(1, "Latihan", canStart = true)
+        val done = fresh.copy(finishedCount = 1, lastAttemptId = 9, lastScore = 10.0)
+
+        assertTrue(fresh.isToDo)
+        assertFalse(done.isToDo)
+        assertTrue(done.copy(continueAttemptId = 12).isToDo)
     }
 }

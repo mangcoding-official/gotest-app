@@ -25,6 +25,8 @@ data class PracticePage(
     @SerialName("copyFrom") val copyFrom: PracticeCopy? = null,
     @SerialName("canCreate") val canCreate: Boolean = false,
     @SerialName("planEnded") val planEnded: Boolean = false,
+    /** The level codes (`sd`, `smp`, …) of the children this member sees: the first Jenjang of a keluarga's form. */
+    @SerialName("childLevels") val childLevels: List<String> = emptyList(),
 )
 
 @Serializable
@@ -112,6 +114,15 @@ data class PracticeDetailPage(
     @SerialName("classes") val classes: List<NamedOption> = emptyList(),
     /** A new Latihan may be made: Buat Salinan of a Latihan from Gotest topics. */
     @SerialName("canCreate") val canCreate: Boolean = false,
+    /** How a child signs in, for a keluarga with a family code only; never a PIN. */
+    @SerialName("childLogin") val childLogin: PracticeChildLogin? = null,
+)
+
+/** Where a child signs in and the family code to type there, for the WhatsApp message about a Latihan. */
+@Serializable
+data class PracticeChildLogin(
+    @SerialName("url") val url: String,
+    @SerialName("familyCode") val familyCode: String,
 )
 
 @Serializable

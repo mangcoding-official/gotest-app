@@ -119,10 +119,10 @@ class BankViewModel
             }
         }
 
-        /** A long press starts choosing several (web), with that question chosen. */
-        fun startSelecting(id: Long) {
+        /** A long press starts choosing several (web), with that question chosen; "Pilih soal" starts with none. */
+        fun startSelecting(id: Long? = null) {
             if (state.value.page?.readOnly != false) return
-            listing.update { it.copy(selecting = true, selected = it.selected + id) }
+            listing.update { it.copy(selecting = true, selected = it.selected + listOfNotNull(id)) }
         }
 
         fun toggle(id: Long) =

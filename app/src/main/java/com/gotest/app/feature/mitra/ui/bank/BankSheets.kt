@@ -29,13 +29,14 @@ fun BankDialogs(
     state: PortalPageState<BankPage, BankDialog>,
     list: BankListState,
     maker: TopicMakerState,
+    family: Boolean,
     actions: BankActions,
 ) {
     val page = state.page ?: return
     val close = { actions.onDialog(null) }
     when (val dialog = state.dialog) {
         is BankDialog.Filter -> {
-            FilterSheet(page, dialog.draft, actions)
+            FilterSheet(page, dialog.draft, family, actions)
         }
 
         is BankDialog.Archive -> {
@@ -79,10 +80,12 @@ fun BankDialogs(
 private fun FilterSheet(
     page: BankPage,
     draft: BankFilters,
+    family: Boolean,
     actions: BankActions,
 ) {
     val edit = { next: BankFilters -> actions.onDialog(BankDialog.Filter(next)) }
     val all = stringResource(R.string.bank_filter_all)
+    val everyone = if (family) R.string.family_bank_everyone else R.string.bank_filter_everyone
     PortalFormSheet(
         spec = PortalFormSpec(stringResource(R.string.bank_filter_title), stringResource(R.string.bank_apply), ""),
         busy = false,
@@ -101,7 +104,7 @@ private fun FilterSheet(
             label = stringResource(R.string.bank_filter_creator),
             options =
                 listOf(
-                    SelectOption("", stringResource(R.string.bank_filter_everyone)),
+                    SelectOption("", stringResource(everyone)),
                     SelectOption(MINE, stringResource(R.string.bank_filter_me)),
                 ),
             selected = if (draft.saya) MINE else "",

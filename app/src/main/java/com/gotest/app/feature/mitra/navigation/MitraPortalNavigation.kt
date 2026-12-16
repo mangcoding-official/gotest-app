@@ -25,6 +25,7 @@ import com.gotest.app.feature.mitra.ui.plans.QuizNavigation
 import com.gotest.app.feature.mitra.ui.plans.QuizPreviewRoute
 import com.gotest.app.feature.mitra.ui.plans.QuizRoute
 import com.gotest.app.feature.mitra.ui.progress.ProgressListRoute
+import com.gotest.app.feature.mitra.ui.progress.StudentProgressNavigation
 import com.gotest.app.feature.mitra.ui.progress.StudentProgressRoute
 import com.gotest.app.feature.mitra.ui.settings.ActivityRoute
 import com.gotest.app.feature.mitra.ui.settings.GuideNavigation
@@ -104,6 +105,12 @@ fun NavGraphBuilder.mitraPortalScreens(navController: NavController) {
                     MitraStudentProgressDestination(route.code, userId, route.family, planId, route.closed),
                 )
             },
+            // The only child of a keluarga: their page takes the place of the list, so Back leaves both.
+            onOpenOnlyChild = { userId, planId ->
+                navController.navigate(
+                    MitraStudentProgressDestination(route.code, userId, route.family, planId, route.closed),
+                ) { popUpTo<MitraProgressDestination> { inclusive = true } }
+            },
         )
     }
     mitraSettingsScreens(navController)
@@ -115,12 +122,19 @@ fun NavGraphBuilder.mitraPortalScreens(navController: NavController) {
     composable<MitraStudentProgressDestination> { entry ->
         val route = entry.toRoute<MitraStudentProgressDestination>()
         StudentProgressRoute(
-            onBack = navController::navigateUp,
-            onOpenPlan = { effect ->
-                navController.openPlan(PortalPlace(route.code, route.family, manager = true, route.closed), effect)
-            },
+            navigation =
+                StudentProgressNavigation(
+                    onBack = navController::navigateUp,
+                    onOpenPlan = { effect ->
+                        val place = PortalPlace(route.code, route.family, manager = true, route.closed)
+                        navController.openPlan(place, effect)
+                    },
+                    onGivePractice = { subject -> navController.openGivePractice(route.code, route.closed, subject) },
+                    onOpenAttempt = { attempt, student -> navController.openAttempt(route, attempt, student) },
+                ),
         )
     }
+    mitraAttemptScreen(navController)
 }
 
 /** Siswa/Anak; a keluarga's child card also opens Latihan and Rencana Belajar. */

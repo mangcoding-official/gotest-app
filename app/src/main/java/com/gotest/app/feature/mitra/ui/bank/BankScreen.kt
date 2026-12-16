@@ -1,6 +1,7 @@
 package com.gotest.app.feature.mitra.ui.bank
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -34,6 +35,8 @@ import com.gotest.app.feature.mitra.domain.BankFilters
 import com.gotest.app.feature.mitra.domain.BankPage
 import com.gotest.app.feature.mitra.domain.BankRow
 import com.gotest.app.feature.mitra.ui.exams.questionTypeLabel
+import com.gotest.app.feature.mitra.ui.family.FamilyAction
+import com.gotest.app.feature.mitra.ui.family.FamilyBottomBar
 import com.gotest.app.feature.mitra.ui.people.Body
 import com.gotest.app.feature.mitra.ui.people.CardAction
 import com.gotest.app.feature.mitra.ui.people.PortalEffectsHandler
@@ -55,6 +58,8 @@ data class BankNavigation(
     /** "Atau susun paket baru": a Latihan or Try Out with the chosen questions. */
     val onBuild: (tryout: Boolean, ids: List<Long>) -> Unit,
     val onOpenSettings: () -> Unit,
+    /** "Jadikan Latihan" of the chosen questions (a keluarga, T-071 D4). */
+    val onReview: (List<Long>) -> Unit = {},
 )
 
 /** Everything the list does. */
@@ -66,6 +71,8 @@ data class BankActions(
     val onLoadMore: () -> Unit = {},
     val onToggle: (Long) -> Unit = {},
     val onLongPress: (Long) -> Unit = {},
+    /** "Pilih soal" of a keluarga: choosing several without a long press. */
+    val onSelect: () -> Unit = {},
     val onStopSelecting: () -> Unit = {},
     val onCopy: (Long) -> Unit = {},
     val onRestore: (Long) -> Unit = {},
@@ -98,6 +105,7 @@ fun BankRoute(
         list = list,
         maker = maker,
         manager = viewModel.manager,
+        family = viewModel.family,
         actions =
             BankActions(
                 frame = PortalFrameActions(navigation.onBack, viewModel::retry, viewModel::pullRefresh),
@@ -107,6 +115,7 @@ fun BankRoute(
                 onLoadMore = viewModel::loadMore,
                 onToggle = viewModel::toggle,
                 onLongPress = viewModel::startSelecting,
+                onSelect = { viewModel.startSelecting() },
                 onStopSelecting = viewModel::stopSelecting,
                 onCopy = viewModel::copy,
                 onRestore = viewModel::restore,
@@ -124,7 +133,8 @@ fun BankRoute(
 
 /**
  * Bank Soal (web Mitra/Bank/Index on a phone): Tulis Soal and the menu, search and Saring, the questions as cards with
- * a long press to choose several, then Masukkan ke paket, Pindah topik, or Arsipkan for the chosen ones.
+ * a long press to choose several, then Masukkan ke paket, Pindah topik, or Arsipkan for the chosen ones. A keluarga
+ * reads it as "Soal saya" (T-071 D4), where the main thing to do with the chosen ones is "Jadikan Latihan".
  */
 @Composable
 fun BankScreen(
@@ -132,46 +142,95 @@ fun BankScreen(
     list: BankListState,
     maker: TopicMakerState,
     manager: Boolean,
+    family: Boolean,
     actions: BankActions,
     snackbar: SnackbarHostState,
     modifier: Modifier = Modifier,
 ) {
     val page = state.page
     PortalPageFrame(
-        title = stringResource(R.string.bank_title),
+        title = stringResource(if (family) R.string.family_bank_title else R.string.bank_title),
         state = state,
         actions = actions.frame,
         snackbar = snackbar,
         modifier = modifier,
         subtitle = page?.let { stringResource(R.string.content_questions, it.activeTotal) },
         topActions = {
-            if (page !=
-                null
-            ) {
-                MoreMenu(pageMenu(page, actions.navigation), stringResource(R.string.bank_menu))
+            if (page != null) {
+                MoreMenu(pageMenu(page, family, actions.navigation), stringResource(R.string.bank_menu))
             }
         },
-    ) { loaded ->
-        if (loaded.readOnly) BankReadOnlyNotice(manager, actions.navigation.onOpenSettings)
-        if (!loaded.readOnly) WriteButtons(loaded, actions.navigation)
-        SearchRow(loaded.filters, actions)
-        FilterChips(loaded, actions)
-        if (list.selecting) SelectionBar(loaded, list, actions)
-        val rows = loaded.questions.data + list.more
-        if (rows.isEmpty()) EmptyBank(loaded, actions)
-        rows.forEach { row -> BankRowCard(row, loaded, list, actions) }
-        if (loaded.questions.lastPage > list.lastPage) {
-            GotestButton(
-                text = stringResource(if (list.loadingMore) R.string.bank_loading else R.string.bank_load_more),
-                onClick = actions.onLoadMore,
-                modifier = Modifier.fillMaxWidth(),
-                variant = GotestButtonVariant.Plain,
-                size = GotestButtonSize.Medium,
-                enabled = !list.loadingMore,
-            )
-        }
+        bottomBar = { loaded -> if (family && list.selecting && !loaded.archivedView) ReviewBar(list, actions) },
+    ) { loaded -> BankContent(loaded, list, manager, family, actions) }
+    if (page != null) BankDialogs(state, list, maker, family, actions)
+}
+
+/** The list under the top bar: Tulis Soal, search and Saring, what is chosen, and the questions. */
+@Composable
+private fun ColumnScope.BankContent(
+    loaded: BankPage,
+    list: BankListState,
+    manager: Boolean,
+    family: Boolean,
+    actions: BankActions,
+) {
+    if (loaded.readOnly) BankReadOnlyNotice(manager, actions.navigation.onOpenSettings)
+    if (!loaded.readOnly) WriteButtons(loaded, actions.navigation)
+    SearchRow(loaded.filters, actions)
+    FilterChips(loaded, actions)
+    val rows = loaded.questions.data + list.more
+    if (list.selecting) SelectionBar(loaded, list, barred = family && !loaded.archivedView, actions)
+    if (family && rows.isNotEmpty()) SelectButton(loaded, list, actions)
+    if (rows.isEmpty()) EmptyBank(loaded, actions)
+    rows.forEach { row -> BankRowCard(row, loaded, list, actions) }
+    if (loaded.questions.lastPage > list.lastPage) {
+        GotestButton(
+            text = stringResource(if (list.loadingMore) R.string.bank_loading else R.string.bank_load_more),
+            onClick = actions.onLoadMore,
+            modifier = Modifier.fillMaxWidth(),
+            variant = GotestButtonVariant.Plain,
+            size = GotestButtonSize.Medium,
+            enabled = !list.loadingMore,
+        )
     }
-    if (page != null) BankDialogs(state, list, maker, actions)
+}
+
+/** "Pilih soal" of a keluarga: choosing several without knowing the long press. */
+@Composable
+private fun SelectButton(
+    page: BankPage,
+    list: BankListState,
+    actions: BankActions,
+) {
+    if (list.selecting || page.readOnly || page.archivedView) return
+    GotestButton(
+        text = stringResource(R.string.family_bank_select),
+        onClick = actions.onSelect,
+        variant = GotestButtonVariant.Text,
+        size = GotestButtonSize.Small,
+    )
+}
+
+/** "Jadikan Latihan" of the chosen questions: Tinjau opens, and choosing ends. */
+@Composable
+private fun ReviewBar(
+    list: BankListState,
+    actions: BankActions,
+) {
+    val ids = list.selected.toList()
+    FamilyBottomBar(
+        primary =
+            FamilyAction(
+                text = stringResource(R.string.family_make_practice),
+                onClick = {
+                    actions.onStopSelecting()
+                    actions.navigation.onReview(ids)
+                },
+                enabled = ids.isNotEmpty(),
+            ),
+        summary = stringResource(R.string.bank_selected, ids.size),
+        secondary = FamilyAction(stringResource(R.string.people_cancel), actions.onStopSelecting),
+    )
 }
 
 /** Tulis Soal, and Buat dengan AI beside it when the Mitra has AI (T-063 B1): no longer hidden in the menu. */
@@ -203,12 +262,16 @@ private fun WriteButtons(
 @Composable
 private fun pageMenu(
     page: BankPage,
+    family: Boolean,
     navigation: BankNavigation,
 ): List<CardAction> =
     listOfNotNull(
         CardAction(stringResource(R.string.bank_from_exam), navigation.onOpenFromExam).takeIf { page.hasExams },
         CardAction(stringResource(R.string.ai_history_title), navigation.onOpenAiHistory).takeIf { page.aiAvailable },
-        CardAction(stringResource(R.string.bank_passages), navigation.onOpenPassages),
+        CardAction(
+            stringResource(if (family) R.string.family_passage else R.string.bank_passages),
+            navigation.onOpenPassages,
+        ),
         CardAction(stringResource(R.string.bank_topics), navigation.onOpenTopics),
     )
 
@@ -376,17 +439,18 @@ private fun BankRowCard(
     )
 }
 
-/** "N soal dipilih" with what can be done to them (web selection bar). */
+/** "N soal dipilih" with what can be done to them (web selection bar); [barred] when [ReviewBar] has N and Batal. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SelectionBar(
     page: BankPage,
     list: BankListState,
+    barred: Boolean,
     actions: BankActions,
 ) {
     val ids = list.selected.toList()
     GotestCard(modifier = Modifier.fillMaxWidth(), verticalSpacing = GotestTheme.spacing.xs) {
-        Body(stringResource(R.string.bank_selected, ids.size))
+        if (!barred) Body(stringResource(R.string.bank_selected, ids.size))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(GotestTheme.spacing.xs)) {
             if (!page.archivedView) {
                 SelectionButton(stringResource(R.string.bank_place), ids.isNotEmpty()) {
@@ -399,7 +463,7 @@ private fun SelectionBar(
                     actions.onDialog(BankDialog.Archive(ids))
                 }
             }
-            SelectionButton(stringResource(R.string.people_cancel), true, actions.onStopSelecting)
+            if (!barred) SelectionButton(stringResource(R.string.people_cancel), true, actions.onStopSelecting)
         }
     }
 }

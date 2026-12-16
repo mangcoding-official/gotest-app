@@ -1,10 +1,13 @@
 package com.gotest.app.feature.mitra.ui.bank
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -24,6 +27,7 @@ import com.gotest.app.core.designsystem.component.GotestButtonSize
 import com.gotest.app.core.designsystem.component.GotestButtonVariant
 import com.gotest.app.core.designsystem.component.GotestFilterPill
 import com.gotest.app.core.designsystem.theme.GotestTheme
+import com.gotest.app.core.ui.ObserveAsEvents
 import com.gotest.app.feature.mitra.domain.BankEditorPage
 import com.gotest.app.feature.mitra.domain.KeyDraft
 import com.gotest.app.feature.mitra.domain.PassageChoice
@@ -62,6 +66,8 @@ data class BankQuestionNavigation(
     val onPickPassage: () -> Unit,
     val onOpenWeb: (path: String) -> Unit,
     val onOpenSettings: () -> Unit,
+    /** Tinjau Latihan with the questions written here (a keluarga, T-071 D4). */
+    val onReview: (List<Long>) -> Unit = {},
 )
 
 /** Everything the editor does. */
@@ -70,7 +76,7 @@ data class BankQuestionActions(
     val onChange: (QuestionDraft) -> Unit = {},
     val onExtras: ((BankQuestionExtras) -> BankQuestionExtras) -> Unit = {},
     val onPick: (ImageTarget) -> Unit = {},
-    val onSubmit: (again: Boolean) -> Unit = {},
+    val onSubmit: (AfterSave) -> Unit = {},
     val onCopy: () -> Unit = {},
     val onRestore: () -> Unit = {},
     val onFix: (Boolean) -> Unit = {},
@@ -93,6 +99,8 @@ data class BankQuestionView(
     val isNew: Boolean,
     val manager: Boolean,
     val words: PortalWords,
+    /** How many questions were saved here since the page opened (a keluarga). */
+    val written: Int = 0,
 )
 
 @Composable
@@ -107,7 +115,9 @@ fun BankQuestionRoute(
     val editor by viewModel.editor.collectAsStateWithLifecycle()
     val extras by viewModel.extras.collectAsStateWithLifecycle()
     val maker by viewModel.topicMaker.state.collectAsStateWithLifecycle()
+    val written by viewModel.written.ids.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
+    ObserveAsEvents(viewModel.written.review, navigation.onReview)
     PortalEffectsHandler(
         viewModel.effects,
         snackbar,
@@ -135,6 +145,7 @@ fun BankQuestionRoute(
                 viewModel.isNew,
                 viewModel.manager,
                 portalWords(viewModel.family),
+                written.size,
             ),
         actions =
             BankQuestionActions(
@@ -174,18 +185,18 @@ fun BankQuestionScreen(
     snackbar: SnackbarHostState,
     modifier: Modifier = Modifier,
 ) {
-    val title =
-        when {
-            view.isNew -> R.string.bank_write
-            view.writable -> R.string.editor_edit_question
-            else -> R.string.bank_question
-        }
+    val family = view.words.family
+    val scroll = rememberScrollState()
+    // "Soal berikutnya": the empty form is read from its first field.
+    LaunchedEffect(view.written) { if (family && view.written > 0) scroll.animateScrollTo(0) }
     PortalPageFrame(
-        title = stringResource(title),
+        title = stringResource(view.titleRes()),
         state = state,
         actions = actions.frame,
         snackbar = snackbar,
-        modifier = modifier,
+        modifier = if (family) modifier.imePadding() else modifier,
+        scrollState = scroll,
+        bottomBar = { page -> if (family && view.writable) FamilyQuestionBar(page, state, view, actions) },
         topActions = {
             state.page?.let {
                 MoreMenu(
@@ -221,6 +232,14 @@ fun BankQuestionScreen(
     }
     BankQuestionDialogs(state, view, actions)
 }
+
+@StringRes
+private fun BankQuestionView.titleRes(): Int =
+    when {
+        isNew -> R.string.bank_write
+        writable -> R.string.editor_edit_question
+        else -> R.string.bank_question
+    }
 
 /** Buat Salinan, Arsipkan or Pulihkan, and Hapus of a saved question (web "Aksi soal"). */
 @Composable
@@ -264,6 +283,23 @@ private fun BankQuestionForm(
     }
     val draft = editor.draft ?: return
     val form = QuestionForm(draft, state.errors, editor.uploading, view.words, actions.onChange, actions.onPick)
+    if (view.words.family) {
+        FamilyQuestionFields(page, form, view, actions)
+    } else {
+        PortalQuestionFields(page, form, state, view, actions)
+    }
+}
+
+/** The form outside a keluarga, as on the web, with its buttons at the end. */
+@Composable
+private fun PortalQuestionFields(
+    page: BankEditorPage,
+    form: QuestionForm,
+    state: PortalPageState<BankEditorPage, BankQuestionDialog>,
+    view: BankQuestionView,
+    actions: BankQuestionActions,
+) {
+    val uploading = view.editor.uploading != null
     BankHeader(page, view, state.errors, actions)
     BankTypeSection(form, view.isNew)
     PromptSection(form)
@@ -274,19 +310,19 @@ private fun BankQuestionForm(
     if (view.isNew) {
         GotestButton(
             text = stringResource(R.string.bank_save_again),
-            onClick = { actions.onSubmit(true) },
+            onClick = { actions.onSubmit(AfterSave.Again) },
             modifier = Modifier.fillMaxWidth(),
             variant = GotestButtonVariant.Plain,
             size = GotestButtonSize.Medium,
-            enabled = !state.busy && editor.uploading == null,
+            enabled = !state.busy && !uploading,
         )
     }
     EditorButtons(
         submitText = stringResource(R.string.people_save),
         state = state,
         errors = state.errors.elsewhere(FORM_FIELDS),
-        uploading = editor.uploading != null,
-        actions = EditorButtonActions(actions.frame.onBack) { actions.onSubmit(false) },
+        uploading = uploading,
+        actions = EditorButtonActions(actions.frame.onBack) { actions.onSubmit(AfterSave.Close) },
     )
 }
 
@@ -353,35 +389,41 @@ private fun BankHeader(
 private fun passageLabel(passage: PassageChoice): String =
     if (passage.gotest) stringResource(R.string.bank_passage_gotest, passageName(passage)) else passageName(passage)
 
-/** Tipe soal: the five types for a new question; a saved question keeps its type. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun BankTypeSection(
     form: QuestionForm,
     isNew: Boolean,
 ) {
+    EditorSection(title = stringResource(R.string.editor_type)) { QuestionTypeChoice(form, isNew) }
+}
+
+/** Tipe soal: the five types for a new question; a saved question keeps its type. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun QuestionTypeChoice(
+    form: QuestionForm,
+    isNew: Boolean,
+) {
     val draft = form.draft
-    EditorSection(title = stringResource(R.string.editor_type)) {
-        if (isNew) {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(GotestTheme.spacing.xs),
-                verticalArrangement = Arrangement.spacedBy(GotestTheme.spacing.xs),
-            ) {
-                QuestionDraft.TYPES.forEach { type ->
-                    GotestFilterPill(
-                        questionTypeLabel(type),
-                        draft.type == type,
-                        { form.onChange(draft.copy(type = type)) },
-                    )
-                }
+    if (isNew) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(GotestTheme.spacing.xs),
+            verticalArrangement = Arrangement.spacedBy(GotestTheme.spacing.xs),
+        ) {
+            QuestionDraft.TYPES.forEach { type ->
+                GotestFilterPill(
+                    questionTypeLabel(type),
+                    draft.type == type,
+                    { form.onChange(draft.copy(type = type)) },
+                )
             }
-        } else {
-            Text(
-                text = questionTypeLabel(draft.type),
-                style = MaterialTheme.typography.bodyMedium,
-                color = GotestTheme.colors.textPrimary,
-            )
         }
+    } else {
+        Text(
+            text = questionTypeLabel(draft.type),
+            style = MaterialTheme.typography.bodyMedium,
+            color = GotestTheme.colors.textPrimary,
+        )
     }
 }
 

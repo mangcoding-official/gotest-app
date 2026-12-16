@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Perkembangan anak dan Hasil Latihan di ruang keluarga (T-071 D1, D2). -->
+<resources>
+    <!-- Perkembangan -->
+    <string name="family_progress_title">Perkembangan</string>
+    <string name="family_progress_former">%1$s · Tidak lagi di keluarga</string>
+    <string name="family_progress_correct">Jawaban benar</string>
+    <string name="family_progress_finished">Latihan selesai</string>
+    <string name="family_progress_last">Terakhir belajar</string>
+    <string name="family_progress_empty">%1$s belum mengerjakan Latihan.</string>
+    <string name="family_progress_chart_later">Grafik muncul setelah Latihan kedua.</string>
+    <string name="family_progress_chart_description">Grafik persentase jawaban benar dari %1$d pengerjaan, terakhir %2$d%%</string>
+    <string name="family_progress_subjects">Per pelajaran</string>
+    <string name="family_progress_needs_practice">Perlu latihan</string>
+    <string name="family_progress_unfinished">Belum dikerjakan (%1$d)</string>
+    <string name="family_progress_unfinished_line">%1$s · %2$d soal</string>
+    <string name="family_progress_remind">Ingatkan</string>
+    <string name="family_progress_history">Riwayat</string>
+    <string name="family_progress_fraction">%1$d dari %2$d benar</string>
+    <string name="family_progress_score">Nilai %1$s</string>
+    <string name="family_progress_weakest">%1$s masih %2$d%%</string>
+    <string name="family_progress_give">Beri Latihan</string>
+    <string name="family_progress_give_subject">Beri Latihan %1$s</string>
+
+    <!-- Hasil satu Latihan -->
+    <string name="family_attempt_title">Hasil Latihan %1$s</string>
+    <string name="family_attempt_answers">Jawaban per soal</string>
+    <string name="family_attempt_answers_count">%1$d benar · %2$d salah</string>
+    <string name="family_attempt_answer_correct">Soal %1$d, benar</string>
+    <string name="family_attempt_answer_wrong">Soal %1$d, salah</string>
+    <string name="family_attempt_wrong">Soal yang salah</string>
+    <string name="family_attempt_wrong_title">Soal %1$d · %2$s</string>
+    <string name="family_attempt_wrong_answer">Jawaban %1$s: %2$s · Kunci: %3$s</string>
+    <string name="family_attempt_see_question">Lihat soal</string>
+    <string name="family_attempt_give_similar">Beri Latihan serupa</string>
+    <string name="family_attempt_back">Kembali ke perkembangan</string>
+</resources>

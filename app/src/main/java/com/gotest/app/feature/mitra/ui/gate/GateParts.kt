@@ -19,6 +19,7 @@ import com.gotest.app.core.designsystem.component.GotestCard
 import com.gotest.app.core.designsystem.component.GotestChip
 import com.gotest.app.core.designsystem.component.GotestChipTone
 import com.gotest.app.core.designsystem.theme.GotestTheme
+import com.gotest.app.feature.auth.ui.components.parentMessage
 
 // Shared bits of the gate screens (web Components/Mitra/Onboarding/OnboardingParts).
 
@@ -94,8 +95,10 @@ internal fun GateAlert(
 internal fun GateFormMessage(
     problem: GateProblem,
     modifier: Modifier = Modifier,
+    /** A parent reads "Anda" (T-071 D8). */
+    family: Boolean = false,
 ) {
-    val text = problem.form ?: problem.formRes?.let { stringResource(it) }
+    val text = problem.form ?: problem.formRes?.let { stringResource(parentMessage(it, family)) }
     if (text != null) GateAlert(text = text, modifier = modifier)
 }
 

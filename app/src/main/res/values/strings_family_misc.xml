@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ruang keluarga: Daftar, Orang tua dan tutor, Ujian, Main Bareng, Pengaturan, Panduan, Keluar (T-071 D8 sampai D11). -->
+<resources>
+    <!-- D8 Daftar orang tua -->
+    <string name="parent_offline">Koneksi terputus. Periksa internet Anda lalu coba lagi.</string>
+    <string name="register_parent_code_title">Cek email Anda</string>
+    <string name="register_parent_code_subtitle">Masukkan kode dari email untuk membuat akun Anda.</string>
+    <string name="register_parent_email_code_note">Kami kirim kode 6 angka ke email ini sebelum akun Anda dibuat.</string>
+    <string name="gate_family_plan_none_used">Masa coba sudah pernah dipakai akun ini. Ajukan paket di Pengaturan setelah keluarga dibuat.</string>
+    <string name="gate_family_plan_none">Ajukan paket di Pengaturan setelah keluarga dibuat.</string>
+    <string name="gate_children_login_title">Cara masuk anak</string>
+    <string name="gate_children_login_subtitle">Kirim kode keluarga dan PIN ini ke anak.</string>
+    <string name="gate_children_send">Kirim lewat WhatsApp</string>
+    <string name="gate_children_pin_note">PIN hanya tampil di halaman ini. Bila lupa, tekan Ganti PIN di halaman Anak.</string>
+
+    <!-- D9 Orang tua dan tutor -->
+    <string name="teachers_family_empty_title">Ajak pasangan atau tutor</string>
+    <string name="teachers_family_empty_text">Mereka bisa ikut memantau anak dan memberi Latihan.</string>
+    <string name="teachers_family_invite">Undang</string>
+    <string name="teachers_family_add">Undang orang tua atau tutor</string>
+    <string name="teachers_family_who">orang tua atau tutor</string>
+    <string name="teachers_family_access">Mereka bisa melihat semua anak dan memberi Latihan.</string>
+    <string name="teachers_family_closed">Orang tua atau tutor baru belum bisa diundang karena paket keluarga belum berjalan.</string>
+
+    <!-- D10 Ujian -->
+    <string name="exams_family_subtitle">Tulis soalnya, lalu jadwalkan untuk anak.</string>
+    <string name="exams_family_create">Buat Ujian</string>
+    <string name="exams_family_closed">Ujian baru belum bisa dibuat. Periksa paket di menu Pengaturan.</string>
+    <string name="exams_family_empty_title">Belum ada Ujian.</string>
+    <string name="exams_family_empty_text">Tulis soalnya dulu. Setelah siap, jadwalkan supaya anak bisa mengerjakannya.</string>
+    <string name="exams_family_schedule_delete_text">Jadwal dihapus dan tidak muncul lagi di ruang keluarga anak. Jadwal yang sudah dikerjakan tidak bisa dihapus.</string>
+
+    <!-- D10 Main Bareng -->
+    <string name="multiplayer_family_intro_title">Main bareng keluarga, lebih seru!</string>
+    <string name="multiplayer_family_join_body">Masukkan 6 huruf atau angka kode dari anggota keluarga.</string>
+
+    <!-- D11 Pengaturan -->
+    <string name="settings_family_subtitle">Data keluarga, paket, dan Kunci AI.</string>
+    <string name="settings_family_profile">Keluarga</string>
+    <string name="settings_family_profile_text">Untuk mengganti nama keluarga, hubungi tim Gotest.</string>
+    <string name="settings_family_managers">Orang tua</string>
+    <string name="settings_family_plan_text">Paket berbayar diaktifkan tim Gotest setelah Anda mengajukannya.</string>
+    <string name="settings_family_ai_text">Kunci AI milik keluarga Anda, dipakai di Buat dengan AI.</string>
+    <string name="settings_family_seats_unlimited">%1$d %2$s · tempat anak tak terbatas</string>
+    <string name="settings_family_seats">%1$d dari %2$d tempat anak</string>
+    <string name="settings_family_seats_pending">%1$d dari %2$d tempat anak (%3$d %4$s, %5$d undangan)</string>
+    <string name="settings_family_extra_title">Tempat anak tambahan</string>
+    <string name="settings_family_extra_seats">%1$d tempat anak tambahan sampai akhir paket.</string>
+    <string name="settings_family_premium_title">Premium anak</string>
+    <string name="settings_family_premium_used">%1$d dari %2$d Premium dipakai</string>
+    <string name="settings_family_premium_unused">%1$d Premium belum diberikan.</string>
+    <string name="settings_family_premium_pick">Pilih anak</string>
+    <string name="settings_family_request_none">Belum ada paket untuk keluarga. Hubungi Bantuan.</string>
+    <string name="settings_family_feature_practice">Latihan untuk anak</string>
+    <string name="settings_family_feature_tryout">Try Out untuk anak</string>
+    <string name="settings_family_feature_progress">Perkembangan nilai anak</string>
+
+    <!-- D11 Panduan -->
+    <string name="guide_family_subtitle">Cara memakai ruang keluarga.</string>
+    <string name="guide_family_help">Buka Bantuan</string>
+    <string name="guide_family_open">Terbuka</string>
+    <string name="guide_family_closed">Tertutup</string>
+    <string name="guide_family_search">Cari di panduan</string>
+    <string name="guide_family_no_match">Tidak ada panduan yang cocok dengan \"%1$s\". Coba kata lain, atau hubungi Bantuan.</string>
+
+    <!-- D11 Keluar -->
+    <string name="portal_sign_out_family">Anda perlu masuk lagi untuk melihat perkembangan anak.</string>
+</resources>

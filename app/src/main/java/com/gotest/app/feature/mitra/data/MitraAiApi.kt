@@ -4,6 +4,7 @@ import com.gotest.app.feature.mitra.domain.ActionReply
 import com.gotest.app.feature.mitra.domain.AddQuestionsBody
 import com.gotest.app.feature.mitra.domain.AiGeneration
 import com.gotest.app.feature.mitra.domain.AiPage
+import com.gotest.app.feature.mitra.domain.AiSavedReply
 import com.gotest.app.feature.mitra.domain.BuilderPage
 import com.gotest.app.feature.mitra.domain.CommunityBody
 import com.gotest.app.feature.mitra.domain.CommunityCheck
@@ -85,7 +86,7 @@ interface MitraAiApi {
         @Path("place", encoded = true) place: String,
         @Path("generation") id: Long,
         @Body body: JsonObject,
-    ): ActionReply
+    ): AiSavedReply
 }
 
 /** Susun paket, Komunitas, and Statistik pembuat (API T-059). */

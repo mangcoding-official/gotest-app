@@ -21,6 +21,7 @@ import com.gotest.app.feature.mitra.ui.sessions.SessionsNavigation
 import com.gotest.app.feature.mitra.ui.sessions.SessionsRoute
 import com.gotest.app.feature.ruang.domain.PortalPages
 import com.gotest.app.navigation.MitraDiscoverDestination
+import com.gotest.app.navigation.MitraDiscoverPackageDestination
 import com.gotest.app.navigation.MitraPlanDestination
 import com.gotest.app.navigation.MitraPlansDestination
 import com.gotest.app.navigation.MitraPracticeDestination
@@ -37,6 +38,7 @@ import com.gotest.app.navigation.MitraStudentProgressDestination
 fun NavGraphBuilder.mitraContentScreens(navController: NavController) {
     mitraSessionScreens(navController)
     mitraPracticeScreens(navController)
+    familyDiscoverPackageScreen(navController)
     composable<MitraDiscoverDestination> { entry ->
         val route = entry.toRoute<MitraDiscoverDestination>()
         val args = PortalPageArgs(route.code, route.family, route.manager, PortalPages.fromClosedFlags(route.closed))
@@ -74,6 +76,11 @@ fun NavGraphBuilder.mitraContentScreens(navController: NavController) {
                     },
                     onOpenSettings = {
                         navController.navigate(MitraSettingsDestination(route.code, route.family, route.closed))
+                    },
+                    onOpenPackage = { id ->
+                        navController.navigate(
+                            MitraDiscoverPackageDestination(route.code, id, route.manager, route.closed),
+                        )
                     },
                 ),
         )

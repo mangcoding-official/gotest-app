@@ -141,7 +141,12 @@ fun PlanDetailScreen(
                     stringResource(R.string.insight_exam_on, wibDate(it.plan.examDate))
             },
         scrollState = scrollState,
+        bottomBar = { loaded -> if (spec.family) FamilyPlanBar(loaded, actions) },
     ) { loaded ->
+        if (spec.family) {
+            FamilyPlanContent(loaded, state.busy, spec, actions)
+            return@PortalPageFrame
+        }
         PlanActionsRow(loaded, state.busy, actions)
         PlanNotes(loaded)
         PlanHead(loaded) {
@@ -169,7 +174,7 @@ fun PlanDetailScreen(
 /** Ubah Rencana, Salin, and Arsipkan or Buka Arsip, as the web's header buttons. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun PlanActionsRow(
+internal fun PlanActionsRow(
     page: PlanDetailPage,
     busy: Boolean,
     actions: PlanDetailActions,
@@ -210,7 +215,10 @@ internal fun PlainButton(
 
 /** Why the plan cannot be changed, when it cannot (web Show notices). */
 @Composable
-private fun PlanNotes(page: PlanDetailPage) {
+internal fun PlanNotes(
+    page: PlanDetailPage,
+    family: Boolean = false,
+) {
     val plan = page.plan
     if (plan.archived) {
         NoticeBox(
@@ -232,7 +240,11 @@ private fun PlanNotes(page: PlanDetailPage) {
             tone = NoticeTone.Info,
         )
     }
-    if (page.editable && !page.canCreate) NoticeBox(text = stringResource(R.string.plans_no_new_task))
+    if (page.editable && !page.canCreate) {
+        NoticeBox(
+            text = stringResource(if (family) R.string.family_plan_no_new_task else R.string.plans_no_new_task),
+        )
+    }
 }
 
 /** State, week, days per week, exam, and the average done, with "Ke minggu ini". */
@@ -279,7 +291,7 @@ private fun PlanHead(
 
 /** Rencana utama per child who receives the plan (K-RB6). */
 @Composable
-private fun Recipients(
+internal fun Recipients(
     page: PlanDetailPage,
     words: PortalWords,
     busy: Boolean,
@@ -314,7 +326,7 @@ private fun Recipients(
 
 /** "Tambahkan Latihan Gotest ke minggu ini?" (7.14). */
 @Composable
-private fun SuggestionCard(
+internal fun SuggestionCard(
     suggestion: GotestSuggestion,
     busy: Boolean,
     onAdd: (GotestSuggestion) -> Unit,
@@ -378,7 +390,7 @@ private fun PlanDialogs(
         }
 
         is PlanDialog.TaskForm -> {
-            TaskFormSheet(dialog, page, state, actions)
+            TaskFormSheet(dialog, page, state, actions, family = spec.family)
         }
 
         is PlanDialog.Archive -> {

@@ -10,6 +10,7 @@ import com.gotest.app.feature.ruang.domain.ExamItem
 import com.gotest.app.feature.ruang.domain.ExamItemType
 import com.gotest.app.feature.ruang.domain.ExamViolationResult
 import com.gotest.app.feature.ruang.domain.ExamWorkPage
+import com.gotest.app.feature.ruang.domain.MitraMembership
 import com.gotest.app.feature.ruang.domain.MitraRef
 import com.gotest.app.feature.ruang.ui.work.ExamWorkEffect
 import com.gotest.app.feature.ruang.ui.work.ExamWorkEvent
@@ -38,6 +39,7 @@ import java.time.Instant
 class ExamWorkViewModelTest {
     private val repository = ScriptedExamRepository()
     private val local = testLocalStore()
+    private val ruang = ScriptedRuangRepository()
     private val serverNow = Instant.parse("2026-12-01T01:30:00Z")
 
     private fun page(secondsLeft: Long) =
@@ -75,6 +77,7 @@ class ExamWorkViewModelTest {
             repository,
             local,
             ElapsedClock { testScheduler.currentTime },
+            ruang,
         )
     }
 
@@ -93,6 +96,7 @@ class ExamWorkViewModelTest {
                     repository,
                     local,
                     ElapsedClock { testScheduler.currentTime },
+                    ruang,
                 )
             runCurrent()
             assertEquals(1, repository.quizWorkCalls)
@@ -100,6 +104,18 @@ class ExamWorkViewModelTest {
             assertFalse(vm.uiState.value.awaitingPin)
             vm.onEvent(ExamWorkEvent.Answer(55, ExamAnswer.Single("b")))
             assertEquals(ExamAnswer.Single("b"), vm.uiState.value.answers[55])
+            vm.viewModelScope.cancel()
+        }
+
+    @Test
+    fun anUjianInAKeluargaSpeaksOfTheParent() =
+        runTest {
+            repository.workPage = Result.success(page(secondsLeft = 3_600))
+            ruang.members = Result.success(listOf(MitraMembership("SMP1BTG", "Keluarga Rina", "keluarga", "siswa")))
+            val vm = viewModel()
+            runCurrent()
+
+            assertTrue(vm.uiState.value.family)
             vm.viewModelScope.cancel()
         }
 

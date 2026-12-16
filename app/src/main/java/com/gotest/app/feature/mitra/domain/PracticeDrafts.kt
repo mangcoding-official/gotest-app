@@ -15,15 +15,32 @@ data class RuleDraft(
             questionCount = count.trim().toIntOrNull(),
         )
 
+    /**
+     * The rule of a keluarga after its pelajaran, topik, or level changed: a level Gotest has nothing for becomes
+     * Campur, and a count above the stock becomes the largest one that can be chosen.
+     */
+    fun fitted(category: PracticeCategory?): RuleDraft {
+        val held = RuleStock.of(this, category)
+        val level = difficulty.takeIf { it.isEmpty() || held.levels == null || (held.levels[it] ?: 0) > 0 }.orEmpty()
+        val rule = copy(difficulty = level)
+        val stock = RuleStock.of(rule, category).stock ?: return rule
+        val asked = count.trim().toIntOrNull()
+        val fits = asked != null && asked <= stock
+        return if (fits || stock == 0) rule else rule.copy(count = "${COUNTS.lastOrNull { it <= stock } ?: stock}")
+    }
+
     companion object {
         const val DEFAULT_COUNT = "10"
+
+        /** The numbers of questions a keluarga picks from. */
+        val COUNTS = listOf(5, 10, 20, 30)
     }
 }
 
 /**
  * Buat Latihan "Ambil acak dari soal Gotest" as typed (web CreatePracticeForm). [source] is the Latihan of Buat
  * Salinan, kept for the names of a rule Gotest no longer offers; [copyCategoryGone] when its category cannot be used
- * again.
+ * again. [ownName] is a name typed by a parent; without it a keluarga's Latihan is named after its pelajaran.
  */
 data class PracticeDraft(
     val name: String = "",
@@ -37,6 +54,7 @@ data class PracticeDraft(
     val classIds: Set<Long> = emptySet(),
     val source: PracticeCopy? = null,
     val copyCategoryGone: Boolean = false,
+    val ownName: Boolean = false,
 ) {
     val total: Int get() = rules.sumOf { it.count.trim().toIntOrNull() ?: 0 }
 
@@ -53,6 +71,37 @@ data class PracticeDraft(
 
     fun removeRule(index: Int): PracticeDraft =
         if (rules.size <= 1) this else copy(rules = rules.filterIndexed { position, _ -> position != index })
+
+    /** The name a keluarga's form shows: as typed, else [suggestedName]. */
+    fun shownName(category: PracticeCategory?): String = if (ownName) name else suggestedName(category)
+
+    /** The draft as a keluarga sends it: a name left empty becomes [suggestedName]. */
+    fun named(category: PracticeCategory?): PracticeDraft =
+        copy(name = shownName(category).trim().ifEmpty { suggestedName(category) })
+
+    /**
+     * "Latihan Matematika", "Latihan Matematika: Pecahan", or "Latihan Matematika, IPA"; empty before a pelajaran is
+     * chosen. The name is content the child reads, so it is the same Indonesian text on every phone.
+     */
+    fun suggestedName(category: PracticeCategory?): String {
+        val subjects =
+            rules
+                .mapNotNull { rule -> category?.subjects?.firstOrNull { it.id == rule.subjectId } }
+                .distinctBy { it.id }
+        val topicId = rules.singleOrNull()?.topicId
+        val topic = subjects.singleOrNull()?.topics?.firstOrNull { it.id == topicId }
+        val subject = subjects.joinToString(", ") { it.name }
+        val name = if (topic == null) "Latihan $subject" else "Latihan $subject: ${topic.name}"
+        return if (subjects.isEmpty()) "" else name.take(MAX_NAME)
+    }
+
+    /** Every rule has a pelajaran and asks for questions Gotest has, so a keluarga may give the Latihan. */
+    fun ready(category: PracticeCategory?): Boolean =
+        rules.all { rule ->
+            val stock = RuleStock.of(rule, category)
+            val asked = rule.count.trim().toIntOrNull() ?: 0
+            stock.stock != null && asked > 0 && stock.shortBy(rule.count) == null
+        }
 
     fun toggleClass(id: Long): PracticeDraft = copy(classIds = if (id in classIds) classIds - id else classIds + id)
 
@@ -72,6 +121,7 @@ data class PracticeDraft(
 
     companion object {
         const val MAX_RULES = 20
+        private const val MAX_NAME = 255
         private const val DEFAULT_MINUTES = "30"
         private const val DEFAULT_SECONDS = "90"
 
@@ -102,8 +152,39 @@ data class PracticeDraft(
                 classIds = copy.classIds.filter { id -> classes.any { it.id == id } }.toSet(),
                 source = copy,
                 copyCategoryGone = category == null,
+                ownName = true,
             )
         }
+
+        /**
+         * The form of a keluarga: the Jenjang of its children, or the first category. With [subject] (its name, in any
+         * case) that pelajaran is chosen, in the children's Jenjang when it is there; an unknown name chooses nothing.
+         * Beri lagi ([PracticePage.copyFrom] as [copy]) keeps its own Jenjang while Gotest offers it.
+         */
+        fun forFamily(
+            page: PracticePage,
+            subject: String? = null,
+            copy: PracticeCopy? = null,
+        ): PracticeDraft {
+            val usual = page.categories.forLevels(page.childLevels)
+            if (copy != null) {
+                val draft = of(page.categories, emptyList(), copy)
+                return if (draft.copyCategoryGone) draft.copy(categoryId = usual?.id) else draft
+            }
+            val named = (listOfNotNull(usual) + page.categories).firstOrNull { it.subjectNamed(subject) != null }
+            val rule = RuleDraft(subjectId = named?.subjectNamed(subject)?.id).fitted(named)
+            return PracticeDraft(categoryId = (named ?: usual)?.id, rules = listOf(rule))
+        }
+
+        private fun PracticeCategory.subjectNamed(name: String?): PracticeSubject? =
+            name?.trim()?.let { wanted -> subjects.firstOrNull { it.name.trim().equals(wanted, ignoreCase = true) } }
+
+        /** The category whose name says the level of a child ("SD/MI", "TKA SD"), else the first one. */
+        private fun List<PracticeCategory>.forLevels(levels: List<String>): PracticeCategory? =
+            levels.firstNotNullOfOrNull { level -> firstOrNull { level.uppercase() in it.name.words() } }
+                ?: firstOrNull()
+
+        private fun String.words(): List<String> = uppercase().split(Regex("[^A-Z0-9]+"))
     }
 }
 

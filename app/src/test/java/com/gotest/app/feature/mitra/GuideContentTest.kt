@@ -21,12 +21,11 @@ class GuideContentTest {
     private companion object {
         val SEATS = StudentSeats(used = 5, pending = 2, limit = 1000)
 
-        /** A keluarga's `pages` (Ardy, 8 December). */
+        /** A Mitra without the pages that can be closed. */
         val CLOSED = PortalPages(classes = false, eventCodes = false, sessions = false, activity = false)
     }
 
     private val school = GuideWords("siswa", "Siswa", "pengajar", "Pengajar")
-    private val family = GuideWords("anak", "Anak", "orang tua dan tutor", "Orang tua dan tutor")
 
     private fun context(
         role: String = "pengelola",
@@ -34,13 +33,11 @@ class GuideContentTest {
         features: Map<String, Boolean> = emptyMap(),
         bankOpen: Boolean = true,
         neverHadPlan: Boolean = false,
-        words: GuideWords = school,
         aiAvailable: Boolean = false,
-        pages: PortalPages = if (words == family) CLOSED else PortalPages(),
+        pages: PortalPages = PortalPages(),
     ) = GuideContext(
         page = GuidePage(MitraRef("SMA Nusantara", "SMANUS"), role, plan, SEATS, neverHadPlan, aiAvailable),
-        words = words,
-        family = words == family,
+        words = school,
         features = features,
         bankOpen = bankOpen,
         pages = pages,
@@ -119,19 +116,19 @@ class GuideContentTest {
     @Test
     fun withoutAPlanTheStartTellsANewMitraToChooseOne() {
         val never = GuideContent.sections(context(plan = null, neverHadPlan = true)).first()
-        val ended = GuideContent.sections(context(plan = null, words = family)).first()
+        val ended = GuideContent.sections(context(plan = null)).first()
 
         assertEquals(
             "Paket SMA Nusantara belum ada. Pilih paket di Pengaturan untuk mulai menambah siswa.",
             (never.blocks[1] as GuideBlock.Text).text,
         )
-        assertTrue((ended.blocks[1] as GuideBlock.Text).text.contains("Anak tidak bisa mengerjakan"))
+        assertTrue((ended.blocks[1] as GuideBlock.Text).text.contains("Siswa tidak bisa mengerjakan"))
     }
 
     @Test
     fun aMitraWithoutThePagesReadsNoSectionOrStepAboutThem() {
-        // A keluarga's `pages`: no Kelas, Kode event, Try Out sekolah, or Catatan Aktivitas (web Guide, a19d89f1).
-        val manager = GuideContent.sections(context(words = family))
+        // No Kelas, Kode event, Try Out sekolah, or Catatan Aktivitas (web Guide, a19d89f1).
+        val manager = GuideContent.sections(context(pages = CLOSED))
         val ids = manager.map { it.id }
         val links = manager.flatMap { it.blocks }.filterIsInstance<GuideBlock.WebLink>().map { it.path }
         val students = manager.first { it.id == "siswa" }
@@ -139,17 +136,17 @@ class GuideContentTest {
 
         assertFalse("kelas" in ids || "menyusun-tryout" in ids || "simulasi" in ids)
         assertFalse("simulasi" in links)
-        assertEquals("Ada dua cara dari menu Anak:", (students.blocks[0] as GuideBlock.Text).text)
+        assertEquals("Ada dua cara dari menu Siswa:", (students.blocks[0] as GuideBlock.Text).text)
         val ways = (students.blocks[1] as GuideBlock.Steps).items.map { it.lead }
         assertEquals(listOf("Undang satu per satu.", "Unggah daftar."), ways)
         assertEquals(1, teachers.blocks.size)
         assertEquals("Pengaturan", manager.first { it.id == "pengaturan" }.title)
         assertEquals(
-            "Sebagai pengelola, Anda mengatur anak, orang tua dan tutor, dan latihan Mitra.",
+            "Sebagai pengelola, Anda mengatur siswa, pengajar, dan latihan Mitra.",
             (manager.first().blocks[2] as GuideBlock.Text).text,
         )
-        val tutor = ids(context(role = "pengajar", words = family))
-        assertFalse("kelas" in tutor || "menyusun-tryout" in tutor || "simulasi" in tutor)
+        val teacher = ids(context(role = "pengajar", pages = CLOSED))
+        assertFalse("kelas" in teacher || "menyusun-tryout" in teacher || "simulasi" in teacher)
     }
 
     @Test
@@ -179,35 +176,10 @@ class GuideContentTest {
     }
 
     @Test
-    fun aTutorOfAFamilyGivesToEveryChildWithoutClasses() {
-        // Web 1fc00bde: a tutor of a Keluarga reads no "kelas Anda" anywhere in the Panduan.
-        val sections = GuideContent.sections(context(role = "pengajar", words = family))
-        val texts = sections.flatMap { it.blocks }.filterIsInstance<GuideBlock.Text>().map { it.text }
+    fun aTeacherReadsAboutTheirOwnClasses() {
+        val blocks = GuideContent.sections(context(role = "pengajar")).flatMap { it.blocks }
 
-        assertTrue(
-            texts.any {
-                it.startsWith(
-                    "Sebagai orang tua dan tutor, Anda memberi latihan, ujian, dan rencana belajar untuk semua anak, ",
-                )
-            },
-        )
-        assertFalse(texts.any { "kelas Anda" in it || "kelas tertentu" in it })
-        val school = GuideContent.sections(context(role = "pengajar")).flatMap { it.blocks }
-        assertTrue(school.filterIsInstance<GuideBlock.Text>().any { "kelas Anda" in it.text })
-    }
-
-    @Test
-    fun aFamilyReadsTheWebsSentencesForLatihan() {
-        val practice = GuideContent.sections(context(words = family)).first { it.id == "menyusun-latihan" }
-        val steps = practice.blocks.filterIsInstance<GuideBlock.Steps>().filter { it.ordered }
-
-        assertEquals("Periksa susunannya, lalu tekan Terbitkan.", steps[0].items.last().text)
-        assertEquals("Atur waktu mengerjakan, lalu tekan Terbitkan.", steps[1].items.last().text)
-        assertTrue(
-            practice.blocks
-                .filterIsInstance<GuideBlock.Text>()
-                .any { it.text.startsWith("Tanpa kelas yang dipilih, latihan diberikan ke semua anak.") },
-        )
+        assertTrue(blocks.filterIsInstance<GuideBlock.Text>().any { "kelas Anda" in it.text })
     }
 
     @Test

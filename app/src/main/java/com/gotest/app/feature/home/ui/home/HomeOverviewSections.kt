@@ -199,14 +199,17 @@ internal fun HomeStatsRow(
     stats: DashboardStats?,
     modifier: Modifier = Modifier,
     onSeeHistory: (() -> Unit)? = null,
-    /** "Dari Latihan dan Try Out Gotest.": the account also studies in a Mitra, whose work is not counted here. */
-    showSource: Boolean = false,
+    /**
+     * Where the numbers come from: "Dari Latihan dan Try Out Gotest." when the account also studies in a Mitra, whose
+     * work is not counted here; "Dari Latihan keluargamu." for a child (T-071 K24).
+     */
+    @StringRes source: Int? = null,
 ) {
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(GotestTheme.spacing.xs)) {
         HomeStatCards(stats)
-        if (showSource) {
+        if (source != null) {
             Text(
-                text = stringResource(R.string.home_stats_source),
+                text = stringResource(source),
                 style = MaterialTheme.typography.bodySmall,
                 color = GotestTheme.colors.textSecondary,
             )
@@ -591,7 +594,7 @@ private fun HomeStatsRowPreview() {
         ) {
             HomeStatsRow(stats = HomePreviewData.page.stats)
             HomeStatsRow(stats = null)
-            HomeStatsRow(stats = HomePreviewData.page.stats, showSource = true)
+            HomeStatsRow(stats = HomePreviewData.page.stats, source = R.string.home_stats_source)
         }
     }
 }

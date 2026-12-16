@@ -56,11 +56,20 @@ fun PaperFormSheet(
     modifier: Modifier = Modifier,
     /** The instructions have formatting, kept as they are and changed on gotest.id. */
     formatted: Boolean = false,
+    /** A keluarga makes an "Ujian", not a "Naskah" (T-071 D10). */
+    family: Boolean = false,
 ) {
     PortalFormSheet(
         spec =
             PortalFormSpec(
-                title = stringResource(if (create) R.string.exams_create_title else R.string.exam_paper_info),
+                title =
+                    stringResource(
+                        when {
+                            !create -> R.string.exam_paper_info
+                            family -> R.string.exams_family_create
+                            else -> R.string.exams_create_title
+                        },
+                    ),
                 submitText = stringResource(if (create) R.string.exams_create_submit else R.string.exams_info_submit),
                 busyText = stringResource(R.string.exams_busy),
                 submitEnabled = draft.title.isNotBlank(),
@@ -358,7 +367,13 @@ private fun scheduleTexts(
         else -> {
             ConfirmTexts(
                 stringResource(R.string.exams_schedule_delete_title),
-                stringResource(R.string.exams_schedule_delete_text),
+                stringResource(
+                    if (words.family) {
+                        R.string.exams_family_schedule_delete_text
+                    } else {
+                        R.string.exams_schedule_delete_text
+                    },
+                ),
                 stringResource(R.string.exams_schedule_delete_confirm),
                 danger = true,
             )

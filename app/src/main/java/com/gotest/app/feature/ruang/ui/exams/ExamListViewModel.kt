@@ -8,6 +8,7 @@ import androidx.navigation.toRoute
 import com.gotest.app.feature.ruang.domain.ExamListPage
 import com.gotest.app.feature.ruang.domain.ExamRepository
 import com.gotest.app.feature.ruang.domain.ExamSchedule
+import com.gotest.app.feature.ruang.domain.MitraMembership
 import com.gotest.app.feature.ruang.domain.MyExamStatus
 import com.gotest.app.feature.ruang.domain.RuangRepository
 import com.gotest.app.feature.ruang.domain.ScheduleState
@@ -59,6 +60,8 @@ data class ExamListUiState(
     val isLoading: Boolean = true,
     val page: ExamListPage? = null,
     val former: Boolean = false,
+    /** A Mitra Keluarga: the parent or tutor checks the Ujian, not a teacher (T-071 K26). */
+    val family: Boolean = false,
 )
 
 /** "Ujian" of one Mitra (web: Ruang/Exams/Index). */
@@ -81,14 +84,14 @@ class ExamListViewModel
             viewModelScope.launch {
                 val members = async { ruang.memberships() }
                 val result = exams.schedules(code)
-                val former =
-                    members
-                        .await()
-                        .getOrNull()
-                        ?.firstOrNull { it.code == code }
-                        ?.former ?: false
+                val member = members.await().getOrNull()?.firstOrNull { it.code == code }
                 _uiState.update {
-                    ExamListUiState(isLoading = false, page = result.getOrNull() ?: it.page, former = former)
+                    ExamListUiState(
+                        isLoading = false,
+                        page = result.getOrNull() ?: it.page,
+                        former = member?.former ?: false,
+                        family = member?.type == MitraMembership.TYPE_FAMILY,
+                    )
                 }
             }
         }

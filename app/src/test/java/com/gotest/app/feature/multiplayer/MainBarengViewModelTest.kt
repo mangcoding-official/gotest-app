@@ -8,6 +8,7 @@ import com.gotest.app.feature.multiplayer.ScriptedMainBareng.Companion.RIVAL
 import com.gotest.app.feature.multiplayer.ScriptedMainBareng.Companion.game
 import com.gotest.app.feature.multiplayer.ScriptedMainBareng.Companion.review
 import com.gotest.app.feature.multiplayer.data.GameChoiceStore
+import com.gotest.app.feature.multiplayer.domain.FamilySpaces
 import com.gotest.app.feature.multiplayer.domain.GameChoice
 import com.gotest.app.feature.multiplayer.domain.GameOrganization
 import com.gotest.app.feature.multiplayer.domain.GameProblem
@@ -42,6 +43,7 @@ import kotlinx.coroutines.test.setMain
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -66,7 +68,8 @@ class MainBarengViewModelTest {
                 action?.let { put(MainBarengViewModel.ARG_ACTION, it) }
             }
         val clock = ElapsedClock { testScheduler.currentTime }
-        val vm = MainBarengViewModel(SavedStateHandle(args), repository, clock, choices)
+        val families = FamilySpaces { it == FAMILY }
+        val vm = MainBarengViewModel(SavedStateHandle(args), repository, clock, choices, families)
         runCurrent()
         return vm
     }
@@ -103,6 +106,20 @@ class MainBarengViewModelTest {
             repository.activeReply = Result.success(null)
             val fromHome = viewModel(action = MainBarengViewModel.ACTION_CREATE)
             assertEquals(HubDialog.Create, fromHome.uiState.value.dialog)
+        }
+
+    @Test
+    fun aFamilyWithTheAccessSeesNoPremiumLabelAndEveryoneElseStillDoes() =
+        runTest {
+            repository.hubReply = Result.success(HubPage(HubAccess("active"), ScriptedMainBareng.OPTIONS))
+            val family = viewModel(space = FAMILY).uiState.value
+            assertTrue(family.family)
+            assertFalse(family.showPremium)
+            assertTrue(viewModel(space = "SMP1BTG").uiState.value.showPremium)
+            assertTrue(viewModel().uiState.value.showPremium)
+
+            repository.hubReply = Result.success(HubPage(HubAccess("expired"), ScriptedMainBareng.OPTIONS))
+            assertTrue(viewModel(space = FAMILY).uiState.value.showPremium)
         }
 
     @Test
@@ -478,6 +495,8 @@ class MainBarengViewModelTest {
     }
 
     private companion object {
+        const val FAMILY = "KELPRA"
+
         /** Just past the shared start, five seconds after the state was read. */
         const val START_MS = 5_300L
 

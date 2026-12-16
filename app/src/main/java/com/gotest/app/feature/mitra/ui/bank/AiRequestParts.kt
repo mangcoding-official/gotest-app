@@ -133,7 +133,7 @@ internal fun AiRunModeChoice(
 }
 
 /** About how many questions the balance makes with the chosen model; null when the model has no price per question. */
-private fun AiForm.enoughFor(
+internal fun AiForm.enoughFor(
     options: AiOptions,
     pool: AiPool,
 ): Long? {

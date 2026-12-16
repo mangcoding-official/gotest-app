@@ -135,9 +135,10 @@ fun RuangScreen(
     taskState: TaskActionState = TaskActionState(),
 ) {
     val page = uiState.page
+    val kicker = stringResource(if (uiState.family) R.string.child_space_kicker else R.string.ruang_kicker)
     RuangScaffold(
-        title = page?.organization?.name ?: stringResource(R.string.ruang_kicker),
-        subtitle = stringResource(R.string.ruang_kicker).takeIf { page != null },
+        title = page?.organization?.name ?: kicker,
+        subtitle = kicker.takeIf { page != null },
         onBack = actions.onBack,
         modifier = modifier,
     ) { padding ->
@@ -184,10 +185,10 @@ private fun RuangContent(
     ) {
         Text(
             text =
-                if (page.former) {
-                    stringResource(R.string.ruang_lede_former, name)
-                } else {
-                    stringResource(R.string.ruang_lede)
+                when {
+                    page.former -> stringResource(R.string.ruang_lede_former, name)
+                    uiState.family -> stringResource(R.string.child_space_lede)
+                    else -> stringResource(R.string.ruang_lede)
                 },
             style = MaterialTheme.typography.bodyMedium,
             color = GotestTheme.colors.textSecondary,
@@ -223,17 +224,21 @@ private fun RuangActivities(
     val name = page.organization.name
     val practice: @Composable () -> Unit = {
         if (page.practice.isNotEmpty() || !page.former) {
-            PracticeGroup(
-                packages = page.practice,
-                state = PracticeCardState(page.former, uiState.startingPracticeId, uiState.practiceError),
-                onAction = actions.onPractice,
-            )
+            val state =
+                PracticeCardState(page.former, uiState.startingPracticeId, uiState.practiceError, uiState.family)
+            if (uiState.family) {
+                FamilyPracticeGroup(packages = page.practice, state = state, onAction = actions.onPractice)
+            } else {
+                PracticeGroup(packages = page.practice, state = state, onAction = actions.onPractice)
+            }
         }
     }
     if (uiState.family) practice()
     // Web Ruang/Show: Main Bareng after Tugas hari ini, only while still a member.
-    if (!page.former) MainBarengCard(name = name, onOpen = actions.onOpenMainBareng)
-    if (uiState.hasExams) ExamsCard(name = name, former = page.former, onOpenExams = actions.onOpenExams)
+    if (!page.former) MainBarengCard(name = name, family = uiState.family, onOpen = actions.onOpenMainBareng)
+    if (uiState.hasExams) {
+        ExamsCard(name = name, former = page.former, family = uiState.family, onOpenExams = actions.onOpenExams)
+    }
     val (finished, upcoming) = page.sessions.partition { it.state == TryoutSession.CLOSED }
     if (!page.former && !(uiState.family && upcoming.isEmpty())) {
         SessionGroup(
@@ -312,6 +317,7 @@ private fun CardHeader(
 @Composable
 private fun MainBarengCard(
     name: String,
+    family: Boolean,
     onOpen: () -> Unit,
 ) {
     GotestCard(modifier = Modifier.fillMaxWidth()) {
@@ -321,7 +327,12 @@ private fun MainBarengCard(
             color = GotestTheme.colors.textPrimary,
         )
         Text(
-            text = stringResource(R.string.ruang_main_bareng_text, name),
+            text =
+                if (family) {
+                    stringResource(R.string.child_main_bareng_text)
+                } else {
+                    stringResource(R.string.ruang_main_bareng_text, name)
+                },
             style = MaterialTheme.typography.bodySmall,
             color = GotestTheme.colors.textSecondary,
         )
@@ -337,6 +348,7 @@ private fun MainBarengCard(
 private fun ExamsCard(
     name: String,
     former: Boolean,
+    family: Boolean,
     onOpenExams: () -> Unit,
 ) {
     GotestCard(modifier = Modifier.fillMaxWidth()) {
@@ -347,10 +359,10 @@ private fun ExamsCard(
         )
         Text(
             text =
-                if (former) {
-                    stringResource(R.string.ruang_exams_text_former, name)
-                } else {
-                    stringResource(R.string.ruang_exams_text, name)
+                when {
+                    former -> stringResource(R.string.ruang_exams_text_former, name)
+                    family -> stringResource(R.string.child_exams_text)
+                    else -> stringResource(R.string.ruang_exams_text, name)
                 },
             style = MaterialTheme.typography.bodySmall,
             color = GotestTheme.colors.textSecondary,
@@ -479,6 +491,23 @@ private fun RuangScreenPreview() {
     GotestTheme {
         RuangScreen(
             uiState = RuangUiState(isLoading = false, page = previewPage, hasExams = true),
+            actions = previewActions,
+        )
+    }
+}
+
+@Preview(showBackground = true, heightDp = 1600)
+@Composable
+private fun RuangScreenFamilyPreview() {
+    GotestTheme {
+        RuangScreen(
+            uiState =
+                RuangUiState(
+                    isLoading = false,
+                    page = previewPage.copy(organization = MitraRef("Keluarga Pratama", "PEXH9T")),
+                    hasExams = true,
+                    family = true,
+                ),
             actions = previewActions,
         )
     }

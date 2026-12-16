@@ -24,6 +24,7 @@ import com.gotest.app.core.designsystem.component.GotestButtonVariant
 import com.gotest.app.core.designsystem.component.GotestSegmentedControl
 import com.gotest.app.core.designsystem.component.GotestTextField
 import com.gotest.app.core.designsystem.theme.GotestTheme
+import com.gotest.app.core.ui.ObserveAsEvents
 import com.gotest.app.feature.mitra.domain.AiDraft
 import com.gotest.app.feature.mitra.domain.AiForm
 import com.gotest.app.feature.mitra.domain.AiOptions
@@ -71,6 +72,18 @@ data class AiActions(
     val onOpenHistory: () -> Unit = {},
     /** "Pakai kunci sendiri": the Mitra's Kunci AI, for a pengelola. */
     val onOpenAiKeys: () -> Unit = {},
+    /** "Jadikan Latihan" of a keluarga, with the ids of the ticked drafts (T-071 D5). */
+    val onMakePractice: (Set<Long>) -> Unit = {},
+    /** The other ways to give a Latihan when the credit is out: from Gotest's questions, or written. */
+    val onGiveGotest: () -> Unit = {},
+    val onWrite: () -> Unit = {},
+)
+
+/** Where Buat dengan AI of a keluarga leads besides the pages every Mitra has (T-071 D5). */
+data class FamilyAiNavigation(
+    val onReview: (List<Long>) -> Unit = {},
+    val onGiveGotest: () -> Unit = {},
+    val onWrite: () -> Unit = {},
 )
 
 /** What the AI page shows besides its options. */
@@ -83,8 +96,13 @@ data class AiView(
     val words: PortalWords,
     /** A pengelola, who may open the Mitra's Kunci AI. */
     val manager: Boolean = false,
+    /** The questions already saved from here for the Latihan of a keluarga. */
+    val saved: Int = 0,
 ) {
     val toBank: Boolean get() = target == AiTarget.Bank || settings.toBank
+
+    /** A keluarga at its own Bank Soal: written like a message, with "Jadikan Latihan" (T-071 D5). */
+    val familyBank: Boolean get() = words.family && target == AiTarget.Bank
 }
 
 @Composable
@@ -93,15 +111,21 @@ fun AiRoute(
     onOpenHistory: () -> Unit,
     modifier: Modifier = Modifier,
     onOpenAiKeys: () -> Unit = {},
+    familyNavigation: FamilyAiNavigation = FamilyAiNavigation(),
     viewModel: AiViewModel = hiltViewModel(),
+    childrenViewModel: FamilyChildrenViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val work by viewModel.work.collectAsStateWithLifecycle()
     val run by viewModel.runner.state.collectAsStateWithLifecycle()
     val maker by viewModel.topicMaker.state.collectAsStateWithLifecycle()
+    val saved by viewModel.practice.basket.ids
+        .collectAsStateWithLifecycle()
+    val children by childrenViewModel.children.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     PortalEffectsHandler(viewModel.effects, snackbar)
+    ObserveAsEvents(viewModel.practice.basket.review, familyNavigation.onReview)
     ImageErrorEffect(work.editor.imageError, snackbar, viewModel::clearImageError)
     val pick = rememberImagePicker { target, uri -> viewModel.upload(uri, target) }
     // Buat di latar belakang: its state is asked only while this screen is shown.
@@ -109,54 +133,63 @@ fun AiRoute(
         viewModel.follower.setShown(true)
         onPauseOrDispose { viewModel.follower.setShown(false) }
     }
-    AiScreen(
-        state = state,
-        view =
-            AiView(
-                settings,
-                work,
-                run,
-                maker,
-                viewModel.target,
-                portalWords(viewModel.family),
-                viewModel.manager,
-            ),
-        actions =
-            AiActions(
-                frame =
-                    PortalFrameActions({
-                        if (work.editing !=
-                            null
-                        ) {
-                            viewModel.startEdit(null)
-                        } else {
-                            onBack()
-                        }
-                    }, viewModel::retry, viewModel::pullRefresh),
-                onSettings = viewModel::settings,
-                onGenerate = viewModel::generate,
-                onProceed = viewModel::proceed,
-                onCancel = viewModel.runner::cancel,
-                onRevise = viewModel::revise,
-                onSave = viewModel::saveAsIs,
-                onSaveMany = viewModel::saveMany,
-                onDiscard = viewModel::discard,
-                onEdit = viewModel::startEdit,
-                onEditDraft = viewModel::editDraft,
-                onSaveEdit = viewModel::saveEdit,
-                onPick = pick,
-                onAgain = viewModel::again,
-                onCreateTopic = { fields ->
-                    viewModel.topicMaker.make(fields) { topic -> viewModel.settings { it.copy(topicId = topic.id) } }
-                },
-                onFollow = { id -> viewModel.follower.follow(id, waitFirst = false) },
-                onOpenHistory = onOpenHistory,
-                onOpenAiKeys = onOpenAiKeys,
-            ),
-        snackbar = snackbar,
-        modifier = modifier,
-    )
+    val view =
+        AiView(
+            settings,
+            work,
+            run,
+            maker,
+            viewModel.target,
+            portalWords(viewModel.family),
+            viewModel.manager,
+            saved.size,
+        )
+    val frame =
+        PortalFrameActions(
+            { if (work.editing != null) viewModel.startEdit(null) else onBack() },
+            viewModel::retry,
+            viewModel::pullRefresh,
+        )
+    val actions =
+        aiActions(viewModel, frame, pick).copy(
+            onOpenHistory = onOpenHistory,
+            onOpenAiKeys = onOpenAiKeys,
+            onGiveGotest = familyNavigation.onGiveGotest,
+            onWrite = familyNavigation.onWrite,
+        )
+    if (view.familyBank) {
+        FamilyAiScreen(state, view, children, actions, snackbar, modifier)
+    } else {
+        AiScreen(state, view, actions, snackbar, modifier)
+    }
 }
+
+/** What the page does through its view model. */
+private fun aiActions(
+    viewModel: AiViewModel,
+    frame: PortalFrameActions,
+    pick: (ImageTarget) -> Unit,
+) = AiActions(
+    frame = frame,
+    onSettings = viewModel::settings,
+    onGenerate = viewModel::generate,
+    onProceed = viewModel::proceed,
+    onCancel = viewModel.runner::cancel,
+    onRevise = viewModel::revise,
+    onSave = viewModel::saveAsIs,
+    onSaveMany = viewModel::saveMany,
+    onDiscard = viewModel::discard,
+    onEdit = viewModel::startEdit,
+    onEditDraft = viewModel::editDraft,
+    onSaveEdit = viewModel::saveEdit,
+    onPick = pick,
+    onAgain = viewModel::again,
+    onCreateTopic = { fields ->
+        viewModel.topicMaker.make(fields) { topic -> viewModel.settings { it.copy(topicId = topic.id) } }
+    },
+    onFollow = { id -> viewModel.follower.follow(id, waitFirst = false) },
+    onMakePractice = viewModel.practice::make,
+)
 
 /**
  * Buat dengan AI (web Mitra/Bank/Ai and AiGeneratePanel): where the drafts go, the request form, the steps while it
@@ -179,16 +212,7 @@ fun AiScreen(
         snackbar = snackbar,
         modifier = modifier,
         subtitle = stringResource(subtitle),
-        topActions = {
-            if (state.page?.ai?.historyUrl != null && view.work.editing == null) {
-                GotestButton(
-                    text = stringResource(R.string.ai_history),
-                    onClick = actions.onOpenHistory,
-                    variant = GotestButtonVariant.Text,
-                    size = GotestButtonSize.Small,
-                )
-            }
-        },
+        topActions = { AiHistoryButton(state.page, view, actions) },
     ) { page ->
         if (view.work.editing != null) {
             AiEditForm(view, state.busy, actions)
@@ -196,27 +220,50 @@ fun AiScreen(
             AiWorkArea(page, view, state.busy, actions) { picking = true }
         }
     }
-    val page = state.page
-    if (picking && page != null) {
-        val close = { picking = false }
-        TopicPickerSheet(
-            topics = view.maker.with(page.topics),
-            selected = view.settings.topicId,
-            maker = view.maker,
-            actions =
-                TopicPickerActions(
-                    onPick = { id ->
-                        actions.onSettings { it.copy(topicId = id) }
-                        close()
-                    },
-                    onCreate = { fields ->
-                        actions.onCreateTopic(fields)
-                        close()
-                    },
-                    onDismiss = close,
-                ),
-        )
-    }
+    state.page?.takeIf { picking }?.let { page -> AiTopicSheet(page, view, actions) { picking = false } }
+}
+
+/** "Riwayat" in the top bar, when this place has one and no draft is being changed. */
+@Composable
+internal fun AiHistoryButton(
+    page: AiWorkPage?,
+    view: AiView,
+    actions: AiActions,
+) {
+    if (page?.ai?.historyUrl == null || view.work.editing != null) return
+    GotestButton(
+        text = stringResource(R.string.ai_history),
+        onClick = actions.onOpenHistory,
+        variant = GotestButtonVariant.Text,
+        size = GotestButtonSize.Small,
+    )
+}
+
+/** The topic the drafts are saved under. */
+@Composable
+internal fun AiTopicSheet(
+    page: AiWorkPage,
+    view: AiView,
+    actions: AiActions,
+    onClose: () -> Unit,
+) {
+    TopicPickerSheet(
+        topics = view.maker.with(page.topics),
+        selected = view.settings.topicId,
+        maker = view.maker,
+        actions =
+            TopicPickerActions(
+                onPick = { id ->
+                    actions.onSettings { it.copy(topicId = id) }
+                    onClose()
+                },
+                onCreate = { fields ->
+                    actions.onCreateTopic(fields)
+                    onClose()
+                },
+                onDismiss = onClose,
+            ),
+    )
 }
 
 /** Where the drafts go, then the form, the steps, or the drafts. */
@@ -288,17 +335,28 @@ private fun AiRequestForm(
     AiAmountFields(page, form, edit)
     var advanced by rememberSaveable { mutableStateOf(false) }
     AiAdvancedToggle(open = advanced, onToggle = { advanced = !advanced })
-    if (advanced) {
-        AiSourceFields(options, form, source, edit)
-        AiStyleFields(options, form, edit)
-        AiCheckFields(page, view, source, edit)
-    }
+    if (advanced) AiAdvancedFields(page, view, actions)
     AiRunModeChoice(form, edit)
     if (options.remainingToday < form.countValue) Body(stringResource(R.string.ai_today, options.remainingToday))
     val place = stringResource(if (view.toBank) R.string.bank_title else R.string.ai_place_paper)
     val explained = options.withExplanation || view.toBank
     Body(stringResource(if (explained) R.string.ai_intro_explained else R.string.ai_intro, place))
     AiFormEnd(page, view, actions)
+}
+
+/** The fields of Pengaturan lanjutan: what pays and the model, the style, and the check. */
+@Composable
+internal fun AiAdvancedFields(
+    page: AiWorkPage,
+    view: AiView,
+    actions: AiActions,
+) {
+    val form = view.settings.form
+    val source = form.sourceFor(page.ai)
+    val edit = { next: AiForm -> actions.onSettings { it.copy(form = next) } }
+    AiSourceFields(page.ai, form, source, edit)
+    AiStyleFields(page.ai, form, edit)
+    AiCheckFields(page, view, source, edit)
 }
 
 /** Kredit Gotest or one's own key, and the model or key (inside Pengaturan lanjutan). */
@@ -367,9 +425,29 @@ private fun AiSourceFields(
     }
 }
 
-/** The error with Coba lagi or "Buat N soal saja", the generation still made in the background, and Buat soal. */
+/** What holds Buat soal back or went wrong, then Buat soal. */
 @Composable
 private fun AiFormEnd(
+    page: AiWorkPage,
+    view: AiView,
+    actions: AiActions,
+) {
+    val running = page.runningInBackground
+    AiRequestNotices(page, view, actions)
+    if (running == null) aiBlockReason(page.ai, view.settings)?.let { FieldError(it) }
+    GotestButton(
+        text = stringResource(R.string.ai_generate),
+        onClick = { actions.onGenerate(null) },
+        modifier = Modifier.fillMaxWidth(),
+        size = GotestButtonSize.Medium,
+        enabled = running == null && view.settings.form.ready(page.ai, view.settings.pools),
+    )
+    AiCostLine(page.ai, view.settings.form)
+}
+
+/** The error with Coba lagi or "Buat N soal saja", and the generation still made in the background. */
+@Composable
+internal fun AiRequestNotices(
     page: AiWorkPage,
     view: AiView,
     actions: AiActions,
@@ -402,15 +480,6 @@ private fun AiFormEnd(
             size = GotestButtonSize.Small,
         )
     }
-    if (running == null) aiBlockReason(page.ai, view.settings)?.let { FieldError(it) }
-    GotestButton(
-        text = stringResource(R.string.ai_generate),
-        onClick = { actions.onGenerate(null) },
-        modifier = Modifier.fillMaxWidth(),
-        size = GotestButtonSize.Medium,
-        enabled = running == null && view.settings.form.ready(page.ai, view.settings.pools),
-    )
-    AiCostLine(page.ai, view.settings.form)
 }
 
 /** Jumlah soal and Bentuk soal, right under what the questions are about. */
@@ -543,9 +612,9 @@ private fun CreditCheckFields(
 }
 
 /** What the steps say once a group was asked again (web `retryNote`). */
-private fun retryNote(source: AiSource): Int =
+internal fun retryNote(source: AiSource): Int =
     if (source == AiSource.Credit) R.string.ai_retry_note_credit else R.string.ai_retry_note_key
 
-private const val TOPIC_MAX = 200
+internal const val TOPIC_MAX = 200
 private const val NOTE_MAX = 1000
 private const val COUNT_DIGITS = 3

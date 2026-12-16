@@ -70,43 +70,35 @@ fun GuideRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     PortalEffectsHandler(viewModel.effects, snackbar)
-    GuideScreen(
-        state = state,
-        words = portalWords(viewModel.family),
-        spec = GuideSpec(viewModel.family, viewModel.anchor),
-        navigation = navigation,
-        frame = PortalFrameActions(navigation.onBack, viewModel::retry, viewModel::pullRefresh),
-        snackbar = snackbar,
-        modifier = modifier,
-    )
+    val words = portalWords(viewModel.family)
+    val frame = PortalFrameActions(navigation.onBack, viewModel::retry, viewModel::pullRefresh)
+    if (viewModel.family) {
+        FamilyGuideScreen(state, words, viewModel.anchor, navigation, frame, snackbar, modifier)
+    } else {
+        GuideScreen(state, words, viewModel.anchor, navigation, frame, snackbar, modifier)
+    }
 }
-
-/** What the guide is opened with: the Mitra's kind and the section to show first. */
-data class GuideSpec(
-    val family: Boolean,
-    val anchor: String?,
-)
 
 /**
  * Panduan in one column: the contents as pills that scroll to their section, then every section as a card, and the
- * Mitra's name and code at the end. [GuideSpec.anchor] is scrolled to once the sections are laid out.
+ * Mitra's name and code at the end. [anchor] is scrolled to once the sections are laid out.
  */
 @Composable
 fun GuideScreen(
     state: PortalPageState<GuideData, GuideDialog>,
     words: PortalWords,
-    spec: GuideSpec,
+    anchor: String?,
     navigation: GuideNavigation,
     frame: PortalFrameActions,
     snackbar: SnackbarHostState,
     modifier: Modifier = Modifier,
     scrollState: ScrollState = rememberScrollState(),
 ) {
-    val context = state.page?.let { guideContext(it, words, spec) }
+    val context = state.page?.let { guideContext(it, words) }
     val offsets = remember { mutableStateMapOf<String, Int>() }
     val scope = rememberCoroutineScope()
-    var anchored by rememberSaveable { mutableStateOf(spec.anchor == null) }
-    val anchorOffset = spec.anchor?.let { offsets[it] }
+    var anchored by rememberSaveable { mutableStateOf(anchor == null) }
+    val anchorOffset = anchor?.let { offsets[it] }
     LaunchedEffect(anchorOffset) {
         if (!anchored && anchorOffset != null) {
             scrollState.animateScrollTo(anchorOffset)
@@ -136,15 +128,13 @@ fun GuideScreen(
     }
 }
 
-private fun guideContext(
+internal fun guideContext(
     data: GuideData,
     words: PortalWords,
-    spec: GuideSpec,
 ): GuideContext =
     GuideContext(
         page = data.page,
         words = GuideWords(words.student, words.studentCap, words.teacher, words.teacherCap),
-        family = spec.family,
         features = data.member.features,
         bankOpen = data.member.exams,
         pages = data.member.openPages,
@@ -183,7 +173,7 @@ private fun SectionCard(
 }
 
 @Composable
-private fun Block(
+internal fun Block(
     block: GuideBlock,
     navigation: GuideNavigation,
 ) {
@@ -226,7 +216,7 @@ private fun Block(
 }
 
 @Composable
-private fun GuideLink(
+internal fun GuideLink(
     label: String,
     onClick: () -> Unit,
 ) {

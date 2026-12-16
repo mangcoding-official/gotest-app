@@ -4,9 +4,6 @@ package com.gotest.app.feature.mitra.domain
 internal object GuideTools {
     fun students(context: GuideContext): GuideSection {
         val w = context.words
-        if (context.familyType) {
-            return GuideSection("siswa", "Mendaftarkan ${w.student}", GuideFamily.enrolment(context.manager))
-        }
         // Kode event only where the Mitra has them (`pages.event_codes`).
         val ways = if (context.pages.eventCodes) "tiga" else "dua"
         return GuideSection(
@@ -137,12 +134,10 @@ internal object GuideTools {
 
     fun practiceSteps(context: GuideContext): GuideSection {
         val w = context.words
-        // A keluarga picks no class (web `classTarget`).
-        val pickClass = if (context.family) "" else " pilih kelas sasaran,"
         val random =
             listOf(
                 "Isi nama latihan, pilih kategori, lalu tambahkan aturan: subtes, topik, tingkat, dan jumlah soal.",
-                "Atur waktu mengerjakan,$pickClass lalu tekan Terbitkan.",
+                "Atur waktu mengerjakan, pilih kelas sasaran, lalu tekan Terbitkan.",
             )
         val blocks =
             if (context.bankOpen) {
@@ -168,11 +163,7 @@ internal object GuideTools {
                         "Buka Latihan, tekan Buat Latihan, lalu pilih Pilih soal sendiri.",
                         "Isi nama latihan dan waktu mengerjakan.",
                         "Pilih soalnya: dari Bank Soal, atau tulis soal baru langsung dari penyusun.",
-                        if (context.family) {
-                            "Periksa susunannya, lalu tekan Terbitkan."
-                        } else {
-                            "Periksa susunannya, tekan Simpan & Pilih Kelas, pilih kelas sasaran, lalu tekan Terbitkan."
-                        },
+                        "Periksa susunannya, tekan Simpan & Pilih Kelas, pilih kelas sasaran, lalu tekan Terbitkan.",
                     ),
                     GuideBlock.Text("Ambil acak dari soal Gotest:"),
                     steps(listOf(RANDOM_FIRST) + random),
@@ -188,7 +179,7 @@ internal object GuideTools {
                 )
             }
         val targets =
-            if (context.manager || context.family) {
+            if (context.manager) {
                 "Tanpa kelas yang dipilih, latihan diberikan ke semua ${w.student}."
             } else {
                 "Pilih paling sedikit satu kelas Anda."

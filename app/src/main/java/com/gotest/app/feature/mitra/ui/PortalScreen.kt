@@ -132,7 +132,13 @@ fun PortalRoute(
         modifier = modifier,
         unreadNotices = unread,
     )
-    if (signOutState.showDialog) PortalSignOutDialog(onConfirm = signOut::confirm, onDismiss = signOut::dismiss)
+    if (signOutState.showDialog) {
+        PortalSignOutDialog(
+            onConfirm = signOut::confirm,
+            onDismiss = signOut::dismiss,
+            family = uiState.beranda?.family == true,
+        )
+    }
 }
 
 data class PortalActions(

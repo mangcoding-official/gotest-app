@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -134,10 +135,11 @@ fun PracticeResultScreen(
             if (!uiState.isLoading) {
                 ResultBottomBar(onGoHome = actions.onGoHome) {
                     if (result != null) {
-                        GotestButton(
-                            text = stringResource(R.string.result_other_packages),
-                            onClick = actions.onBack,
-                            modifier = Modifier.weight(1f),
+                        NextStepButton(
+                            fromFamily = uiState.fromFamily,
+                            onOtherPackages = actions.onBack,
+                            // The "Pembahasan" heading is the last of the header rows.
+                            onReview = { scope.launch { listState.animateScrollToItem(headerRows - 1) } },
                         )
                     }
                 }
@@ -193,6 +195,24 @@ fun PracticeResultScreen(
             onDismiss = { showNavigator = false },
         )
     }
+}
+
+/**
+ * "Paket lain", or "Lihat Pembahasan" after a Latihan from the child's keluarga, which is no package to pick from
+ * (T-071 D12); nothing while that is not known yet.
+ */
+@Composable
+private fun RowScope.NextStepButton(
+    fromFamily: Boolean?,
+    onOtherPackages: () -> Unit,
+    onReview: () -> Unit,
+) {
+    if (fromFamily == null) return
+    GotestButton(
+        text = stringResource(if (fromFamily) R.string.practice_review else R.string.result_other_packages),
+        onClick = if (fromFamily) onReview else onOtherPackages,
+        modifier = Modifier.weight(1f),
+    )
 }
 
 /** The topics and question grid of [NavigationCard] in a sheet; a number closes it and scrolls to the question. */

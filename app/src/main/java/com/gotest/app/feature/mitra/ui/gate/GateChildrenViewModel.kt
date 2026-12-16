@@ -34,8 +34,8 @@ data class GateChildrenUiState(
     val added: List<AddedChild> = emptyList(),
     val problem: GateProblem = GateProblem(),
     val isSubmitting: Boolean = false,
-    /** How the child just added signs in; the PIN lives only here until the dialog closes. */
-    val login: ChildLogin? = null,
+    /** How the children added on this visit sign in, in the order added; the PINs live only here (T-071 D8). */
+    val logins: List<ChildLogin> = emptyList(),
     /** The Akun step counts in "Langkah 4 dari 4" (a guest). */
     val guest: Boolean = false,
     /** The Anak page's seats and family code, when it could be read (Butir 4 daftar Mitra). */
@@ -47,12 +47,15 @@ data class GateChildrenUiState(
     /** "1 dari 2 kursi anak terpakai"; null without a seat limit to count against. */
     val seatsUsed: Pair<Int, Int>? get() = seats?.limit?.let { limit -> (seats.used + seats.pending) to limit }
 
+    /** The children whose PIN is no longer known here (the app was closed in between). */
+    val withoutPin: List<AddedChild> get() = added.dropLast(logins.size)
+
     val canSubmit: Boolean get() = !isSubmitting && name.isNotBlank() && level.isNotEmpty()
 }
 
 /**
  * Gerbang Mitra, langkah Tambah anak (web Mitra/Onboarding/Children): name and level of each child, sent to the
- * portal's own Tambah anak (`POST /mitra/{code}/anak`), with the same once-only PIN dialog as the Anak page.
+ * portal's own Tambah anak (`POST /mitra/{code}/anak`). Each child's code and PIN stay on the page until it is left.
  */
 @HiltViewModel
 class GateChildrenViewModel
@@ -97,8 +100,6 @@ class GateChildrenViewModel
             _uiState.update { it.copy(level = value, problem = GateProblem()) }
         }
 
-        fun closeLogin() = _uiState.update { it.copy(login = null) }
-
         fun submit() {
             val state = _uiState.value
             if (!state.canSubmit) return
@@ -111,7 +112,9 @@ class GateChildrenViewModel
                         savedState[KEY_ADDED] = ArrayList(added.map { "${it.level}$SEPARATOR${it.name}" })
                         savedState[KEY_NAME] = ""
                         savedState[KEY_LEVEL] = ""
-                        _uiState.update { it.copy(name = "", level = "", added = added, login = reply.childLogin) }
+                        _uiState.update {
+                            it.copy(name = "", level = "", added = added, logins = it.logins + reply.childLogin)
+                        }
                         loadSeats()
                     }.onFailure { error -> _uiState.update { it.copy(problem = error.gateProblem(GENERAL)) } }
                 _uiState.update { it.copy(isSubmitting = false) }

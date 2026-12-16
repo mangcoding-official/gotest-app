@@ -7,6 +7,7 @@ import com.gotest.app.core.network.ApiError
 import com.gotest.app.feature.mitra.data.PortalUploads
 import com.gotest.app.feature.mitra.domain.BankEditorPage
 import com.gotest.app.feature.mitra.domain.BankSentences
+import com.gotest.app.feature.mitra.domain.CreatedReply
 import com.gotest.app.feature.mitra.domain.KeyDraft
 import com.gotest.app.feature.mitra.domain.MitraBankLibraryRepository
 import com.gotest.app.feature.mitra.domain.MitraBankRepository
@@ -14,6 +15,7 @@ import com.gotest.app.feature.mitra.domain.PassageChoice
 import com.gotest.app.feature.mitra.domain.PortalReply
 import com.gotest.app.feature.mitra.domain.QuestionDraft
 import com.gotest.app.feature.mitra.domain.bankQuestionBody
+import com.gotest.app.feature.mitra.domain.blank
 import com.gotest.app.feature.mitra.domain.said
 import com.gotest.app.feature.mitra.domain.sentence
 import com.gotest.app.feature.mitra.ui.exams.EditorState
@@ -34,6 +36,12 @@ import javax.inject.Inject
 
 /** What opens over the editor; each asks first with the web's sentence, or picks a topic. */
 enum class BankQuestionDialog { Discard, Archive, Delete, Topic, SaveKey }
+
+/**
+ * What follows Simpan of a question: back to the page under it, an empty form ("Simpan & Tulis Lagi", "Soal
+ * berikutnya"), or Tinjau with every question written here (a keluarga, T-071 D4).
+ */
+enum class AfterSave { Close, Again, Review }
 
 /** The editor's rows above the form (Topik, Naratif), whether anything changed, and Perbaiki Kunci while open. */
 @Immutable
@@ -70,6 +78,9 @@ class BankQuestionViewModel
         val editor: StateFlow<EditorState<QuestionDraft>> = editing.asStateFlow()
         private val extraState = MutableStateFlow(BankQuestionExtras())
         val extras: StateFlow<BankQuestionExtras> = extraState.asStateFlow()
+
+        /** The questions saved here since the page opened: "Selesai, tinjau (3 soal)". */
+        val written = PracticeBasket(savedStateHandle)
         val topicMaker = TopicMaker(viewModelScope) { c, s, t -> library.createTopic(code, c, s, t) }
 
         /** The form is written here: a new question, or one this member may still change. */
@@ -148,20 +159,35 @@ class BankQuestionViewModel
             }
         }
 
-        /** Simpan, or "Simpan & Tulis Lagi" ([again]): the form starts empty again with the same topic and passage. */
-        fun submit(again: Boolean = false) {
-            val draft = editing.value.draft ?: return
-            if (state.value.busy || editing.value.uploading != null) return
+        /**
+         * Simpan, then [next]. After [AfterSave.Again] and [AfterSave.Review] the form starts empty again with the same
+         * topic and passage, so a question is never saved twice; an empty form opens Tinjau without saving.
+         */
+        fun submit(next: AfterSave = AfterSave.Close) {
+            val waits = state.value.busy || editing.value.uploading != null
+            val draft = editing.value.draft?.takeUnless { waits } ?: return
+            if (next == AfterSave.Review && draft.blank) written.openReview() else save(draft, next)
+        }
+
+        private fun save(
+            draft: QuestionDraft,
+            next: AfterSave,
+        ) {
             val extras = extraState.value
             val body = bankQuestionBody(draft, extras.topicId, extras.passage?.id, state.value.page?.returnTo)
             val id = draft.id
             send(
                 call = { if (id == null) bank.create(code, body) else bank.update(code, id, body) },
                 onSaved = { reply ->
-                    if (again && id == null) {
+                    if (next != AfterSave.Close && id == null) {
+                        (reply as? CreatedReply)?.let { written.add(listOf(it.id)) }
                         editing.update { it.copy(draft = QuestionDraft(type = draft.type, bank = true)) }
                         extraState.update { it.copy(dirty = false) }
-                        emit(PortalEffect.Message(reply.sentence(BankSentences.SAVED_AGAIN)))
+                        if (next == AfterSave.Review) {
+                            written.openReview()
+                        } else {
+                            emit(PortalEffect.Message(reply.sentence(BankSentences.SAVED_AGAIN)))
+                        }
                     } else {
                         emit(PortalEffect.Message(reply.sentence(BankSentences.SAVED)))
                         emit(PortalEffect.Closed)

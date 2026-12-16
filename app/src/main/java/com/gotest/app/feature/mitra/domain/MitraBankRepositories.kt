@@ -229,7 +229,7 @@ interface MitraAiRepository {
         target: AiTarget,
         id: Long,
         body: JsonObject,
-    ): Result<ActionReply>
+    ): Result<AiSavedReply>
 }
 
 /** One draft of a generation, and whether a paper's draft goes to the Bank Soal instead. */

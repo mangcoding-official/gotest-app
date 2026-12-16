@@ -6,6 +6,7 @@ import com.gotest.app.feature.mitra.domain.AddQuestionsBody
 import com.gotest.app.feature.mitra.domain.AiGeneration
 import com.gotest.app.feature.mitra.domain.AiItemRef
 import com.gotest.app.feature.mitra.domain.AiPage
+import com.gotest.app.feature.mitra.domain.AiSavedReply
 import com.gotest.app.feature.mitra.domain.AiTarget
 import com.gotest.app.feature.mitra.domain.BuilderPage
 import com.gotest.app.feature.mitra.domain.CommunityBody
@@ -85,7 +86,7 @@ class ApiMitraAiRepository
             target: AiTarget,
             id: Long,
             body: JsonObject,
-        ): Result<ActionReply> = apiCall(json) { api.saveMany(code, target.place(), id, body) }
+        ): Result<AiSavedReply> = apiCall(json) { api.saveMany(code, target.place(), id, body) }
     }
 
 /** The part of the address before `/ai`: `bank-soal` or `ujian/{assessment}`. */

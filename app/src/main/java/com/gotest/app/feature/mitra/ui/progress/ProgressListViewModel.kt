@@ -50,7 +50,10 @@ class ProgressListViewModel
         val latest: StateFlow<Map<Long, ProgressAttempt?>?> = _latest.asStateFlow()
 
         override suspend fun fetch(): Result<ProgressListPage> =
-            repository.progressList(code).onSuccess { page -> if (family) loadLatest(page) }
+            repository.progressList(code).onSuccess { page ->
+                // An only child's page opens instead of the list, so the list needs no results.
+                if (family && onlyChild(page.students) == null) loadLatest(page)
+            }
 
         private fun loadLatest(page: ProgressListPage) {
             viewModelScope.launch {

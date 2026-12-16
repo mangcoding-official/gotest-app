@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Soal sendiri menjadi Latihan (T-071 D4) dan Buat dengan AI (T-071 D5) di ruang keluarga. -->
+<resources>
+    <string name="family_fold_open">Terbuka</string>
+    <string name="family_fold_closed">Tertutup</string>
+    <string name="family_question_n">Soal %1$d</string>
+    <string name="family_question_range">Soal %1$d sampai %2$d</string>
+    <string name="family_make_practice">Jadikan Latihan</string>
+    <string name="family_make_practice_n">Jadikan Latihan (%1$d soal)</string>
+
+    <!-- Tulis soal -->
+    <string name="family_write_next">Soal berikutnya</string>
+    <string name="family_write_done">Selesai, tinjau (%1$d soal)</string>
+    <string name="family_write_done_none">Selesai, tinjau</string>
+    <string name="family_write_explanation_none">Boleh dikosongkan</string>
+    <string name="family_write_topic">Pelajaran dan topik</string>
+    <string name="family_passage">Bacaan pendukung</string>
+    <string name="family_passage_none">Tanpa bacaan</string>
+    <string name="family_passage_hint">Teks yang dibaca dulu untuk menjawab satu soal atau lebih.</string>
+    <string name="family_passage_pick">Pilih bacaan</string>
+    <string name="family_passage_change">Ganti bacaan</string>
+    <string name="family_passage_picture">Bacaan bergambar</string>
+    <string name="family_passage_line">Bacaan: %1$s</string>
+
+    <!-- Soal saya -->
+    <string name="family_bank_title">Soal saya</string>
+    <string name="family_bank_select">Pilih beberapa soal</string>
+    <string name="family_bank_everyone">Semua orang</string>
+
+    <!-- Tinjau Latihan -->
+    <string name="family_review_title">Tinjau Latihan</string>
+    <string name="family_review_name">Nama Latihan</string>
+    <string name="family_review_private">Soal buatan Anda hanya terlihat oleh keluarga Anda.</string>
+    <string name="family_review_empty">Belum ada soal. Kembali untuk menambah soal.</string>
+    <string name="family_review_giving">Mengirim...</string>
+    <string name="family_review_failed">Soal tersimpan di Soal saya. Latihannya belum terkirim.</string>
+
+    <!-- Buat dengan AI -->
+    <string name="family_ai_count">Jumlah soal</string>
+    <string name="family_ai_examples">Contoh permintaan</string>
+    <string name="family_ai_example_one">Pecahan senilai untuk kelas 4 SD</string>
+    <string name="family_ai_example_two">Teks laporan untuk kelas 9 SMP</string>
+    <string name="family_ai_example_three">Persamaan linear untuk kelas 10 SMA</string>
+    <string name="family_ai_credit">Sisa kredit AI: %1$s.</string>
+    <string name="family_ai_intro">Periksa kunci dan pembahasan sebelum dijadikan Latihan. Nama dan data anak tidak ikut dikirim.</string>
+    <string name="family_ai_use_key">Kredit AI tidak cukup. Pilih Kunci sendiri di Pengaturan lanjutan.</string>
+    <string name="family_ai_out">Kredit AI habis</string>
+    <string name="family_ai_closed">Buat dengan AI belum bisa dipakai</string>
+    <string name="family_ai_other_ways">Anda tetap bisa memberi Latihan dengan cara lain.</string>
+    <string name="family_ai_check_first">Periksa kunci dan pembahasannya dulu.</string>
+    <string name="family_ai_change">Minta perubahan</string>
+    <string name="family_ai_redo_unticked">Buat ulang yang tidak dicentang (%1$d)</string>
+    <string name="family_ai_none">Tidak ada soal yang menunggu.</string>
+    <string name="family_ai_all_saved">Semua soal sudah disimpan di Soal saya.</string>
+</resources>

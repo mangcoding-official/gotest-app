@@ -59,15 +59,16 @@ class PortalSignOutViewModel
         }
     }
 
-/** The Keluar question of Profil. */
+/** The Keluar question of Profil; in a keluarga the parent reads what they come back for (T-071 D11). */
 @Composable
 internal fun PortalSignOutDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
+    family: Boolean = false,
 ) {
     GotestDialog(
         title = stringResource(R.string.account_sign_out_title),
-        message = stringResource(R.string.portal_sign_out_message),
+        message = stringResource(if (family) R.string.portal_sign_out_family else R.string.portal_sign_out_message),
         confirmText = stringResource(R.string.account_sign_out_confirm),
         onConfirm = onConfirm,
         onDismissRequest = onDismiss,

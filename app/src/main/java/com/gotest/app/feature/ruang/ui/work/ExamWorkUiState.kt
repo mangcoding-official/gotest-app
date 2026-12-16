@@ -74,6 +74,8 @@ data class ExamWorkUiState(
     val showExit: Boolean = false,
     /** Android screen pinning is on (API-K8 A). */
     val pinned: Boolean = false,
+    /** A Mitra Keluarga: the parent or tutor checks the Ujian, not a teacher (T-071 K26). */
+    val family: Boolean = false,
 ) {
     /** An Ujian waits for the pinned screen: the paper is covered and answers are refused. */
     val awaitingPin: Boolean

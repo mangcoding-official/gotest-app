@@ -37,6 +37,7 @@ import com.gotest.app.core.designsystem.theme.GotestTheme
 import com.gotest.app.feature.mitra.domain.DiscoverCard
 import com.gotest.app.feature.mitra.domain.DiscoverFilters
 import com.gotest.app.feature.mitra.domain.DiscoverPage
+import com.gotest.app.feature.mitra.domain.FamilyChild
 import com.gotest.app.feature.mitra.domain.SourceLabel
 import com.gotest.app.feature.mitra.ui.content.SourceChip
 import com.gotest.app.feature.mitra.ui.content.countText
@@ -56,6 +57,8 @@ data class DiscoverNavigation(
     /** Jadwalkan Try Out of a Try Out package (web `simulasi?jadwalkan={id}`). */
     val onSchedule: (packageId: Long) -> Unit,
     val onOpenSettings: () -> Unit,
+    /** The page of one package, in a keluarga (T-071 D6). */
+    val onOpenPackage: (packageId: Long) -> Unit,
 )
 
 /** Everything Temukan Soal does. */
@@ -86,6 +89,7 @@ fun DiscoverRoute(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val filters by viewModel.filters.collectAsStateWithLifecycle()
+    val children by viewModel.children.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     PortalEffectsHandler(viewModel.effects, snackbar, onOpenPlan = navigation.onOpenPlan)
     val leave = { go: () -> Unit ->
@@ -103,7 +107,14 @@ fun DiscoverRoute(
                 onOpenFilter = viewModel::openFilter,
                 onEditFilter = viewModel::editFilter,
                 onLoadMore = viewModel::loadMore,
-                onOpenPreview = viewModel::openPreview,
+                onOpenPreview = { card ->
+                    if (viewModel.family) {
+                        viewModel.openPackage(card)
+                        navigation.onOpenPackage(card.id)
+                    } else {
+                        viewModel.openPreview(card)
+                    }
+                },
                 onDismiss = { viewModel.open(null) },
                 onPickPlan = viewModel::pickPlan,
                 onOpenAdd = viewModel::openAdd,
@@ -115,10 +126,15 @@ fun DiscoverRoute(
             ),
         snackbar = snackbar,
         modifier = modifier,
+        family = viewModel.family,
+        children = children,
     )
 }
 
-/** Temukan Soal (web Mitra/Discover/Index): search, Saring, Urutkan, the chips set, and the packages as cards. */
+/**
+ * Temukan Soal (web Mitra/Discover/Index): search, Saring, Urutkan, the chips set, and the packages as cards. A
+ * keluarga has its children and the exams as pills above the list (T-071 D6).
+ */
 @Composable
 fun DiscoverScreen(
     state: PortalPageState<DiscoverPage, DiscoverDialog>,
@@ -126,6 +142,8 @@ fun DiscoverScreen(
     actions: DiscoverActions,
     snackbar: SnackbarHostState,
     modifier: Modifier = Modifier,
+    family: Boolean = false,
+    children: List<FamilyChild> = emptyList(),
 ) {
     val page = state.page
     PortalPageFrame(
@@ -134,10 +152,16 @@ fun DiscoverScreen(
         actions = actions.frame,
         snackbar = snackbar,
         modifier = modifier,
-        subtitle = page?.let { stringResource(R.string.discover_count, countText(it.total)) },
+        subtitle =
+            if (family) {
+                stringResource(R.string.family_discover_subtitle)
+            } else {
+                page?.let { stringResource(R.string.discover_count, countText(it.total)) }
+            },
     ) { loaded ->
-        SearchBar(filters, actions)
-        FilterChips(loaded, filters, actions.onApply)
+        if (family) FamilyDiscoverPills(loaded.options.categories, children, filters, actions.onApply)
+        SearchBar(filters, actions, filterCount = if (family) filters.countWithoutExam else filters.chipCount)
+        FilterChips(loaded, filters, actions.onApply, showExam = !family)
         if (loaded.packages.isEmpty()) {
             Body(stringResource(R.string.discover_empty))
             if (filters.filtered) {
@@ -150,7 +174,7 @@ fun DiscoverScreen(
             }
         }
         loaded.packages.forEach { card ->
-            PackageCard(card, plus = loaded.plus, onOpen = { actions.onOpenPreview(card) })
+            PackageCard(card, plus = loaded.plus, family = family, onOpen = { actions.onOpenPreview(card) })
         }
         if (loaded.hasMore) {
             GotestButton(
@@ -163,7 +187,7 @@ fun DiscoverScreen(
             )
         }
     }
-    if (page != null) DiscoverSheets(state, page, actions)
+    if (page != null) DiscoverSheets(state, page, actions, family)
 }
 
 /** Cari nama paket, Saring (with how many are set), and the two orders as pills. */
@@ -172,6 +196,7 @@ fun DiscoverScreen(
 private fun SearchBar(
     filters: DiscoverFilters,
     actions: DiscoverActions,
+    filterCount: Int,
 ) {
     var text by rememberSaveable(filters.q) { mutableStateOf(filters.q) }
     GotestTextField(
@@ -192,8 +217,8 @@ private fun SearchBar(
     ) {
         GotestButton(
             text =
-                if (filters.chipCount > 0) {
-                    stringResource(R.string.discover_filter_count, filters.chipCount)
+                if (filterCount > 0) {
+                    stringResource(R.string.discover_filter_count, filterCount)
                 } else {
                     stringResource(R.string.discover_filter)
                 },
@@ -221,6 +246,7 @@ private fun FilterChips(
     page: DiscoverPage,
     filters: DiscoverFilters,
     onApply: (DiscoverFilters) -> Unit,
+    showExam: Boolean,
 ) {
     val exam = stringResource(R.string.discover_exam)
     val topic = stringResource(R.string.discover_topic)
@@ -238,7 +264,7 @@ private fun FilterChips(
     val topics = page.options.topics
     val chips =
         listOfNotNull(
-            filters.ujian?.let { id ->
+            filters.ujian?.takeIf { showExam }?.let { id ->
                 (categories.firstOrNull { it.id == id }?.name ?: exam) to filters.copy(ujian = null, topik = null)
             },
             filters.topik?.let { id ->
@@ -270,6 +296,7 @@ private fun FilterChips(
 private fun PackageCard(
     card: DiscoverCard,
     plus: Boolean,
+    family: Boolean,
     onOpen: () -> Unit,
 ) {
     GotestCard(modifier = Modifier.fillMaxWidth(), onClick = onOpen, verticalSpacing = GotestTheme.spacing.xs) {
@@ -279,7 +306,9 @@ private fun PackageCard(
         ) {
             SourceChip(card.source)
             if (card.premium) GotestChip(text = stringResource(R.string.people_premium), tone = GotestChipTone.Yellow)
-            if (card.premium && !plus) Body(stringResource(R.string.discover_plus_only))
+            if (card.premium && !plus) {
+                Body(stringResource(if (family) R.string.family_discover_premium_only else R.string.discover_plus_only))
+            }
         }
         Text(text = card.name, style = MaterialTheme.typography.titleSmall, color = GotestTheme.colors.textPrimary)
         val line = stringResource(R.string.discover_card_line, card.questionCount, modeLabel(card))

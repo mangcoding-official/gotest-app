@@ -14,6 +14,12 @@ import com.gotest.app.feature.ruang.domain.ExamStart
 import com.gotest.app.feature.ruang.domain.ExamViolationRequest
 import com.gotest.app.feature.ruang.domain.ExamViolationResult
 import com.gotest.app.feature.ruang.domain.ExamWorkPage
+import com.gotest.app.feature.ruang.domain.InvitationPage
+import com.gotest.app.feature.ruang.domain.JoinCodePage
+import com.gotest.app.feature.ruang.domain.JoinedMitra
+import com.gotest.app.feature.ruang.domain.MitraMembership
+import com.gotest.app.feature.ruang.domain.RuangPage
+import com.gotest.app.feature.ruang.domain.RuangRepository
 import kotlinx.serialization.json.Json
 import java.io.IOException
 
@@ -59,6 +65,33 @@ internal fun refused(
     code: String,
     message: String = code,
 ): Result<Nothing> = Result.failure(ApiError(status, message, code))
+
+/** The account's Mitra and the page of each, as the test sets them; offline for the rest. */
+internal class ScriptedRuangRepository(
+    var members: Result<List<MitraMembership>> = offline,
+    val pages: MutableMap<String, Result<RuangPage>> = mutableMapOf(),
+) : RuangRepository {
+    override suspend fun memberships(): Result<List<MitraMembership>> = members
+
+    override suspend fun signInEndsAt(): Result<String?> = Result.success(null)
+
+    override suspend fun ruang(code: String): Result<RuangPage> = pages[code] ?: offline
+
+    override suspend fun lookupCode(typed: String): Result<String> = offline
+
+    override suspend fun joinCode(code: String): Result<JoinCodePage> = offline
+
+    override suspend fun join(code: String): Result<JoinedMitra> = offline
+
+    override suspend fun invitation(token: String): Result<InvitationPage> = offline
+
+    override suspend fun sendInvitationCode(token: String): Result<String?> = offline
+
+    override suspend fun acceptInvitation(
+        token: String,
+        code: String?,
+    ): Result<JoinedMitra> = offline
+}
 
 /** Answers what the test sets; every call is recorded. */
 internal class ScriptedExamRepository : ExamRepository {

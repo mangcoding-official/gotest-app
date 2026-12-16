@@ -8,6 +8,7 @@ import com.gotest.app.feature.practice.domain.PracticeRepository
 import com.gotest.app.feature.practice.ui.catalog.PracticeCatalogViewModel
 import com.gotest.app.feature.practice.ui.catalog.StartProblem
 import com.gotest.app.feature.ruang.data.ExamLocalStore
+import com.gotest.app.feature.ruang.domain.MitraMembership
 import com.gotest.app.feature.ruang.domain.RuangPage
 import com.gotest.app.feature.ruang.domain.RuangPractice
 import com.gotest.app.feature.ruang.domain.RuangRepository
@@ -33,7 +34,10 @@ data class RuangUiState(
     val page: RuangPage? = null,
     /** The Ujian card: the plan includes Ujian, or there is a schedule or result here (API-K7 B). */
     val hasExams: Boolean = false,
-    /** A Mitra Keluarga: tasks are "dicatat orang tua", elsewhere "dicatat guru" (TF9, TF13). */
+    /**
+     * A Mitra Keluarga: tasks are "dicatat orang tua", elsewhere "dicatat guru" (TF9, TF13), and the page speaks of the
+     * keluarga, not the Mitra (T-071 K22).
+     */
     val family: Boolean = false,
     /** The Latihan sekolah whose Mulai is on its way. */
     val startingPracticeId: Long? = null,
@@ -153,7 +157,14 @@ class RuangViewModel
             request?.cancel()
             request =
                 viewModelScope.launch {
-                    val members = async { repository.memberships() }
+                    val members =
+                        async {
+                            repository.memberships().onSuccess { list ->
+                                // Known apart from the page, so its error state speaks of the keluarga too.
+                                val type = list.firstOrNull { it.code == code }?.type
+                                _uiState.update { it.copy(family = type == MitraMembership.TYPE_FAMILY) }
+                            }
+                        }
                     repository
                         .ruang(code)
                         .onSuccess { page ->
@@ -165,7 +176,6 @@ class RuangViewModel
                                     isRefreshing = false,
                                     page = page,
                                     hasExams = member?.hasExams ?: false,
-                                    family = member?.type == FAMILY,
                                 )
                             }
                         }.onFailure {
@@ -183,7 +193,6 @@ class RuangViewModel
 
         companion object {
             const val ARG_CODE = "code"
-            private const val FAMILY = "keluarga"
         }
     }
 

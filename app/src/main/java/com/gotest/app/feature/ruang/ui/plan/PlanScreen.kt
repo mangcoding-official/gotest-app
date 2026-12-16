@@ -169,7 +169,7 @@ private fun PlanContent(
         if (plan == null) {
             GotestCard(modifier = Modifier.fillMaxWidth()) {
                 Text(
-                    text = stringResource(R.string.plan_empty),
+                    text = stringResource(if (uiState.family) R.string.child_plan_empty else R.string.plan_empty),
                     style = MaterialTheme.typography.bodySmall,
                     color = GotestTheme.colors.textSecondary,
                 )

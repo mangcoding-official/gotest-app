@@ -44,7 +44,13 @@ fun WorkDialogs(
         }
 
         uiState.submit != null -> {
-            SubmitDialog(state = uiState.submit, quiz = quiz, onEvent = onEvent)
+            val note =
+                when {
+                    quiz -> R.string.quiz_submit_note
+                    uiState.family -> R.string.child_exam_submit_note
+                    else -> R.string.work_submit_note
+                }
+            SubmitDialog(state = uiState.submit, quiz = quiz, note = stringResource(note), onEvent = onEvent)
         }
 
         uiState.showExit -> {
@@ -61,7 +67,11 @@ fun WorkDialogs(
         uiState.violationWarning != null -> {
             GotestDialog(
                 title = stringResource(R.string.work_violation_title, uiState.violationWarning, uiState.violationLimit),
-                message = stringResource(R.string.work_violation_message, uiState.violationLimit),
+                message =
+                    stringResource(
+                        if (uiState.family) R.string.child_exam_violation_message else R.string.work_violation_message,
+                        uiState.violationLimit,
+                    ),
                 confirmText = stringResource(R.string.work_keep_working),
                 onConfirm = { onEvent(ExamWorkEvent.DismissViolation) },
                 onDismissRequest = { onEvent(ExamWorkEvent.DismissViolation) },
@@ -104,6 +114,7 @@ private fun OtherDeviceDialog(
 private fun SubmitDialog(
     state: SubmitDialogState,
     quiz: Boolean,
+    note: String,
     onEvent: (ExamWorkEvent) -> Unit,
 ) {
     WorkDialog(
@@ -115,7 +126,7 @@ private fun SubmitDialog(
         } else {
             Body(stringResource(R.string.work_submit_all_answered))
         }
-        Body(stringResource(if (quiz) R.string.quiz_submit_note else R.string.work_submit_note))
+        Body(note)
         val error =
             state.message
                 ?: stringResource(R.string.work_submit_unsent).takeIf { state.unsent }

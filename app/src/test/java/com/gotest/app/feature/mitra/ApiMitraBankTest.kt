@@ -306,6 +306,11 @@ class ApiMitraBankTest {
             ai().save("SMANUS", AiTarget.Bank, AiItemRef(9, 4), draft.data).getOrThrow()
             assertEquals("/api/v1/mitra/SMANUS/bank-soal/ai/9/butir/4/simpan", sent().first)
 
+            reply(200, """{"message":"2 soal disimpan.","questionIds":[92,93]}""")
+            val many = ai().saveMany("SMANUS", AiTarget.Bank, 9, JsonObject(emptyMap())).getOrThrow()
+            assertEquals(listOf(92L, 93L), many.questionIds)
+            assertEquals("/api/v1/mitra/SMANUS/bank-soal/ai/9/simpan-banyak", sent().first)
+
             reply(200, """{"message":null}""")
             ai().discard("SMANUS", AiTarget.Bank, AiItemRef(9, 5)).getOrThrow()
             assertEquals("/api/v1/mitra/SMANUS/bank-soal/ai/9/butir/5/buang", sent().first)

@@ -24,6 +24,7 @@ import com.gotest.app.feature.practice.ui.catalog.StartProblem
 import com.gotest.app.feature.practice.ui.catalog.problemText
 import com.gotest.app.feature.ruang.domain.RuangPractice
 import com.gotest.app.feature.ruang.ui.components.formatGrade
+import com.gotest.app.feature.ruang.ui.components.isToDo
 import com.gotest.app.feature.ruang.ui.components.serverWindow
 import com.gotest.app.feature.tryout.domain.TryoutSession
 import com.gotest.app.feature.tryout.ui.catalog.sessionActionLabel
@@ -115,6 +116,8 @@ internal data class PracticeCardState(
     val former: Boolean,
     val startingId: Long?,
     val error: Pair<Long, StartProblem>?,
+    /** The ruang keluarga words: "Kerjakan", "Nilai 10", "Sudah dihentikan" (T-071 K23). */
+    val family: Boolean = false,
 )
 
 /** Latihan sekolah given to the student, or worked on before (web Ruang/Show PracticeGroup). */
@@ -138,6 +141,38 @@ internal fun PracticeGroup(
     }
 }
 
+/** The parent's Latihan in two parts, "Belum dikerjakan" and "Sudah selesai" (T-071 K23). */
+@Composable
+internal fun FamilyPracticeGroup(
+    packages: List<RuangPractice>,
+    state: PracticeCardState,
+    onAction: (RuangPractice, PracticeAction) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val parts =
+        packages.partition { it.isToDo }.let { (toDo, done) ->
+            listOf(R.string.child_practice_todo to toDo, R.string.child_practice_done to done)
+        }
+    GotestCard(modifier = modifier.fillMaxWidth()) {
+        SectionTitle(stringResource(R.string.ruang_practice_title))
+        if (packages.isEmpty()) EmptyText(stringResource(R.string.home_family_practice_empty))
+        parts.filter { (_, items) -> items.isNotEmpty() }.forEach { (title, items) ->
+            Text(
+                text = stringResource(title, items.size),
+                style = MaterialTheme.typography.labelMedium,
+                color = GotestTheme.colors.textSecondary,
+            )
+            items.forEach { item ->
+                RuangPracticeCard(
+                    item = item,
+                    state = state,
+                    onAction = { action -> onAction(item, action) },
+                )
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun RuangPracticeCard(
@@ -153,7 +188,11 @@ private fun RuangPracticeCard(
         Text(
             text =
                 stringResource(
-                    if (item.closed) R.string.ruang_practice_meta_closed else R.string.ruang_practice_meta,
+                    when {
+                        !item.closed -> R.string.ruang_practice_meta
+                        state.family -> R.string.child_practice_meta_closed
+                        else -> R.string.ruang_practice_meta_closed
+                    },
                     item.questionCount,
                     timerLabel(item),
                 ),
@@ -166,7 +205,10 @@ private fun RuangPracticeCard(
                     if (item.finishedCount > 1) {
                         stringResource(R.string.ruang_practice_last_count, formatGrade(score), item.finishedCount)
                     } else {
-                        stringResource(R.string.ruang_practice_last, formatGrade(score))
+                        stringResource(
+                            if (state.family) R.string.child_practice_score else R.string.ruang_practice_last,
+                            formatGrade(score),
+                        )
                     },
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.SemiBold,
@@ -210,6 +252,7 @@ private fun PracticeButtons(
                     when {
                         state.startingId == item.id -> R.string.task_opening
                         item.finishedCount > 0 -> R.string.practice_again
+                        state.family -> R.string.home_family_practice_start
                         else -> R.string.practice_start
                     },
                 ),

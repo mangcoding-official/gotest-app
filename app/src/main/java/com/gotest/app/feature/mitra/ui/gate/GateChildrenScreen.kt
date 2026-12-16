@@ -9,25 +9,31 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gotest.app.R
 import com.gotest.app.core.designsystem.component.GotestButton
+import com.gotest.app.core.designsystem.component.GotestButtonSize
 import com.gotest.app.core.designsystem.component.GotestButtonVariant
 import com.gotest.app.core.designsystem.component.GotestCard
 import com.gotest.app.core.designsystem.component.GotestTextField
 import com.gotest.app.core.designsystem.theme.GotestTheme
 import com.gotest.app.feature.auth.ui.components.AuthFormCard
 import com.gotest.app.feature.auth.ui.components.GateStepper
+import com.gotest.app.feature.mitra.domain.ChildLogin
 import com.gotest.app.feature.mitra.domain.StudentSeats
 import com.gotest.app.feature.mitra.ui.people.LevelPills
 import com.gotest.app.feature.mitra.ui.people.levelLabel
-import com.gotest.app.feature.mitra.ui.students.ChildLoginDialog
+import com.gotest.app.feature.mitra.ui.people.rememberPortalSharing
 
 @Composable
 fun GateChildrenRoute(
@@ -44,7 +50,6 @@ fun GateChildrenRoute(
                 onLevel = viewModel::onLevel,
                 onSubmit = viewModel::submit,
                 onDone = onDone,
-                onCloseLogin = viewModel::closeLogin,
             ),
         modifier = modifier,
     )
@@ -55,12 +60,12 @@ data class GateChildrenActions(
     val onLevel: (String) -> Unit,
     val onSubmit: () -> Unit,
     val onDone: () -> Unit,
-    val onCloseLogin: () -> Unit,
 )
 
 /**
  * Gerbang Mitra, langkah Tambah anak (web Mitra/Onboarding/Children): the Mitra is already made, so Back and
- * "Lewati dulu" both go to Beranda of the portal; after the first child the button reads "Selesai".
+ * "Lewati dulu" both go to Beranda of the portal. "Anak Anda" asks for a child; once one is added the page is "Cara
+ * masuk anak", with the family code and PIN to copy or send (T-071 D8).
  */
 @Composable
 fun GateChildrenScreen(
@@ -70,28 +75,28 @@ fun GateChildrenScreen(
 ) {
     val any = uiState.added.isNotEmpty()
     val steps = uiState.steps
+    // After each child the way on comes first and the next child's form opens on request (T-061 L4).
+    var addMore by rememberSaveable(uiState.added.size) { mutableStateOf(false) }
+    val adding = !any || addMore
     AuthFormCard(
-        title = stringResource(R.string.gate_children_title),
+        title = stringResource(if (adding) R.string.gate_children_title else R.string.gate_children_login_title),
         // The step is on the stepper below; the subtitle says what this step is for.
-        subtitle = stringResource(R.string.gate_children_subtitle),
+        subtitle =
+            stringResource(if (adding) R.string.gate_children_subtitle else R.string.gate_children_login_subtitle),
         onBack = actions.onDone,
         modifier = modifier,
         pinned = { GateStepper(current = steps.children ?: steps.total, total = steps.total) },
     ) {
-        uiState.login?.let { ChildLoginDialog(login = it, onDismiss = actions.onCloseLogin) }
         uiState.seatsUsed?.let { (used, limit) -> GateText(stringResource(R.string.gate_children_seats, used, limit)) }
-        // After the first child the way on comes first and the next child's form opens on request (T-061 L4).
-        var addMore by rememberSaveable { mutableStateOf(false) }
         if (any) {
-            AddedChildren(uiState.added)
-            uiState.familyCode?.let { FamilyCodeSummary(it) }
+            ChildrenSignIn(uiState)
             GotestButton(
                 text = stringResource(R.string.gate_children_continue),
                 onClick = actions.onDone,
                 modifier = Modifier.fillMaxWidth(),
             )
         }
-        if (!any || addMore) {
+        if (adding) {
             GotestCard(modifier = Modifier.fillMaxWidth()) {
                 Text(
                     text = stringResource(if (any) R.string.gate_children_more else R.string.gate_children_first),
@@ -120,6 +125,87 @@ fun GateChildrenScreen(
                 )
             }
         }
+    }
+}
+
+/** How every child added signs in: a card with code and PIN, or only the name and the family code without a PIN. */
+@Composable
+private fun ChildrenSignIn(uiState: GateChildrenUiState) {
+    Column(verticalArrangement = Arrangement.spacedBy(GotestTheme.spacing.md)) {
+        val withoutPin = uiState.withoutPin
+        if (withoutPin.isNotEmpty()) {
+            AddedChildren(withoutPin)
+            uiState.familyCode?.let { FamilyCodeSummary(it) }
+        }
+        uiState.added.drop(withoutPin.size).zip(uiState.logins).forEach { (child, login) ->
+            ChildSignInCard(child = child, login = login)
+        }
+        if (uiState.logins.isNotEmpty()) GateText(stringResource(R.string.gate_children_pin_note))
+    }
+}
+
+/** One child's family code and PIN with Salin and Kirim lewat WhatsApp; both send the steps too. */
+@Composable
+private fun ChildSignInCard(
+    child: AddedChild,
+    login: ChildLogin,
+) {
+    val sharing = rememberPortalSharing()
+    var copied by remember(login) { mutableStateOf(false) }
+    GotestCard(
+        modifier = Modifier.fillMaxWidth(),
+        containerColor = GotestTheme.colors.bgSubtle,
+        verticalSpacing = GotestTheme.spacing.sm,
+    ) {
+        Text(
+            text = listOfNotNull(login.name, levelLabel(child.level)).joinToString(" · "),
+            style = MaterialTheme.typography.titleSmall,
+            color = GotestTheme.colors.textPrimary,
+        )
+        SignInLine(stringResource(R.string.child_login_code), login.familyCode)
+        SignInLine(stringResource(R.string.child_login_pin), login.pin)
+        GotestButton(
+            text = stringResource(R.string.gate_children_send),
+            onClick = { sharing.share(login.message()) },
+            modifier = Modifier.fillMaxWidth(),
+            variant = GotestButtonVariant.Plain,
+            size = GotestButtonSize.Medium,
+        )
+        GotestButton(
+            text = stringResource(if (copied) R.string.people_copied else R.string.people_copy),
+            onClick = {
+                sharing.copySecret(login.message())
+                copied = true
+            },
+            modifier = Modifier.fillMaxWidth(),
+            variant = GotestButtonVariant.Text,
+            size = GotestButtonSize.Medium,
+        )
+    }
+}
+
+@Composable
+private fun SignInLine(
+    label: String,
+    value: String,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+        horizontalArrangement = Arrangement.spacedBy(GotestTheme.spacing.md),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyMedium,
+            color = GotestTheme.colors.textSecondary,
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.headlineSmall,
+            fontFamily = FontFamily.Monospace,
+            color = GotestTheme.colors.textPrimary,
+        )
     }
 }
 
@@ -183,7 +269,7 @@ private fun ChildFields(
             onSelect = actions.onLevel,
             error = errors["education_level"],
         )
-        GateFormMessage(uiState.problem)
+        GateFormMessage(uiState.problem, family = true)
         GotestButton(
             text = stringResource(if (uiState.isSubmitting) R.string.people_saving else R.string.gate_children_submit),
             onClick = actions.onSubmit,
@@ -208,8 +294,9 @@ private fun GateChildrenScreenPreview() {
                     guest = true,
                     seats = StudentSeats(used = 1, limit = 2),
                     familyCode = "AGXAZ5",
+                    logins = listOf(ChildLogin("Budi", "AGXAZ5", "4821", "gotest.id/anak")),
                 ),
-            actions = GateChildrenActions({}, {}, {}, {}, {}),
+            actions = GateChildrenActions({}, {}, {}, {}),
         )
     }
 }

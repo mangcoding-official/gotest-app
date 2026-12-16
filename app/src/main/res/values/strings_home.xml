@@ -78,7 +78,6 @@
     <string name="home_family_practice_count">%1$d soal</string>
     <string name="home_family_practice_start">Kerjakan</string>
     <string name="home_family_practice_continue">Lanjutkan</string>
-    <string name="home_family_practice_all">Lihat semua di %1$s</string>
     <!-- A Mitra gate left half-way on this phone -->
     <string name="home_gate_label">Pendaftaran Mitra</string>
     <string name="home_gate_family_title">Pendaftaran Mitra Keluarga belum selesai</string>

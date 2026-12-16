@@ -119,7 +119,7 @@ private fun GateDetailsBody(
         } else {
             GateDetailsFields(uiState = uiState, details = details, words = words, onEvent = onEvent)
             GatePlans(uiState = uiState, details = details, onPick = { onEvent(GateDetailsEvent.PlanPicked(it)) })
-            GateFormMessage(uiState.problem)
+            GateFormMessage(uiState.problem, family = details.type == GateKind.FAMILY)
             GotestButton(
                 text =
                     stringResource(

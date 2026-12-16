@@ -12,6 +12,7 @@ import com.gotest.app.feature.mitra.domain.AiGeneration
 import com.gotest.app.feature.mitra.domain.AiItemRef
 import com.gotest.app.feature.mitra.domain.AiOptions
 import com.gotest.app.feature.mitra.domain.AiPool
+import com.gotest.app.feature.mitra.domain.AiSavedReply
 import com.gotest.app.feature.mitra.domain.AiSource
 import com.gotest.app.feature.mitra.domain.AiTarget
 import com.gotest.app.feature.mitra.domain.MitraAiRepository
@@ -105,6 +106,19 @@ class AiViewModel
         val runner = AiRunner(viewModelScope)
         val follower = AiFollower(viewModelScope, runner, { ai.generation(code, target, it) }, ::show, ::failed)
         val topicMaker = TopicMaker(viewModelScope) { c, s, t -> library.createTopic(code, c, s, t) }
+
+        /** "Jadikan Latihan" of a keluarga (T-071 D5). */
+        val practice: AiPractice =
+            AiPractice(
+                basket = PracticeBasket(savedStateHandle),
+                generation = { workState.value.generation },
+                busyWhile = { block ->
+                    workState.update { it.copy(error = null) }
+                    busyWhile(block)
+                },
+                saveAll = { onlyPassed -> keepMany(onlyPassed) },
+                saveOne = { draft -> keepOne(draft) },
+            )
 
         /** The drafts go to the Bank Soal: the bank's own page, or a paper's with "Ke Bank Soal". */
         private val toBank: Boolean get() = target == AiTarget.Bank || settingState.value.toBank
@@ -306,6 +320,7 @@ class AiViewModel
                     .save(code, target, item, body)
                     .onSuccess { reply ->
                         drop(draftId)
+                        if (target == AiTarget.Bank) practice.basket.add(listOf(reply.id))
                         workState.update { it.copy(editing = null, editor = EditorState(), editErrors = emptyMap()) }
                         reply.message?.let { emit(PortalEffect.Message(it)) }
                     }.onFailure { error ->
@@ -340,24 +355,61 @@ class AiViewModel
                 )
             }
 
+        /** One ticked draft of "Jadikan Latihan", as it came. */
+        private suspend fun keepOne(draft: AiDraft): Result<Unit> {
+            val item = AiItemRef(workState.value.generation?.id ?: 0, draft.id, toBank)
+            return ai
+                .save(code, target, item, JsonObject(draft.data + extra()))
+                .onSuccess { reply ->
+                    drop(draft.id)
+                    practice.basket.add(listOf(reply.id))
+                }.onFailure { error -> workState.update { it.copy(error = AiRunner.errorText(error)) } }
+                .map { }
+        }
+
+        /**
+         * Every draft, or those that passed, of "Jadikan Latihan". The server leaves out a draft it cannot save and
+         * says how many; those are read again, so they stay on screen.
+         */
+        private suspend fun keepMany(onlyPassed: Boolean): Result<Unit> {
+            val generation = workState.value.generation ?: return Result.success(Unit)
+            val asked = generation.items.count { it.passed || !onlyPassed }
+            return sendMany(generation, onlyPassed)
+                .onSuccess { reply ->
+                    practice.basket.add(reply.questionIds)
+                    if (reply.questionIds.size < asked) {
+                        reply.message?.let { emit(PortalEffect.Message(it)) }
+                        ai.generation(code, target, generation.id).onSuccess(::show)
+                    }
+                }.map { }
+        }
+
         /** "Simpan yang lolos" ([onlyPassed]) or "Simpan semua". */
         fun saveMany(onlyPassed: Boolean) {
             val generation = workState.value.generation ?: return
+            busyWhile {
+                sendMany(generation, onlyPassed).onSuccess { reply ->
+                    reply.message?.let { emit(PortalEffect.Message(it)) }
+                }
+            }
+        }
+
+        private suspend fun sendMany(
+            generation: AiGeneration,
+            onlyPassed: Boolean,
+        ): Result<AiSavedReply> {
             val body =
                 buildJsonObject {
                     put("only_passed", onlyPassed)
                     extra().forEach { (name, value) -> put(name, value) }
                     if (toBank && target is AiTarget.Paper) put("tujuan", "bank")
                 }
-            busyWhile {
-                ai
-                    .saveMany(code, target, generation.id, body)
-                    .onSuccess { reply ->
-                        val left = if (onlyPassed) generation.items.filter { !it.passed } else emptyList()
-                        workState.update { it.copy(generation = generation.copy(items = left)) }
-                        reply.message?.let { emit(PortalEffect.Message(it)) }
-                    }.onFailure { error -> workState.update { it.copy(error = AiRunner.errorText(error)) } }
-            }
+            return ai
+                .saveMany(code, target, generation.id, body)
+                .onSuccess {
+                    val left = if (onlyPassed) generation.items.filter { !it.passed } else emptyList()
+                    workState.update { it.copy(generation = generation.copy(items = left)) }
+                }.onFailure { error -> workState.update { it.copy(error = AiRunner.errorText(error)) } }
         }
 
         fun discard(draft: AiDraft) {
@@ -446,6 +498,7 @@ class AiViewModel
             savedStateHandle.remove<Long>(KEY_GENERATION)
             follower.stop()
             runner.reset()
+            practice.basket.clear()
             workState.value = AiWork()
         }
 

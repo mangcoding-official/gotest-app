@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Beri Latihan di ruang keluarga (T-071 D3). -->
+<resources>
+    <!-- Daftar dan pilih cara -->
+    <string name="family_practice_give">Beri Latihan</string>
+    <string name="family_practice_empty">Belum ada Latihan. Beri Latihan pertama untuk anak Anda.</string>
+    <string name="family_practice_stopped">Dihentikan</string>
+    <string name="family_practice_closed_ended">Latihan baru belum bisa diberikan karena paket keluarga sudah berakhir. Latihan yang sudah ada tidak berubah.</string>
+    <string name="family_practice_closed_none">Latihan baru belum bisa diberikan karena keluarga ini belum punya paket.</string>
+    <string name="family_practice_way_gotest">Pilih dari soal Gotest</string>
+    <string name="family_practice_way_gotest_text">Pilih pelajaran, soal disiapkan Gotest.</string>
+    <string name="family_practice_way_fastest">Paling cepat</string>
+    <string name="family_practice_way_package">Paket siap pakai</string>
+    <string name="family_practice_way_package_text">Disusun Tim Ahli Gotest.</string>
+    <string name="family_practice_way_write">Tulis soal sendiri</string>
+    <string name="family_practice_way_write_text">Ketik soal Anda, langsung jadi Latihan.</string>
+    <string name="family_practice_way_ai">Buat dengan AI</string>
+    <string name="family_practice_way_ai_text">Ketik permintaan, AI membuatkan.</string>
+    <string name="family_practice_way_bank">Pakai soal yang sudah saya tulis</string>
+
+    <!-- Formulir -->
+    <string name="family_practice_form_title">Latihan dari soal Gotest</string>
+    <string name="family_practice_category_gone">Jenjang Latihan sebelumnya sudah tidak ada. Pilih pelajarannya lagi.</string>
+    <string name="family_practice_subject_gone">Pelajaran Latihan sebelumnya sudah tidak ada. Pilih pelajaran lain.</string>
+    <string name="family_practice_topic_gone">Topik Latihan sebelumnya sudah tidak ada. Pilih topik lain.</string>
+    <string name="family_practice_more_subjects">+ lainnya</string>
+    <string name="family_practice_level">Tingkat</string>
+    <string name="family_practice_level_mixed">Campur</string>
+    <string name="family_practice_available">Tersedia %1$d soal</string>
+    <string name="family_practice_none_available">Belum ada soal untuk pilihan ini. Ganti topik atau tingkatnya.</string>
+    <string name="family_practice_add_subject">Tambah pelajaran lain</string>
+    <string name="family_practice_other">Pengaturan lain</string>
+    <string name="family_practice_retry_yes">Boleh diulang</string>
+    <string name="family_practice_retry_no">Sekali saja</string>
+    <string name="family_practice_summary">%1$s · %2$s</string>
+    <string name="family_practice_pick_first">Pilih pelajaran dulu.</string>
+    <string name="family_practice_check_fields">Periksa isian yang ditandai.</string>
+
+    <!-- Berhasil dan pesan WhatsApp -->
+    <string name="family_practice_sent_one">Latihan terkirim ke %1$s</string>
+    <string name="family_practice_sent_all">Latihan terkirim ke semua anak</string>
+    <string name="family_practice_sent_text_one">Latihan ini muncul di Beranda %1$s.</string>
+    <string name="family_practice_sent_text_all">Latihan ini muncul di Beranda anak.</string>
+    <string name="family_practice_sent_name">Latihan</string>
+    <string name="family_practice_sent_content">Isi</string>
+    <string name="family_practice_sent_time">Waktu</string>
+    <string name="family_practice_done">Selesai</string>
+    <string name="family_practice_share">Kabari lewat WhatsApp</string>
+    <string name="family_practice_message_one">Hai %1$s, ada Latihan baru untuk kamu: %2$s. Kerjakan di Gotest, ya.</string>
+    <string name="family_practice_message_all">Hai, ada Latihan baru untuk kamu: %1$s. Kerjakan di Gotest, ya.</string>
+    <string name="family_practice_message_login">Cara masuk: buka %1$s lalu ketik kode keluarga %2$s, pilih namamu, dan ketik PIN-mu.</string>
+
+    <!-- Detail -->
+    <string name="family_practice_again">Beri lagi</string>
+    <string name="family_practice_content">Isi Latihan</string>
+    <string name="family_practice_stop">Hentikan Latihan</string>
+    <string name="family_practice_stop_title">Hentikan %1$s?</string>
+    <string name="family_practice_stop_text">Anak tidak bisa mengerjakannya lagi. Hasilnya tetap tersimpan.</string>
+    <string name="family_practice_stock_again">Beri lagi dengan isi lain, lalu hentikan Latihan ini.</string>
+    <string name="family_practice_stock_new">Hentikan Latihan ini, lalu beri Latihan baru.</string>
+</resources>

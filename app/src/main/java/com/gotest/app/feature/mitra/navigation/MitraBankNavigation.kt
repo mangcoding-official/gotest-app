@@ -20,6 +20,7 @@ import com.gotest.app.feature.mitra.ui.bank.BankNavigation
 import com.gotest.app.feature.mitra.ui.bank.BankQuestionNavigation
 import com.gotest.app.feature.mitra.ui.bank.BankQuestionRoute
 import com.gotest.app.feature.mitra.ui.bank.BankRoute
+import com.gotest.app.feature.mitra.ui.bank.FamilyAiNavigation
 import com.gotest.app.feature.mitra.ui.bank.FromExamRoute
 import com.gotest.app.feature.mitra.ui.bank.PassagesRoute
 import com.gotest.app.feature.mitra.ui.bank.QuestionPickerNavigation
@@ -41,6 +42,7 @@ import com.gotest.app.navigation.MitraBankTopicsDestination
 import com.gotest.app.navigation.MitraCommunityDestination
 import com.gotest.app.navigation.MitraPackageBuildDestination
 import com.gotest.app.navigation.MitraPackageStatsDestination
+import com.gotest.app.navigation.MitraPracticeDestination
 import com.gotest.app.navigation.MitraPracticePackageDestination
 import com.gotest.app.navigation.MitraSessionsDestination
 import com.gotest.app.navigation.MitraSettingsDestination
@@ -86,6 +88,7 @@ fun NavGraphBuilder.mitraBankScreens(navController: NavController) {
                             MitraSettingsDestination(route.code, route.family, route.closed),
                         )
                     },
+                    onReview = { navController.openPracticeReview(route.code, it, route.manager, route.closed) },
                 ),
         )
     }
@@ -111,6 +114,7 @@ fun NavGraphBuilder.mitraBankScreens(navController: NavController) {
                     },
                     onOpenWeb = { path -> openWeb(portalWebPath(route.code, path)) },
                     onOpenSettings = { navController.navigate(MitraSettingsDestination(route.code, route.family)) },
+                    onReview = { ids -> navController.openPracticeReview(route.code, ids, route.manager) },
                 ),
             pickedPassage =
                 picked?.let {
@@ -123,6 +127,7 @@ fun NavGraphBuilder.mitraBankScreens(navController: NavController) {
             onPassageClear = { entry.savedStateHandle[PICKED_PASSAGE] = null },
         )
     }
+    mitraPracticeReviewScreen(navController)
     mitraBankToolScreens(navController)
     mitraBuildScreens(navController)
 }
@@ -163,6 +168,25 @@ private fun NavGraphBuilder.mitraBankToolScreens(navController: NavController) {
                 navController.navigate(MitraAiHistoryDestination(route.code, route.family, route.paperId))
             },
             onOpenAiKeys = { navController.navigate(AiKeyDestination(route.code)) },
+            familyNavigation =
+                FamilyAiNavigation(
+                    onReview = { ids -> navController.openPracticeReview(route.code, ids, route.manager) },
+                    onGiveGotest = {
+                        navController.navigate(
+                            MitraPracticeDestination(
+                                route.code,
+                                family = true,
+                                manager = route.manager,
+                                create = true,
+                            ),
+                        )
+                    },
+                    onWrite = {
+                        navController.navigate(
+                            MitraBankQuestionDestination(route.code, family = true, manager = route.manager),
+                        )
+                    },
+                ),
         )
     }
     mitraAiHistoryScreen(navController)

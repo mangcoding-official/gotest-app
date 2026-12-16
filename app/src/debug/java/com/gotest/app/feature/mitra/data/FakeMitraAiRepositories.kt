@@ -17,6 +17,7 @@ import com.gotest.app.feature.mitra.domain.AiKey
 import com.gotest.app.feature.mitra.domain.AiOptions
 import com.gotest.app.feature.mitra.domain.AiPage
 import com.gotest.app.feature.mitra.domain.AiPool
+import com.gotest.app.feature.mitra.domain.AiSavedReply
 import com.gotest.app.feature.mitra.domain.AiTarget
 import com.gotest.app.feature.mitra.domain.BuilderPackage
 import com.gotest.app.feature.mitra.domain.BuilderPage
@@ -256,12 +257,12 @@ class FakeMitraAiRepository
             target: AiTarget,
             id: Long,
             body: JsonObject,
-        ): Result<ActionReply> {
+        ): Result<AiSavedReply> {
             simulateLatency()
             val generation = generations[id] ?: return notFound()
-            val count = generation.items.size
+            val ids = generation.items.map { it.id }
             generations[id] = generation.copy(items = emptyList())
-            return Result.success(ActionReply("$count soal AI disimpan."))
+            return Result.success(AiSavedReply("${ids.size} soal AI disimpan.", ids))
         }
 
         private fun draft(

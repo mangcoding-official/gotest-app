@@ -18,6 +18,7 @@ import com.gotest.app.core.designsystem.component.GotestCard
 import com.gotest.app.core.designsystem.component.richtext.RichText
 import com.gotest.app.core.designsystem.theme.GotestTheme
 import com.gotest.app.feature.mitra.domain.BankEditorPage
+import com.gotest.app.feature.mitra.domain.PassageChoice
 import com.gotest.app.feature.mitra.domain.keyText
 import com.gotest.app.feature.mitra.ui.exams.ExamQuestionBody
 import com.gotest.app.feature.mitra.ui.exams.QuestionShown
@@ -80,7 +81,7 @@ internal fun BankQuestionRead(
         val passage = meta?.passage
         val line =
             listOf(questionTypeLabel(question.type), topic) +
-                listOfNotNull(passage?.let { stringResource(R.string.bank_passage_line, passageName(it)) })
+                listOfNotNull(passage?.let { passageLine(it, view.words.family) })
         Body(line.joinToString(" · "))
         if (passage != null) {
             GotestCard(modifier = Modifier.fillMaxWidth(), verticalSpacing = GotestTheme.spacing.sm) {
@@ -111,6 +112,18 @@ internal fun BankQuestionRead(
         }
     }
 }
+
+/** "Naratif: Teks 1", or "Bacaan: Teks 1" in a keluarga. */
+@Composable
+private fun passageLine(
+    passage: PassageChoice,
+    family: Boolean,
+): String =
+    if (family) {
+        stringResource(R.string.family_passage_line, familyPassageName(passage))
+    } else {
+        stringResource(R.string.bank_passage_line, passageName(passage))
+    }
 
 @Composable
 private fun Heading(text: String) {

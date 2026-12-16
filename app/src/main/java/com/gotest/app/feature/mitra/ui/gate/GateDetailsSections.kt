@@ -1,5 +1,6 @@
 package com.gotest.app.feature.mitra.ui.gate
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -146,11 +147,21 @@ internal fun GatePlans(
             }
 
             else -> {
-                GateNote(
-                    stringResource(if (details.trialUsed) R.string.gate_plan_none_used else R.string.gate_plan_none),
-                )
+                GateNote(stringResource(noPlanText(details)))
             }
         }
+    }
+}
+
+/** Where to ask for a plan when none can be tried; a keluarga is not called a Mitra (T-071 D8). */
+@StringRes
+private fun noPlanText(details: GateDetails): Int {
+    val family = details.type == GateKind.FAMILY
+    return when {
+        family && details.trialUsed -> R.string.gate_family_plan_none_used
+        family -> R.string.gate_family_plan_none
+        details.trialUsed -> R.string.gate_plan_none_used
+        else -> R.string.gate_plan_none
     }
 }
 

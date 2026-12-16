@@ -82,10 +82,7 @@ fun PracticeFormSheet(
             isError = state.error("description") != null,
         )
         PlanSelectField(
-            label =
-                stringResource(
-                    if (words.family) R.string.practice_form_category_family else R.string.practice_form_category,
-                ),
+            label = stringResource(R.string.practice_form_category),
             options = page.categories.map { SelectOption(it.id.toString(), it.name) },
             selected = draft.categoryId?.toString(),
             onSelect = { key -> key.toLongOrNull()?.let { change(draft.withCategory(it)) } },
@@ -93,21 +90,12 @@ fun PracticeFormSheet(
         )
         GroupLabel(stringResource(R.string.practice_form_rules, draft.total), error = state.error("rules"))
         if (draft.source != null && draft.copyCategoryGone) Body(stringResource(R.string.practice_form_category_gone))
-        Body(
-            if (words.family) {
-                stringResource(R.string.practice_form_rules_hint_family)
-            } else {
-                stringResource(R.string.practice_form_rules_hint, words.studentCap)
-            },
-        )
+        Body(stringResource(R.string.practice_form_rules_hint, words.studentCap))
         draft.rules.forEachIndexed { index, rule ->
-            RuleCard(index, rule, draft, category, state, onChange = change, family = words.family)
+            RuleCard(index, rule, draft, category, state, onChange = change)
         }
         GotestButton(
-            text =
-                stringResource(
-                    if (words.family) R.string.practice_form_add_rule_family else R.string.practice_form_add_rule,
-                ),
+            text = stringResource(R.string.practice_form_add_rule),
             onClick = { change(draft.addRule()) },
             variant = GotestButtonVariant.Plain,
             size = GotestButtonSize.Small,
@@ -123,7 +111,7 @@ fun PracticeFormSheet(
     }
 }
 
-private const val MAX_DESCRIPTION = 255
+internal const val MAX_DESCRIPTION = 255
 
 /** One rule: subtes, topik, level with what Gotest holds, and how many questions; a copy keeps its names (S3). */
 @Composable
@@ -134,21 +122,16 @@ private fun RuleCard(
     category: PracticeCategory?,
     state: PortalPageState<PracticePage, PracticeDialog>,
     onChange: (PracticeDraft) -> Unit,
-    family: Boolean = false,
 ) {
     val stock = RuleStock.of(rule, category)
     val edit = { change: (RuleDraft) -> RuleDraft -> onChange(draft.withRule(index, change)) }
     GotestCard(modifier = Modifier.fillMaxWidth(), verticalSpacing = GotestTheme.spacing.sm) {
         Text(
-            text =
-                stringResource(
-                    if (family) R.string.practice_form_rule_family else R.string.practice_form_rule,
-                    index + 1,
-                ),
+            text = stringResource(R.string.practice_form_rule, index + 1),
             style = MaterialTheme.typography.labelLarge,
             color = GotestTheme.colors.textPrimary,
         )
-        SubjectAndTopic(rule, draft, category, stock, edit, family)
+        SubjectAndTopic(rule, draft, category, stock, edit)
         LevelAndCount(rule, stock, edit)
         val error =
             state.error("rules.$index.subject_id")
@@ -174,7 +157,6 @@ private fun SubjectAndTopic(
     category: PracticeCategory?,
     stock: RuleStock,
     edit: ((RuleDraft) -> RuleDraft) -> Unit,
-    family: Boolean = false,
 ) {
     val resources = LocalResources.current
     val copied = draft.source?.rules.orEmpty()
@@ -194,14 +176,11 @@ private fun SubjectAndTopic(
                 SelectOption(it.id.toString(), label)
             }
     PlanSelectField(
-        label = stringResource(if (family) R.string.practice_form_subject_family else R.string.practice_form_subject),
+        label = stringResource(R.string.practice_form_subject),
         options = subjects,
         selected = rule.subjectId?.toString(),
         onSelect = { key -> key.toLongOrNull()?.let { id -> edit { it.copy(subjectId = id, topicId = null) } } },
-        placeholder =
-            stringResource(
-                if (family) R.string.practice_form_subject_pick_family else R.string.practice_form_subject_pick,
-            ),
+        placeholder = stringResource(R.string.practice_form_subject_pick),
     )
     if (rule.subjectId == null) return
     val subject = category?.subjects?.firstOrNull { it.id == rule.subjectId }
@@ -304,7 +283,7 @@ private fun RuleNote(
 
 /** Waktu mengerjakan: none, one limit for the package, or a limit per question, with the web's lines. */
 @Composable
-private fun TimerFields(
+internal fun TimerFields(
     draft: PracticeDraft,
     state: PortalPageState<PracticePage, PracticeDialog>,
     words: PortalWords,

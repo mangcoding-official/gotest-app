@@ -97,6 +97,7 @@ fun ExamResultScreen(
                 ResultContent(
                     page = page,
                     quiz = quiz,
+                    family = uiState.family,
                     onBackToList = onBackToList,
                     modifier = Modifier.padding(padding),
                 )
@@ -109,6 +110,7 @@ fun ExamResultScreen(
 private fun ResultContent(
     page: ExamResultPage,
     quiz: Boolean,
+    family: Boolean,
     onBackToList: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -122,7 +124,7 @@ private fun ResultContent(
         verticalArrangement = Arrangement.spacedBy(spacing.lg),
     ) {
         GotestCard(modifier = Modifier.fillMaxWidth()) {
-            page.submittedAt?.let { submittedLine(page.submitReason, it, quiz) }?.let { line ->
+            page.submittedAt?.let { submittedLine(page.submitReason, it, quiz, family) }?.let { line ->
                 Text(text = line, style = MaterialTheme.typography.bodySmall, color = GotestTheme.colors.textSecondary)
             }
             if (page.released) {
@@ -144,7 +146,13 @@ private fun ResultContent(
                     }
                 }
             } else {
-                NoticeBox(text = page.message ?: stringResource(R.string.result_not_released), tone = NoticeTone.Info)
+                val waiting =
+                    if (family) {
+                        stringResource(R.string.child_exam_not_released)
+                    } else {
+                        page.message ?: stringResource(R.string.result_not_released)
+                    }
+                NoticeBox(text = waiting, tone = NoticeTone.Info)
             }
         }
         if (page.released && page.items.isNotEmpty()) ResultGrid(page.items)
@@ -271,13 +279,14 @@ private fun submittedLine(
     reason: String?,
     submittedAt: String,
     quiz: Boolean,
+    family: Boolean,
 ): String {
     val instant = parseServerTime(submittedAt)
     val at = stringResource(R.string.result_at, dateWib.format(instant), timeWib.format(instant))
     return when (reason) {
         "time_up" -> stringResource(if (quiz) R.string.quiz_result_time_up else R.string.result_time_up, at)
         "violation" -> stringResource(R.string.result_violation, at)
-        "teacher" -> stringResource(R.string.result_teacher, at)
+        "teacher" -> stringResource(if (family) R.string.child_exam_collected else R.string.result_teacher, at)
         else -> stringResource(R.string.result_submitted, at)
     }
 }

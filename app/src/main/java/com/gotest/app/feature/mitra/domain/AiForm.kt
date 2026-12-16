@@ -73,6 +73,19 @@ data class AiForm(
         sourceFor(options) == AiSource.Credit &&
             pool(options, pools).let { it == null || it.balance < estimate(options) }
 
+    /**
+     * Kredit Gotest is the only way to pay and does not cover one question: nothing can be asked for until there is
+     * credit again. A person with a key is never held back by the credit.
+     */
+    fun outOfCredit(
+        options: AiOptions,
+        pools: List<AiPool>,
+    ): Boolean {
+        val perQuestion = creditModelOf(options)?.perQuestion ?: 0L
+        val onlyCredit = options.keys.isEmpty() && options.credit.available
+        return onlyCredit && perQuestion > 0 && pools.none { it.balance >= perQuestion }
+    }
+
     /** The model the own checker uses: the one chosen, the provider's default, or the first. */
     fun ownCheckerModel(options: AiOptions): String {
         val provider = options.keys.firstOrNull { it.id == credentialId }?.provider
@@ -140,6 +153,14 @@ data class AiForm(
         }
 
     companion object {
+        private val COUNTS = listOf(5, 10, 20, 30)
+
+        /** The counts offered as pills: the usual ones up to [max], and the [current] one when it is another. */
+        fun countChoices(
+            max: Int,
+            current: Int,
+        ): List<Int> = (COUNTS.filter { it <= max } + current).filter { it > 0 }.distinct().sorted()
+
         const val MIXED = "mixed"
         const val STYLE_CONTEXT = "contextual"
         const val STYLE_DRILL = "drilling"

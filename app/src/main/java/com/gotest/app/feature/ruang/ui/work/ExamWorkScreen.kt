@@ -164,7 +164,13 @@ private fun WorkBody(
                 onAnswer = { itemId, answer -> onEvent(ExamWorkEvent.Answer(itemId, answer)) },
             )
         }
-        if (!page.isQuiz) ViolationPanel(violations = uiState.violations, limit = uiState.violationLimit)
+        if (!page.isQuiz) {
+            ViolationPanel(
+                violations = uiState.violations,
+                limit = uiState.violationLimit,
+                family = uiState.family,
+            )
+        }
         QuestionNavigator(uiState = uiState, onGoTo = { onEvent(ExamWorkEvent.GoToItem(it)) })
     }
 }

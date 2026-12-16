@@ -7,6 +7,14 @@ import com.gotest.app.feature.ruang.domain.ExamItemType
  * the key kept to the rows that are there, and each field with formatting found by its key.
  */
 
+/** Nothing written yet in any field: no text and no picture. */
+val QuestionDraft.blank: Boolean
+    get() {
+        val texts = listOf(prompt, explanation) + options.map { it.text } + (statements + left + right).map { it.text }
+        val pictures = listOf(mediaPath) + options.map { it.mediaPath }
+        return texts.all { it.isEmpty } && pictures.all { it == null } && accepted.all { it.isBlank() }
+    }
+
 /** "+ Tambah pilihan": the first free letter a–f, up to 6 options. */
 fun QuestionDraft.addOption(): QuestionDraft {
     if (options.size >= MAX_OPTIONS) return this

@@ -3,11 +3,14 @@ package com.gotest.app.feature.mitra
 import androidx.lifecycle.SavedStateHandle
 import com.gotest.app.core.network.ApiError
 import com.gotest.app.feature.mitra.domain.ActionReply
+import com.gotest.app.feature.mitra.domain.FamilyChildren
 import com.gotest.app.feature.mitra.domain.MitraProgressRepository
+import com.gotest.app.feature.mitra.domain.PortalStudent
 import com.gotest.app.feature.mitra.domain.ProgressListPage
 import com.gotest.app.feature.mitra.domain.ProgressPlanOption
 import com.gotest.app.feature.mitra.domain.ProgressStudent
 import com.gotest.app.feature.mitra.domain.StudentProgressPage
+import com.gotest.app.feature.mitra.domain.StudentsPage
 import com.gotest.app.feature.mitra.domain.StudyTaskForm
 import com.gotest.app.feature.mitra.domain.SuggestionReply
 import com.gotest.app.feature.mitra.ui.people.PortalEffect
@@ -30,6 +33,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
+import java.io.IOException
 
 /** Perkembangan (T-058 A4-2b): the plan shown, Jadikan rencana utama, and the suggestion. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -42,17 +46,21 @@ class InsightViewModelTest {
     @After
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun progressVm(repo: ProgressDouble) =
-        StudentProgressViewModel(
-            SavedStateHandle(
-                mapOf(
-                    StudentProgressViewModel.ARG_CODE to CODE,
-                    StudentProgressViewModel.ARG_STUDENT to STUDENT,
-                    StudentProgressViewModel.ARG_FAMILY to false,
-                ),
+    private fun progressVm(
+        repo: ProgressDouble,
+        family: Boolean = false,
+        students: StudentsDouble = StudentsDouble(Result.failure(IOException())),
+    ) = StudentProgressViewModel(
+        SavedStateHandle(
+            mapOf(
+                StudentProgressViewModel.ARG_CODE to CODE,
+                StudentProgressViewModel.ARG_STUDENT to STUDENT,
+                StudentProgressViewModel.ARG_FAMILY to family,
             ),
-            repo,
-        )
+        ),
+        repo,
+        FamilyChildren(students),
+    )
 
     @Test
     fun choosingAPlanLoadsItsProgress() =
@@ -124,11 +132,47 @@ class InsightViewModelTest {
             assertEquals(2, repo.asked.size)
         }
 
+    @Test
+    fun anotherChildOfTheFamilyLoadsWithTheirMainPlan() =
+        runTest(dispatcher) {
+            val repo = ProgressDouble()
+            val family = listOf(PortalStudent(1, STUDENT, "Raka"), PortalStudent(2, OTHER_STUDENT, "Nisa"))
+            val students = StudentsDouble(Result.success(StudentsPage(MitraRef("Keluarga", CODE), students = family)))
+            val vm = progressVm(repo, family = true, students = students)
+            dispatcher.scheduler.advanceUntilIdle()
+            assertEquals(listOf(STUDENT, OTHER_STUDENT), vm.children.value.map { it.userId })
+            vm.choosePlan(OTHER_PLAN)
+            dispatcher.scheduler.advanceUntilIdle()
+
+            vm.chooseChild(OTHER_STUDENT)
+            // Nothing of the first child stays under the second one's name.
+            assertNull(vm.state.value.page)
+            dispatcher.scheduler.advanceUntilIdle()
+            assertEquals(listOf(STUDENT, STUDENT, OTHER_STUDENT), repo.askedStudents)
+            assertEquals(listOf(null, OTHER_PLAN, null), repo.asked)
+            assertEquals(1, students.loads)
+
+            // The child already shown is not asked for again.
+            vm.chooseChild(OTHER_STUDENT)
+            dispatcher.scheduler.advanceUntilIdle()
+            assertEquals(THREE_LOADS, repo.asked.size)
+        }
+
+    @Test
+    fun outsideAFamilyTheChildrenAreNotRead() =
+        runTest(dispatcher) {
+            val students = StudentsDouble(Result.failure(IOException()))
+            progressVm(ProgressDouble(), students = students)
+            dispatcher.scheduler.advanceUntilIdle()
+            assertEquals(0, students.loads)
+        }
+
     private class ProgressDouble(
         private val suggestion: SuggestionReply? = SuggestionReply("Latihan Gotest Trigonometri ditambahkan."),
         private val refusal: ApiError? = null,
     ) : MitraProgressRepository {
         val asked = mutableListOf<Long?>()
+        val askedStudents = mutableListOf<Long>()
         val primary = mutableListOf<Long>()
         val suggested = mutableListOf<Pair<String, Long>>()
 
@@ -138,6 +182,7 @@ class InsightViewModelTest {
             planId: Long?,
         ): Result<StudentProgressPage> {
             asked += planId
+            askedStudents += studentId
             return Result.success(page(planId ?: MAIN_PLAN))
         }
 
@@ -167,6 +212,8 @@ class InsightViewModelTest {
     private companion object {
         const val CODE = "SMANUS"
         const val STUDENT = 1102L
+        const val OTHER_STUDENT = 1103L
+        const val THREE_LOADS = 3
         const val MAIN_PLAN = 31L
         const val OTHER_PLAN = 32L
 

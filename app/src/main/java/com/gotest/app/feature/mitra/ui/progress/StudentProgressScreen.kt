@@ -10,6 +10,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gotest.app.R
+import com.gotest.app.feature.mitra.domain.ProgressStudent
 import com.gotest.app.feature.mitra.domain.StudentProgressPage
 import com.gotest.app.feature.mitra.ui.PortalWords
 import com.gotest.app.feature.mitra.ui.people.Body
@@ -20,6 +21,7 @@ import com.gotest.app.feature.mitra.ui.people.PortalPageFrame
 import com.gotest.app.feature.mitra.ui.people.PortalPageState
 import com.gotest.app.feature.mitra.ui.people.PortalSectionHeader
 import com.gotest.app.feature.mitra.ui.portalWords
+import com.gotest.app.feature.ruang.domain.ProgressAttempt
 import com.gotest.app.feature.ruang.ui.space.MitraProgressView
 
 /** What Perkembangan does besides its frame. */
@@ -32,44 +34,70 @@ data class StudentProgressActions(
     val onOpenPlan: (Long) -> Unit = {},
 )
 
+/** Where Perkembangan leads; [onGivePractice] and [onOpenAttempt] are a keluarga's (T-071). */
+data class StudentProgressNavigation(
+    val onBack: () -> Unit,
+    val onOpenPlan: (PortalEffect.OpenPlan) -> Unit,
+    val onGivePractice: (subject: String?) -> Unit,
+    val onOpenAttempt: (ProgressAttempt, ProgressStudent) -> Unit,
+)
+
 @Composable
 fun StudentProgressRoute(
-    onBack: () -> Unit,
-    onOpenPlan: (PortalEffect.OpenPlan) -> Unit,
+    navigation: StudentProgressNavigation,
     modifier: Modifier = Modifier,
     viewModel: StudentProgressViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
-    PortalEffectsHandler(viewModel.effects, snackbar, onOpenPlan = onOpenPlan)
+    PortalEffectsHandler(viewModel.effects, snackbar, onOpenPlan = navigation.onOpenPlan)
     // Back from the plan: the progress again, as the web reloads it.
     LifecycleResumeEffect(viewModel) {
         viewModel.refresh()
         onPauseOrDispose { }
     }
-    StudentProgressScreen(
-        state = state,
-        words = portalWords(viewModel.family),
-        family = viewModel.family,
-        actions =
-            StudentProgressActions(
-                frame = PortalFrameActions(onBack, viewModel::retry, viewModel::pullRefresh),
-                onChoosePlan = viewModel::choosePlan,
-                onMakePrimary = viewModel::makePrimary,
-                onSuggestion = viewModel::addSuggestion,
-                onOpenPlan = { id -> onOpenPlan(PortalEffect.OpenPlan(id)) },
-            ),
-        snackbar = snackbar,
-        modifier = modifier,
-    )
+    val actions =
+        StudentProgressActions(
+            frame = PortalFrameActions(navigation.onBack, viewModel::retry, viewModel::pullRefresh),
+            onChoosePlan = viewModel::choosePlan,
+            onMakePrimary = viewModel::makePrimary,
+            onSuggestion = viewModel::addSuggestion,
+            onOpenPlan = { id -> navigation.onOpenPlan(PortalEffect.OpenPlan(id)) },
+        )
+    if (viewModel.family) {
+        val children by viewModel.children.collectAsStateWithLifecycle()
+        FamilyProgressScreen(
+            state = state,
+            children = children,
+            actions =
+                FamilyProgressActions(
+                    student = actions,
+                    onChooseChild = viewModel::chooseChild,
+                    onGivePractice = navigation.onGivePractice,
+                    onOpenAttempt = navigation.onOpenAttempt,
+                ),
+            snackbar = snackbar,
+            modifier = modifier,
+        )
+    } else {
+        StudentProgressScreen(
+            state = state,
+            words = portalWords(family = false),
+            actions = actions,
+            snackbar = snackbar,
+            modifier = modifier,
+        )
+    }
 }
 
-/** Perkembangan in one column: the plan's progress first when there is one, then Try Out and Latihan (web order). */
+/**
+ * Perkembangan in one column: the plan's progress first when there is one, then Try Out and Latihan (web order). A
+ * keluarga has [FamilyProgressScreen].
+ */
 @Composable
 fun StudentProgressScreen(
     state: PortalPageState<StudentProgressPage, StudentProgressDialog>,
     words: PortalWords,
-    family: Boolean,
     actions: StudentProgressActions,
     snackbar: SnackbarHostState,
     modifier: Modifier = Modifier,
@@ -85,18 +113,11 @@ fun StudentProgressScreen(
     ) { loaded ->
         val progress = loaded.planProgress
         if (progress != null && loaded.plans.isNotEmpty()) {
-            PlanPart(loaded, progress, PlanPartSpec(words, family, state.busy), actions)
+            PlanPart(loaded, progress, PlanPartSpec(words, family = false, busy = state.busy), actions)
             PortalSectionHeader(stringResource(R.string.insight_attempts_title))
         }
         if (loaded.progress.attempts.isEmpty()) {
-            // A keluarga has no Try Out: the web's family text (Mitra/Students/Progress).
-            Body(
-                if (family) {
-                    stringResource(R.string.insight_attempts_empty_family)
-                } else {
-                    stringResource(R.string.insight_attempts_empty, words.studentCap)
-                },
-            )
+            Body(stringResource(R.string.insight_attempts_empty, words.studentCap))
         } else {
             MitraProgressView(loaded.progress)
         }

@@ -5,15 +5,13 @@ internal object GuidePlans {
     fun plans(context: GuideContext): GuideSection {
         val w = context.words
         val classes =
-            if (context.family) {
-                ""
-            } else if (context.manager) {
+            if (context.manager) {
                 " atau kelas"
             } else {
                 " di kelas Anda"
             }
-        val yourClass = if (!context.family && !context.manager) " di kelas Anda" else ""
-        val averages = if (context.family) "" else ", ditambah rata-rata per kelas bila Mitra punya kelas"
+        val yourClass = if (!context.manager) " di kelas Anda" else ""
+        val averages = ", ditambah rata-rata per kelas bila Mitra punya kelas"
         val rules =
             listOfNotNull(
                 "Tenggat yang dikosongkan menjadi hari Minggu di minggu itu. Nilai minimal bawaannya 70.",
@@ -33,7 +31,7 @@ internal object GuidePlans {
                     "Rencana buatan pengelola untuk kelas Anda hanya bisa dibaca; Anda tetap bisa mencatat tugas " +
                         "luar " +
                         "dan menyalinnya."
-                ).takeIf { !context.manager && !context.family },
+                ).takeIf { !context.manager },
             )
         return GuideSection(
             id = "rencana",
@@ -55,7 +53,7 @@ internal object GuidePlans {
                             "utamanya: persen rencana selesai, status minggu ini, dan hari aktif berturut-turut" +
                             "$averages. Buka nama ${w.student} untuk melihat rinciannya:",
                     ),
-                    progressRules(context),
+                    progressRules(),
                 ),
         )
     }
@@ -87,7 +85,7 @@ internal object GuidePlans {
         )
     }
 
-    private fun progressRules(context: GuideContext): GuideBlock.Steps =
+    private fun progressRules(): GuideBlock.Steps =
         GuideTools.steps(
             "Persen rencana selesai dihitung dari tugas yang sudah jatuh tempo atau sudah selesai, jadi tugas minggu " +
                 "depan tidak menurunkan angkanya. Status minggu ini hijau (Sesuai rencana) bila 80% tugas minggu ini " +
@@ -95,19 +93,17 @@ internal object GuidePlans {
             "Warna topik dihitung dari paling banyak 3 tugas terakhir per topik dengan minimal 10 soal: hijau mulai " +
                 "nilai 75, kuning mulai 60, merah di bawahnya. Topik yang soalnya belum cukup ditulis Data belum " +
                 "cukup.",
-            "Riwayat minggu ini menyebut sumber nilainya: Gotest, buatan ${staff(context)}, dicatat manual, atau " +
+            "Riwayat minggu ini menyebut sumber nilainya: Gotest, buatan guru, dicatat manual, atau " +
                 "dihapus dari rencana.",
             "Satu saran tampil untuk topik yang paling perlu latihan. Tombolnya langsung menambah Latihan Gotest ke " +
                 "minggu depan, atau membuka form tugas bila soal Gotest untuk topik itu belum ada.",
             ordered = false,
         )
 
-    private fun staff(context: GuideContext) = if (context.family) "orang tua" else "guru"
-
     fun tryout(context: GuideContext): GuideSection {
         val w = context.words
         val own = if (context.bankOpen) " atau paket yang Anda susun sendiri dari Bank Soal" else ""
-        val fromYours = if (context.manager || context.family) "" else ", dari kelas Anda"
+        val fromYours = if (context.manager) "" else ", dari kelas Anda"
         return GuideSection(
             id = "simulasi",
             title = "Try Out Mitra",
@@ -144,8 +140,7 @@ internal object GuidePlans {
             } else {
                 "Latihan Mitra berisi soal acak dari soal Gotest yang sudah terbit."
             }
-        val inYours = if (context.manager || context.family) "" else " di kelas Anda"
-        val toClass = if (context.family) "" else " atau ke kelas tertentu"
+        val inYours = if (context.manager) "" else " di kelas Anda"
         return GuideSection(
             id = "latihan",
             title = "Latihan Mitra",
@@ -154,7 +149,7 @@ internal object GuidePlans {
                     GuideBlock.Text(
                         "$source Untuk soal Gotest, form menampilkan stok soal per tingkat, dan tingkat yang dipilih " +
                             "dipakai persis tanpa diganti soal yang lebih mudah. Berikan ke semua " +
-                            "${w.student}$toClass$inYours.",
+                            "${w.student} atau ke kelas tertentu$inYours.",
                     ),
                     GuideBlock.Text(
                         "${w.studentCap} mengerjakannya di ruang Mitra dengan aturan Latihan biasa: pembahasan " +
@@ -193,7 +188,7 @@ internal object GuidePlans {
 
     fun progress(context: GuideContext): GuideSection {
         val w = context.words
-        val inYours = if (context.manager || context.family) "" else " di kelas Anda"
+        val inYours = if (context.manager) "" else " di kelas Anda"
         return GuideSection(
             id = "perkembangan",
             title = "Hasil dan perkembangan ${w.student}",
@@ -211,7 +206,7 @@ internal object GuidePlans {
         )
     }
 
-    /** Without Catatan Aktivitas (`pages.activity`, a keluarga) the section is Pengaturan alone. */
+    /** Without Catatan Aktivitas (`pages.activity`) the section is Pengaturan alone. */
     fun settings(context: GuideContext): GuideSection {
         val settings =
             "Pengaturan menampilkan profil Mitra, daftar pengelola, dan paket beserta riwayatnya. Nama Mitra, paket, " +
